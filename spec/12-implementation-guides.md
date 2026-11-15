@@ -99,7 +99,7 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 | `textport_layout` | `auto` \| `left` \| `right` \| `stacked` | **`auto`** | 6.13.1: auto = text on the left with one widget column on the right from 120 columns (cell) / 1100 px (gpu), stacked below; `right` mirrors; `stacked` forces |
 | `textport_default` | `compact` \| `balanced` \| `large` | `balanced` | 6.13.1 |
 | `max_cols` (theme/layout field, not a setting) | 60-120 | 80 | 6.13.1: width cap of the side-layout textport |
-| key bindings | F3 LOG toggle, F4 screen off, F5 alert chooser, `[` `]` `1`-`9` screens in focus mode, Alt+A / Alt+digit / Alt+`[` `]` in gpu | rebindable | 6.12-6.15 |
+| key bindings | cell: Tab on an empty line or F2 enters focus mode on the screen menu (Shift+Tab: last panel), Up/Down/Enter in the menu, F3 LOG toggle, F4 screen off, F5 alert chooser, `[` `]` `1`-`9` secondary aliases; gpu: Alt+M menu, Alt+A alert, Alt+digit / Alt+`[` `]` | rebindable | 6.12-6.15 |
 | `start_collapsed` | bool | off | 6.13.1: begin with the CMCP screen hidden |
 | `era`, sound folder, `bell`, volume | | see 9.8, 10 | chapters 9 and 10 |
 | per-pack consent | ask once per pack | ask | chapter 10 |

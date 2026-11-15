@@ -858,11 +858,13 @@ def run_conformance():
     fj = load(os.path.join(cdir, "focus.json"))
     for sc in fj["scenarios"]:
         import copy as copy_
-        fm = ref.FocusModel(sc.get("panels", fj["panels"]), fj["mnemonics"], sc.get("focus_key", "tab"), copy_.deepcopy(sc.get("nav")), sc.get("prev_key", "["), sc.get("next_key", "]"))
+        fm = ref.FocusModel(copy_.deepcopy(fj["menu"]), fj["screens"], fj["mnemonics"], sc.get("focus_key", "tab"), sc.get("prev_key", "["), sc.get("next_key", "]"))
         for i, st in enumerate(sc["steps"]):
             got = fm.key(st["key"], st.get("line_empty", True))
             if got != st["expect"]:
                 fail("focus:%s step %d key %s got %r expected %r" % (sc["name"], i + 1, st["key"], got, st["expect"]))
+            elif "header" in st and fm.header != st["header"]:
+                fail("focus:%s step %d header %r expected %r" % (sc["name"], i + 1, fm.header, st["header"]))
             else:
                 ok()
     # textport.json: floors, textport_default, the animated LOG toggle, screen-off (spec 6.13.1)
@@ -973,6 +975,12 @@ def run_conformance():
                 fail("screens:switching:%s step %d got %r" % (sc_["name"], i_ + 1, r))
             else:
                 ok()
+    for c_ in sj["menu_rows"]:
+        mn_ = ref.available_screens(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], [])
+        if ref.menu_rows(mn_, c_["cursor"], c_["current"]) != c_["expect"] or len(c_["expect"]) != len(mn_):
+            fail("screens:menu_rows:%s" % c_["name"])
+        else:
+            ok()
     for c_ in sj["commands"]:
         if list(ref.command_state(sj["command_catalogue"], c_["console"], c_["cmd"])) != c_["expect"]:
             fail("screens:commands:%s" % c_["name"])

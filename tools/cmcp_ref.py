@@ -1339,66 +1339,148 @@ def assign_mnemonics(controls: List[Dict[str, Any]], reserved: Optional[List[str
 
 
 class FocusModel:
-    """Key handling of the cell renderer. The input line always works: a key is taken by the focus layer only in focus mode."""
+    """Key handling of the cell renderer (6.12). Focus mode has AREAS in this order: the SCREEN MENU first, then the screen's PANELS;
+    the input line is outside. The input line always works: a key is taken by the focus layer only in focus mode.
 
-    def __init__(self, panels: List[Dict[str, str]], mnemonics: Optional[Dict[str, str]] = None, focus_key: str = "tab",
-                 nav: Optional[Dict[str, Any]] = None, prev_key: str = "[", next_key: str = "]"):
-        self.panels = panels  # [{id, kind: list|slider|button|nav|other}]
+    menu: {"items": [{screen, label, locked?, hint?}], "current": screen}; screens: {screen: [panel, ...]} where a panel is
+    {id, title, kind: list|table|tabs|buttons|slider, items?}. The model returns action strings the vectors compare, and exposes
+    `header` (6.12.2): the line that names the area and lists the keys valid in it."""
+
+    PAGE = 5
+
+    def __init__(self, menu, screens, mnemonics=None, focus_key="tab", prev_key="[", next_key="]"):
+        self.items = menu["items"]
+        self.screen = menu["current"]
+        self.screens = screens
         self.mn = mnemonics or {}
-        self.focus_key = focus_key
+        self.focus_key, self.prev_key, self.next_key = focus_key, prev_key, next_key
         self.mode = "input"
-        self.cur = 0
-        self.nav = nav or {"items": [], "cursor": 0}        # the screen menu (6.14): items [{screen, locked, hint?}], cursor
-        self.prev_key, self.next_key = prev_key, next_key
+        self.area = "input"                 # "input" | "menu" | a panel id
+        self.cursor = next((i for i, it in enumerate(self.items) if it["screen"] == self.screen), 0)
+        self.pos = {}                       # per panel: row / tab / button index
+        self.note = None                    # a one-line message that replaces the key list once (a locked screen's hint)
 
-    def key(self, k: str, line_empty: bool = True) -> List[str]:
+    # ---- helpers
+    @property
+    def panels(self):
+        return self.screens.get(self.screen, [])
+
+    def _areas(self):
+        return ["menu"] + [p["id"] for p in self.panels]
+
+    def _panel(self, pid):
+        return next(p for p in self.panels if p["id"] == pid)
+
+    def _label(self):
+        return self.items[self.cursor]["label"]
+
+    @property
+    def header(self):
+        """The exact header templates (6.12.2)."""
+        if self.mode == "input":
+            return "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
+        if self.area == "menu":
+            if self.note:
+                return "MENU %s - locked: %s" % (self._label(), self.note)
+            return "MENU %s - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line" % self._label()
+        p = self._panel(self.area)
+        k = p["kind"]
+        if k in ("list", "table"):
+            return "PANEL %s - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line" % p["title"]
+        if k == "tabs":
+            return "PANEL %s - Left/Right tab   Enter open   Tab next area   Shift+Tab back   Esc input line" % p["title"]
+        if k == "buttons":
+            return "PANEL %s - Left/Right button   Enter press   letter presses   Tab next area   Esc input line" % p["title"]
+        return "PANEL %s - Left/Right adjust   Tab next area   Shift+Tab back   Esc input line" % p["title"]
+
+    def _go(self, area):
+        self.area = area
+        self.note = None
+        return "area:" + area
+
+    def _open(self, idx, alias=False):
+        it = self.items[idx]
+        self.cursor = idx
+        if it.get("locked"):
+            self.note = it["hint"]
+            out = ["denied:" + it["hint"]]
+            if alias and self.area != "menu":          # an alias pressed in a panel: focus goes to the menu so the hint is visible
+                self.area = "menu"
+                out.append("area:menu")
+            return out
+        self.screen = it["screen"]
+        self.pos = {}
+        first = self.panels[0]["id"] if self.panels else "menu"
+        return ["open:" + it["screen"], self._go(first)]
+
+    def _unlocked(self):
+        return [i for i, it in enumerate(self.items) if not it.get("locked")]
+
+    # ---- keys
+    def key(self, k, line_empty=True):
         if self.mode == "input":
             if k == self.focus_key and (self.focus_key != "tab" or line_empty):
-                self.mode, self.cur = "focus", 0
-                return ["enter_focus", "focus:%s" % self.panels[0]["id"]]
+                self.mode = "focus"
+                return ["enter_focus", self._go("menu")]
+            if k == "f2" and self.focus_key != "f2":
+                self.mode = "focus"
+                return ["enter_focus", self._go("menu")]
+            if k == "shift_tab" and line_empty and self.panels:
+                self.mode = "focus"
+                return ["enter_focus", self._go(self.panels[-1]["id"])]
             return ["input:" + k]
-        p = self.panels[self.cur]
-        n = len(self.panels)
-        if k == "tab" or (k == self.focus_key and self.focus_key != "esc" and k == "tab"):
-            self.cur = (self.cur + 1) % n
-            return ["focus:" + self.panels[self.cur]["id"]]
+        self.note = None
+        areas = self._areas()
+        i = areas.index(self.area)
+        if k in ("tab", "f2"):
+            return [self._go(areas[(i + 1) % len(areas)])]
         if k == "shift_tab":
-            self.cur = (self.cur - 1) % n
-            return ["focus:" + self.panels[self.cur]["id"]]
+            return [self._go(areas[(i - 1) % len(areas)])]
         if k == "esc":
-            self.mode = "input"
+            self.mode, self.area = "input", "input"
             return ["leave_focus"]
-        if k == self.prev_key:                       # 6.14: previous / next screen from anywhere in focus mode
-            return ["screen:prev"]
-        if k == self.next_key:
-            return ["screen:next"]
-        if len(k) == 1 and k in "123456789":         # digit n: the nth screen of the menu
-            return ["screen:nth:" + k]
-        if p["kind"] == "nav" and k in ("up", "down"):
-            items = self.nav["items"]
-            if items:
-                self.nav["cursor"] = (self.nav["cursor"] + (1 if k == "down" else -1)) % len(items)
-            return ["nav_move:%+d" % (1 if k == "down" else -1)]
-        if k == "enter" and p["kind"] == "nav":
-            items = self.nav["items"]
-            it = items[self.nav["cursor"]] if items else None
-            if it is None:
-                return ["ignore"]
-            return ["denied:" + it["hint"]] if it.get("locked") else ["select_screen:" + it["screen"]]
-        if k == "enter":
-            return ["activate:" + p["id"]]
-        if k in ("up", "down", "left", "right", "+", "-"):
-            if p["kind"] == "slider" and k in ("up", "right", "+", "down", "left", "-"):
-                return ["adjust:%+d" % (1 if k in ("up", "right", "+") else -1)]
-            if p["kind"] == "list" and k in ("up", "down"):
-                return ["move:%+d" % (1 if k == "down" else -1)]
+        # secondary aliases, from anywhere in focus mode
+        if k in (self.prev_key, self.next_key):
+            ok_ = self._unlocked()
+            cur = ok_.index(self.cursor) if self.cursor in ok_ else 0
+            return self._open(ok_[(cur + (1 if k == self.next_key else -1)) % len(ok_)], True) if ok_ else ["ignore"]
+        if len(k) == 1 and k in "123456789":
+            n = int(k)
+            return self._open(n - 1, True) if n <= len(self.items) else ["ignore"]
+        if self.area == "menu":
+            n = len(self.items)
+            moved = {"up": (self.cursor - 1) % n, "down": (self.cursor + 1) % n, "home": 0, "end": n - 1,
+                     "pgup": max(0, self.cursor - self.PAGE), "pgdn": min(n - 1, self.cursor + self.PAGE)}
+            if k in moved:
+                self.cursor = moved[k]
+                return ["menu:" + self.items[self.cursor]["screen"]]
+            if k == "enter":
+                return self._open(self.cursor)
+            if len(k) == 1:
+                self.mode, self.area = "input", "input"
+                return ["leave_focus", "input:" + k]
             return ["ignore"]
+        p = self._panel(self.area)
+        kind, n = p["kind"], p.get("items", 0)
+        cur = self.pos.get(p["id"], 0)
+        if kind in ("list", "table") and k in ("up", "down", "home", "end", "pgup", "pgdn"):
+            new = {"up": cur - 1, "down": cur + 1, "home": 0, "end": n - 1, "pgup": cur - self.PAGE, "pgdn": cur + self.PAGE}[k]
+            self.pos[p["id"]] = max(0, min(n - 1, new))
+            return ["move:%d" % self.pos[p["id"]]]
+        if kind in ("tabs", "buttons") and k in ("left", "right", "up", "down", "home", "end"):
+            new = {"left": cur - 1, "up": cur - 1, "right": cur + 1, "down": cur + 1, "home": 0, "end": n - 1}[k]
+            self.pos[p["id"]] = max(0, min(n - 1, new))
+            return ["tab:%d" % self.pos[p["id"]]]
+        if kind == "slider" and k in ("left", "down", "-", "right", "up", "+"):
+            return ["adjust:%+d" % (1 if k in ("right", "up", "+") else -1)]
+        if k == "enter":
+            return ["activate:%s:%d" % (p["id"], cur)] if kind != "slider" else ["ignore"]
         if k in self.mn.values():
-            return ["press:" + next(i for i, v in self.mn.items() if v == k)]
-        if len(k) == 1:  # an unbound printable key: typing starts, so focus ends and the key goes to the input line
-            self.mode = "input"
+            return ["press:" + next(b for b, v in self.mn.items() if v == k)]
+        if len(k) == 1:                      # an unbound printable key: typing starts, focus ends, the key goes to the input line
+            self.mode, self.area = "input", "input"
             return ["leave_focus", "input:" + k]
-        return ["ignore"]  # shift_up, alt_left, ... are never bound
+        return ["ignore"]                    # shift_up, alt_left, ... are never bound
 
 
 # --------------------------------------------------------------------------- asset origins: https, and loopback http under the developer flag (spec/08.4)
@@ -2176,3 +2258,9 @@ def alert_command(catalogue, level):
     """The command the control sends and the typed form it echoes."""
     spec = catalogue["alert.set"]
     return {"cmd": "alert.set", "args": {"level": level}, "echo": spec["text"].replace("{level}", level)}
+
+
+def menu_rows(menu, cursor, current):
+    """The visible rows of the screen menu (6.14): EVERY screen of the menu in order; `current` marks the displayed screen, `dim` a locked one
+    (its hint appears in the header on Enter), `highlight` the focus cursor (only while the menu area has focus)."""
+    return [{"screen": e["screen"], "current": e["screen"] == current, "dim": e["state"] == "locked", "highlight": i == cursor} for i, e in enumerate(menu)]

@@ -848,34 +848,58 @@ dump("mnemonics.json", {
         {"name": "falls-to-the-pool", "controls": [{"id": "a", "text": "a"}, {"id": "b", "text": "a"}], "expect": {"a": "a", "b": "b"}},
         {"name": "no-letters-in-text", "controls": [{"id": "g", "text": "++"}], "expect": {"g": "a"}},
         {"name": "case-insensitive", "controls": [{"id": "x", "text": "Fire"}, {"id": "y", "text": "FUEL"}], "expect": {"x": "f", "y": "u"}}]})
-FOCUS_PANELS = [{"id": "orders", "kind": "list"}, {"id": "power", "kind": "slider"}, {"id": "done", "kind": "button"}]
-FOCUS_PANELS_NAV = [{"id": "nav", "kind": "nav"}] + FOCUS_PANELS
-FOCUS_NAV = {"cursor": 0, "items": [{"screen": "std.operations", "locked": False}, {"screen": "std.power", "locked": False}, {"screen": "std.tactical", "locked": True, "hint": "man tactical to use"}]}
+FOCUS_MENU = {"current": "std.operations", "items": [
+    {"screen": "std.operations", "label": "OPS"}, {"screen": "std.power", "label": "POWER"}, {"screen": "std.damage", "label": "DAMAGE"},
+    {"screen": "std.sensors", "label": "SENSORS", "locked": True, "hint": "man science to use"}, {"screen": "std.tactical", "label": "TACTICAL", "locked": True, "hint": "man tactical to use"},
+    {"screen": "std.helm", "label": "HELM", "locked": True, "hint": "man navigation to use"}, {"screen": "std.engineering", "label": "ENG"}]}
+FOCUS_SCREENS = {
+    "std.operations": [{"id": "contacts", "title": "CONTACTS", "kind": "table", "items": 4}, {"id": "scan", "title": "SCAN", "kind": "tabs", "items": 5},
+                       {"id": "power", "title": "POWER", "kind": "slider"}, {"id": "actions", "title": "ACTIONS", "kind": "buttons", "items": 3}],
+    "std.power": [{"id": "groups", "title": "GROUPS", "kind": "list", "items": 12}, {"id": "set", "title": "SET", "kind": "slider"}],
+    "std.damage": [{"id": "teams", "title": "TEAMS", "kind": "list", "items": 3}],
+    "std.engineering": []}
+
+
+def _steps(*st):
+    return [dict(zip(("key", "expect", "header"), t)) if len(t) == 3 else dict(zip(("key", "expect"), t)) for t in st]
+
+
+H_IN = "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
+H_MENU = lambda lab: "MENU %s - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line" % lab
+H_TABLE = "PANEL CONTACTS - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line"
+H_TABS = "PANEL SCAN - Left/Right tab   Enter open   Tab next area   Shift+Tab back   Esc input line"
+H_SLIDER = "PANEL POWER - Left/Right adjust   Tab next area   Shift+Tab back   Esc input line"
+H_BUTTONS = "PANEL ACTIONS - Left/Right button   Enter press   letter presses   Tab next area   Esc input line"
 dump("focus.json", {
-    "description": "Keyboard model of the cell renderer (spec/06.12). The input line always works. Tab with an EMPTY input line enters focus mode (a rebindable key enters it always); in focus mode Tab/Shift+Tab move between panels (wrapping), arrows move within lists and adjust sliders, +/- adjust sliders, Enter activates, a mnemonic letter presses its button, Esc returns to the input line, an unbound printable key leaves focus and is typed. Shift/Alt arrows are never bound. The nav column is a panel (kind nav) of the screen menu (6.14): up/down move the cursor (wrapping), Enter selects an available screen or answers a locked one with its hint; in focus mode `[` and `]` (rebindable) step to the previous/next screen and the digits 1-9 pick the nth screen.",
-    "panels": FOCUS_PANELS, "mnemonics": {"done": "d"},
+    "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through ALL screens (wrapping), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel (a locked screen stays, the header shows the hint), Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
+    "menu": FOCUS_MENU, "screens": FOCUS_SCREENS, "mnemonics": {"hatch": "h", "doors": "d"}, "page": 5,
     "scenarios": [
-        {"name": "tab-on-empty-line-enters-focus", "steps": [{"key": "tab", "line_empty": True, "expect": ["enter_focus", "focus:orders"]}]},
-        {"name": "tab-with-text-stays-in-the-input-line", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "a", "expect": ["input:a"]}]},
-        {"name": "cycle-and-wrap", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "tab", "expect": ["focus:power"]}, {"key": "tab", "expect": ["focus:done"]},
-                                            {"key": "tab", "expect": ["focus:orders"]}, {"key": "shift_tab", "expect": ["focus:done"]}]},
-        {"name": "esc-returns-to-the-input-line", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "esc", "expect": ["leave_focus"]}, {"key": "enter", "expect": ["input:enter"]}]},
-        {"name": "list-and-slider-keys", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "down", "expect": ["move:+1"]}, {"key": "up", "expect": ["move:-1"]},
-                                                  {"key": "enter", "expect": ["activate:orders"]}, {"key": "+", "expect": ["ignore"]},
-                                                  {"key": "tab", "expect": ["focus:power"]}, {"key": "+", "expect": ["adjust:+1"]}, {"key": "left", "expect": ["adjust:-1"]}, {"key": "-", "expect": ["adjust:-1"]}]},
-        {"name": "mnemonic-presses-a-button", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "d", "expect": ["press:done"]}]},
-        {"name": "unbound-printable-key-is-typed", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "z", "expect": ["leave_focus", "input:z"]}, {"key": "tab", "line_empty": False, "expect": ["input:tab"]}]},
-        {"name": "shift-and-alt-arrows-are-never-bound", "steps": [{"key": "shift_up", "expect": ["input:shift_up"]}, {"key": "tab", "expect": ["enter_focus", "focus:orders"]},
-                                                                  {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
-        {"name": "nav-column-is-a-panel-tab-reaches-it", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "tab", "expect": ["focus:orders"]}, {"key": "shift_tab", "expect": ["focus:nav"]}]},
-        {"name": "arrows-move-in-the-menu-enter-selects-an-available-screen", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "enter", "expect": ["select_screen:std.power"]}]},
-        {"name": "enter-on-a-locked-screen-shows-the-hint", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "up", "expect": ["nav_move:-1"]}, {"key": "enter", "expect": ["denied:man tactical to use"]}]},
-        {"name": "arrows-wrap-around-the-menu", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "up", "expect": ["nav_move:-1"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "enter", "expect": ["select_screen:std.power"]}]},
-        {"name": "bracket-keys-step-screens-from-any-panel", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "tab", "expect": ["focus:orders"]}, {"key": "]", "expect": ["screen:next"]}, {"key": "[", "expect": ["screen:prev"]}]},
-        {"name": "digit-keys-pick-the-nth-screen", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "2", "expect": ["screen:nth:2"]}, {"key": "9", "expect": ["screen:nth:9"]}, {"key": "0", "expect": ["leave_focus", "input:0"]}]},
-        {"name": "digits-and-brackets-are-typed-in-the-input-line", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "2", "expect": ["input:2"]}, {"key": "]", "expect": ["input:]"]}]},
-        {"name": "rebound-screen-keys", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "prev_key": "<", "next_key": ">", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": ">", "expect": ["screen:next"]}, {"key": "<", "expect": ["screen:prev"]}, {"key": "]", "expect": ["leave_focus", "input:]"]}]},
-        {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
+        {"name": "tab-on-empty-line-lands-on-the-menu", "steps": _steps(("tab", ["enter_focus", "area:menu"], H_MENU("OPS")))},
+        {"name": "tab-with-text-stays-in-the-input-line", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"], "header": H_IN}, {"key": "a", "expect": ["input:a"]}]},
+        {"name": "f2-enters-on-the-menu-even-with-text", "steps": [{"key": "f2", "line_empty": False, "expect": ["enter_focus", "area:menu"], "header": H_MENU("OPS")}]},
+        {"name": "shift-tab-on-an-empty-line-lands-on-the-last-panel", "steps": _steps(("shift_tab", ["enter_focus", "area:actions"], H_BUTTONS))},
+        {"name": "tab-cycles-areas-and-wraps", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"], H_TABLE), ("tab", ["area:scan"], H_TABS), ("tab", ["area:power"], H_SLIDER),
+                                                              ("tab", ["area:actions"], H_BUTTONS), ("tab", ["area:menu"], H_MENU("OPS")), ("shift_tab", ["area:actions"], H_BUTTONS), ("shift_tab", ["area:power"]))},
+        {"name": "menu-arrows-move-the-highlight-through-all-screens-and-wrap", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("down", ["menu:std.power"], H_MENU("POWER")), ("down", ["menu:std.damage"]),
+                                                                                              ("down", ["menu:std.sensors"], H_MENU("SENSORS")), ("up", ["menu:std.damage"]), ("up", ["menu:std.power"]), ("up", ["menu:std.operations"]), ("up", ["menu:std.engineering"], H_MENU("ENG")), ("down", ["menu:std.operations"]))},
+        {"name": "menu-home-end-pgup-pgdn", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("home", ["menu:std.operations"]), ("pgdn", ["menu:std.helm"]), ("pgup", ["menu:std.operations"]))},
+        {"name": "enter-opens-the-screen-and-focuses-its-first-panel", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("down", ["menu:std.power"]), ("enter", ["open:std.power", "area:groups"], "PANEL GROUPS - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line"))},
+        {"name": "enter-on-a-locked-screen-stays-and-the-header-shows-the-hint", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("up", ["menu:std.helm"]), ("enter", ["denied:man navigation to use"], "MENU HELM - locked: man navigation to use"),
+                                                                                            ("down", ["menu:std.engineering"], H_MENU("ENG")))},
+        {"name": "opening-a-screen-without-panels-stays-on-the-menu", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("enter", ["open:std.engineering", "area:menu"], H_MENU("ENG")), ("tab", ["area:menu"]))},
+        {"name": "esc-steps-out-to-the-input-line-from-the-menu-and-from-a-panel", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("esc", ["leave_focus"], H_IN), ("enter", ["input:enter"]), ("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("esc", ["leave_focus"], H_IN))},
+        {"name": "table-rows-stop-at-the-ends", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("up", ["move:0"]), ("down", ["move:1"]), ("end", ["move:3"]), ("down", ["move:3"]), ("pgup", ["move:0"]), ("enter", ["activate:contacts:0"]))},
+        {"name": "tab-rows-left-right-and-up-down", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("tab", ["area:scan"]), ("right", ["tab:1"]), ("right", ["tab:2"]), ("down", ["tab:3"]), ("right", ["tab:4"]), ("right", ["tab:4"]), ("left", ["tab:3"]), ("enter", ["activate:scan:3"]))},
+        {"name": "sliders-adjust-with-arrows-and-plus-minus", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("tab", ["area:scan"]), ("tab", ["area:power"]), ("right", ["adjust:+1"]), ("left", ["adjust:-1"]), ("+", ["adjust:+1"]), ("-", ["adjust:-1"]), ("enter", ["ignore"]))},
+        {"name": "buttons-move-press-and-mnemonics", "steps": _steps(("shift_tab", ["enter_focus", "area:actions"]), ("right", ["tab:1"]), ("enter", ["activate:actions:1"]), ("h", ["press:hatch"]), ("d", ["press:doors"]))},
+        {"name": "bracket-keys-and-digits-are-secondary-aliases-from-anywhere", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("]", ["open:std.power", "area:groups"]), ("[", ["open:std.operations", "area:contacts"]), ("2", ["open:std.power", "area:groups"]),
+                                                                                                  ("4", ["denied:man science to use", "area:menu"], "MENU SENSORS - locked: man science to use"), ("9", ["ignore"]))},
+        {"name": "alias-next-skips-locked-screens-and-wraps", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("]", ["open:std.power", "area:groups"]), ("]", ["open:std.damage", "area:teams"]), ("]", ["open:std.engineering", "area:menu"]), ("]", ["open:std.operations", "area:contacts"]), ("[", ["open:std.engineering", "area:menu"]))},
+        {"name": "digits-and-brackets-are-typed-in-the-input-line", "steps": _steps(("2", ["input:2"]), ("]", ["input:]"]))},
+        {"name": "zero-and-unbound-printable-keys-leave-focus-and-are-typed", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("0", ["leave_focus", "input:0"]), ("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("z", ["leave_focus", "input:z"]))},
+        {"name": "shift-and-alt-arrows-are-never-bound", "steps": _steps(("shift_up", ["input:shift_up"]), ("tab", ["enter_focus", "area:menu"]), ("shift_up", ["ignore"]), ("alt_left", ["ignore"]))},
+        {"name": "rebound-focus-key-works-with-text", "focus_key": "f3", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f3", "line_empty": False, "expect": ["enter_focus", "area:menu"], "header": H_MENU("OPS")}]},
+        {"name": "rebound-screen-keys", "prev_key": "<", "next_key": ">", "steps": _steps(("tab", ["enter_focus", "area:menu"]), (">", ["open:std.power", "area:groups"]), ("<", ["open:std.operations", "area:contacts"]), ("]", ["leave_focus", "input:]"]))}]})
 
 # ---- textport.json: geometry floors, textport_default, the animated LOG toggle and screen-off (spec 6.13.1)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1190,6 +1214,8 @@ dump("screens.json", {
     "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
     "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "implicit": _IMPL, "console_order": _G.CONSOLE_ORDER,
     "menus": _menus, "switching": SW,
+    "menu_rows": [{"name": "operations-menu-highlight-on-the-third", "console": "operations", "current": "std.operations", "cursor": 2, "expect": _ref.menu_rows(_menu("operations"), 2, "std.operations")},
+                  {"name": "navigation-menu-shows-locked-screens-dim", "console": "navigation", "current": "std.helm", "cursor": 0, "expect": _ref.menu_rows(_menu("navigation"), 0, "std.helm")}],
     "commands": [{"name": "command-viewing-damage-cannot-assign-teams", "console": "command", "cmd": "dmg.assign", "expect": ["not_available", "man operations"]},
                  {"name": "operations-viewing-sensors-can-scan", "console": "operations", "cmd": "scan.srs", "expect": ["enabled", None]},
                  {"name": "navigation-viewing-tactical-cannot-fire", "console": "navigation", "cmd": "weapon.fire", "expect": ["not_available", "man tactical"]},

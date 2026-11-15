@@ -1281,6 +1281,156 @@
    ]
   }
  ],
+ "menu_rows": [
+  {
+   "name": "operations-menu-highlight-on-the-third",
+   "console": "operations",
+   "current": "std.operations",
+   "cursor": 2,
+   "expect": [
+    {
+     "screen": "std.operations",
+     "current": true,
+     "dim": false,
+     "highlight": false
+    },
+    {
+     "screen": "std.power",
+     "current": false,
+     "dim": false,
+     "highlight": false
+    },
+    {
+     "screen": "std.damage",
+     "current": false,
+     "dim": false,
+     "highlight": true
+    },
+    {
+     "screen": "std.sensors",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.tactical",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.helm",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.command",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.engineering",
+     "current": false,
+     "dim": false,
+     "highlight": false
+    },
+    {
+     "screen": "std.communications",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.medical",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.security",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    }
+   ]
+  },
+  {
+   "name": "navigation-menu-shows-locked-screens-dim",
+   "console": "navigation",
+   "current": "std.helm",
+   "cursor": 0,
+   "expect": [
+    {
+     "screen": "std.helm",
+     "current": true,
+     "dim": false,
+     "highlight": true
+    },
+    {
+     "screen": "std.operations",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.power",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.damage",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.sensors",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.tactical",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.command",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.engineering",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.communications",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.medical",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    },
+    {
+     "screen": "std.security",
+     "current": false,
+     "dim": true,
+     "highlight": false
+    }
+   ]
+  }
+ ],
  "commands": [
   {
    "name": "command-viewing-damage-cannot-assign-teams",

@@ -1,33 +1,109 @@
 {
- "description": "Keyboard model of the cell renderer (spec/06.12). The input line always works. Tab with an EMPTY input line enters focus mode (a rebindable key enters it always); in focus mode Tab/Shift+Tab move between panels (wrapping), arrows move within lists and adjust sliders, +/- adjust sliders, Enter activates, a mnemonic letter presses its button, Esc returns to the input line, an unbound printable key leaves focus and is typed. Shift/Alt arrows are never bound. The nav column is a panel (kind nav) of the screen menu (6.14): up/down move the cursor (wrapping), Enter selects an available screen or answers a locked one with its hint; in focus mode `[` and `]` (rebindable) step to the previous/next screen and the digits 1-9 pick the nth screen.",
- "panels": [
-  {
-   "id": "orders",
-   "kind": "list"
-  },
-  {
-   "id": "power",
-   "kind": "slider"
-  },
-  {
-   "id": "done",
-   "kind": "button"
-  }
- ],
- "mnemonics": {
-  "done": "d"
+ "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through ALL screens (wrapping), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel (a locked screen stays, the header shows the hint), Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
+ "menu": {
+  "current": "std.operations",
+  "items": [
+   {
+    "screen": "std.operations",
+    "label": "OPS"
+   },
+   {
+    "screen": "std.power",
+    "label": "POWER"
+   },
+   {
+    "screen": "std.damage",
+    "label": "DAMAGE"
+   },
+   {
+    "screen": "std.sensors",
+    "label": "SENSORS",
+    "locked": true,
+    "hint": "man science to use"
+   },
+   {
+    "screen": "std.tactical",
+    "label": "TACTICAL",
+    "locked": true,
+    "hint": "man tactical to use"
+   },
+   {
+    "screen": "std.helm",
+    "label": "HELM",
+    "locked": true,
+    "hint": "man navigation to use"
+   },
+   {
+    "screen": "std.engineering",
+    "label": "ENG"
+   }
+  ]
  },
+ "screens": {
+  "std.operations": [
+   {
+    "id": "contacts",
+    "title": "CONTACTS",
+    "kind": "table",
+    "items": 4
+   },
+   {
+    "id": "scan",
+    "title": "SCAN",
+    "kind": "tabs",
+    "items": 5
+   },
+   {
+    "id": "power",
+    "title": "POWER",
+    "kind": "slider"
+   },
+   {
+    "id": "actions",
+    "title": "ACTIONS",
+    "kind": "buttons",
+    "items": 3
+   }
+  ],
+  "std.power": [
+   {
+    "id": "groups",
+    "title": "GROUPS",
+    "kind": "list",
+    "items": 12
+   },
+   {
+    "id": "set",
+    "title": "SET",
+    "kind": "slider"
+   }
+  ],
+  "std.damage": [
+   {
+    "id": "teams",
+    "title": "TEAMS",
+    "kind": "list",
+    "items": 3
+   }
+  ],
+  "std.engineering": []
+ },
+ "mnemonics": {
+  "hatch": "h",
+  "doors": "d"
+ },
+ "page": 5,
  "scenarios": [
   {
-   "name": "tab-on-empty-line-enters-focus",
+   "name": "tab-on-empty-line-lands-on-the-menu",
    "steps": [
     {
      "key": "tab",
-     "line_empty": true,
      "expect": [
       "enter_focus",
-      "focus:orders"
-     ]
+      "area:menu"
+     ],
+     "header": "MENU OPS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
     }
    ]
   },
@@ -39,7 +115,8 @@
      "line_empty": false,
      "expect": [
       "input:tab"
-     ]
+     ],
+     "header": "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
     },
     {
      "key": "a",
@@ -50,107 +127,482 @@
    ]
   },
   {
-   "name": "cycle-and-wrap",
+   "name": "f2-enters-on-the-menu-even-with-text",
+   "steps": [
+    {
+     "key": "f2",
+     "line_empty": false,
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ],
+     "header": "MENU OPS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    }
+   ]
+  },
+  {
+   "name": "shift-tab-on-an-empty-line-lands-on-the-last-panel",
+   "steps": [
+    {
+     "key": "shift_tab",
+     "expect": [
+      "enter_focus",
+      "area:actions"
+     ],
+     "header": "PANEL ACTIONS - Left/Right button   Enter press   letter presses   Tab next area   Esc input line"
+    }
+   ]
+  },
+  {
+   "name": "tab-cycles-areas-and-wraps",
    "steps": [
     {
      "key": "tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:menu"
      ]
     },
     {
      "key": "tab",
      "expect": [
-      "focus:power"
-     ]
+      "area:contacts"
+     ],
+     "header": "PANEL CONTACTS - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line"
     },
     {
      "key": "tab",
      "expect": [
-      "focus:done"
-     ]
+      "area:scan"
+     ],
+     "header": "PANEL SCAN - Left/Right tab   Enter open   Tab next area   Shift+Tab back   Esc input line"
     },
     {
      "key": "tab",
      "expect": [
-      "focus:orders"
-     ]
+      "area:power"
+     ],
+     "header": "PANEL POWER - Left/Right adjust   Tab next area   Shift+Tab back   Esc input line"
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:actions"
+     ],
+     "header": "PANEL ACTIONS - Left/Right button   Enter press   letter presses   Tab next area   Esc input line"
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:menu"
+     ],
+     "header": "MENU OPS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
     },
     {
      "key": "shift_tab",
      "expect": [
-      "focus:done"
+      "area:actions"
+     ],
+     "header": "PANEL ACTIONS - Left/Right button   Enter press   letter presses   Tab next area   Esc input line"
+    },
+    {
+     "key": "shift_tab",
+     "expect": [
+      "area:power"
      ]
     }
    ]
   },
   {
-   "name": "esc-returns-to-the-input-line",
+   "name": "menu-arrows-move-the-highlight-through-all-screens-and-wrap",
    "steps": [
     {
      "key": "tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:menu"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.power"
+     ],
+     "header": "MENU POWER - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.damage"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.sensors"
+     ],
+     "header": "MENU SENSORS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    },
+    {
+     "key": "up",
+     "expect": [
+      "menu:std.damage"
+     ]
+    },
+    {
+     "key": "up",
+     "expect": [
+      "menu:std.power"
+     ]
+    },
+    {
+     "key": "up",
+     "expect": [
+      "menu:std.operations"
+     ]
+    },
+    {
+     "key": "up",
+     "expect": [
+      "menu:std.engineering"
+     ],
+     "header": "MENU ENG - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.operations"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "menu-home-end-pgup-pgdn",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "end",
+     "expect": [
+      "menu:std.engineering"
+     ]
+    },
+    {
+     "key": "home",
+     "expect": [
+      "menu:std.operations"
+     ]
+    },
+    {
+     "key": "pgdn",
+     "expect": [
+      "menu:std.helm"
+     ]
+    },
+    {
+     "key": "pgup",
+     "expect": [
+      "menu:std.operations"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "enter-opens-the-screen-and-focuses-its-first-panel",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.power"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "open:std.power",
+      "area:groups"
+     ],
+     "header": "PANEL GROUPS - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line"
+    }
+   ]
+  },
+  {
+   "name": "enter-on-a-locked-screen-stays-and-the-header-shows-the-hint",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "end",
+     "expect": [
+      "menu:std.engineering"
+     ]
+    },
+    {
+     "key": "up",
+     "expect": [
+      "menu:std.helm"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "denied:man navigation to use"
+     ],
+     "header": "MENU HELM - locked: man navigation to use"
+    },
+    {
+     "key": "down",
+     "expect": [
+      "menu:std.engineering"
+     ],
+     "header": "MENU ENG - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    }
+   ]
+  },
+  {
+   "name": "opening-a-screen-without-panels-stays-on-the-menu",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "end",
+     "expect": [
+      "menu:std.engineering"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "open:std.engineering",
+      "area:menu"
+     ],
+     "header": "MENU ENG - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:menu"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "esc-steps-out-to-the-input-line-from-the-menu-and-from-a-panel",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
      ]
     },
     {
      "key": "esc",
      "expect": [
       "leave_focus"
-     ]
+     ],
+     "header": "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
     },
     {
      "key": "enter",
      "expect": [
       "input:enter"
      ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "esc",
+     "expect": [
+      "leave_focus"
+     ],
+     "header": "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
     }
    ]
   },
   {
-   "name": "list-and-slider-keys",
+   "name": "table-rows-stop-at-the-ends",
    "steps": [
     {
      "key": "tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
-     ]
-    },
-    {
-     "key": "down",
-     "expect": [
-      "move:+1"
-     ]
-    },
-    {
-     "key": "up",
-     "expect": [
-      "move:-1"
-     ]
-    },
-    {
-     "key": "enter",
-     "expect": [
-      "activate:orders"
-     ]
-    },
-    {
-     "key": "+",
-     "expect": [
-      "ignore"
+      "area:menu"
      ]
     },
     {
      "key": "tab",
      "expect": [
-      "focus:power"
+      "area:contacts"
      ]
     },
     {
-     "key": "+",
+     "key": "up",
+     "expect": [
+      "move:0"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "move:1"
+     ]
+    },
+    {
+     "key": "end",
+     "expect": [
+      "move:3"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "move:3"
+     ]
+    },
+    {
+     "key": "pgup",
+     "expect": [
+      "move:0"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "activate:contacts:0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tab-rows-left-right-and-up-down",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:scan"
+     ]
+    },
+    {
+     "key": "right",
+     "expect": [
+      "tab:1"
+     ]
+    },
+    {
+     "key": "right",
+     "expect": [
+      "tab:2"
+     ]
+    },
+    {
+     "key": "down",
+     "expect": [
+      "tab:3"
+     ]
+    },
+    {
+     "key": "right",
+     "expect": [
+      "tab:4"
+     ]
+    },
+    {
+     "key": "right",
+     "expect": [
+      "tab:4"
+     ]
+    },
+    {
+     "key": "left",
+     "expect": [
+      "tab:3"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "activate:scan:3"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sliders-adjust-with-arrows-and-plus-minus",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:scan"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:power"
+     ]
+    },
+    {
+     "key": "right",
      "expect": [
       "adjust:+1"
      ]
@@ -162,39 +614,206 @@
      ]
     },
     {
+     "key": "+",
+     "expect": [
+      "adjust:+1"
+     ]
+    },
+    {
      "key": "-",
      "expect": [
       "adjust:-1"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "ignore"
      ]
     }
    ]
   },
   {
-   "name": "mnemonic-presses-a-button",
+   "name": "buttons-move-press-and-mnemonics",
    "steps": [
     {
-     "key": "tab",
+     "key": "shift_tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:actions"
+     ]
+    },
+    {
+     "key": "right",
+     "expect": [
+      "tab:1"
+     ]
+    },
+    {
+     "key": "enter",
+     "expect": [
+      "activate:actions:1"
+     ]
+    },
+    {
+     "key": "h",
+     "expect": [
+      "press:hatch"
      ]
     },
     {
      "key": "d",
      "expect": [
-      "press:done"
+      "press:doors"
      ]
     }
    ]
   },
   {
-   "name": "unbound-printable-key-is-typed",
+   "name": "bracket-keys-and-digits-are-secondary-aliases-from-anywhere",
    "steps": [
     {
      "key": "tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:menu"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.power",
+      "area:groups"
+     ]
+    },
+    {
+     "key": "[",
+     "expect": [
+      "open:std.operations",
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "2",
+     "expect": [
+      "open:std.power",
+      "area:groups"
+     ]
+    },
+    {
+     "key": "4",
+     "expect": [
+      "denied:man science to use",
+      "area:menu"
+     ],
+     "header": "MENU SENSORS - locked: man science to use"
+    },
+    {
+     "key": "9",
+     "expect": [
+      "ignore"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "alias-next-skips-locked-screens-and-wraps",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.power",
+      "area:groups"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.damage",
+      "area:teams"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.engineering",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.operations",
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "[",
+     "expect": [
+      "open:std.engineering",
+      "area:menu"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "digits-and-brackets-are-typed-in-the-input-line",
+   "steps": [
+    {
+     "key": "2",
+     "expect": [
+      "input:2"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "input:]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "zero-and-unbound-printable-keys-leave-focus-and-are-typed",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "0",
+     "expect": [
+      "leave_focus",
+      "input:0"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "tab",
+     "expect": [
+      "area:contacts"
      ]
     },
     {
@@ -202,13 +821,6 @@
      "expect": [
       "leave_focus",
       "input:z"
-     ]
-    },
-    {
-     "key": "tab",
-     "line_empty": false,
-     "expect": [
-      "input:tab"
      ]
     }
    ]
@@ -226,7 +838,7 @@
      "key": "tab",
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:menu"
      ]
     },
     {
@@ -244,515 +856,8 @@
    ]
   },
   {
-   "name": "nav-column-is-a-panel-tab-reaches-it",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "tab",
-     "expect": [
-      "focus:orders"
-     ]
-    },
-    {
-     "key": "shift_tab",
-     "expect": [
-      "focus:nav"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "arrows-move-in-the-menu-enter-selects-an-available-screen",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "down",
-     "expect": [
-      "nav_move:+1"
-     ]
-    },
-    {
-     "key": "enter",
-     "expect": [
-      "select_screen:std.power"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "enter-on-a-locked-screen-shows-the-hint",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "up",
-     "expect": [
-      "nav_move:-1"
-     ]
-    },
-    {
-     "key": "enter",
-     "expect": [
-      "denied:man tactical to use"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "arrows-wrap-around-the-menu",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "up",
-     "expect": [
-      "nav_move:-1"
-     ]
-    },
-    {
-     "key": "down",
-     "expect": [
-      "nav_move:+1"
-     ]
-    },
-    {
-     "key": "down",
-     "expect": [
-      "nav_move:+1"
-     ]
-    },
-    {
-     "key": "enter",
-     "expect": [
-      "select_screen:std.power"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "bracket-keys-step-screens-from-any-panel",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "tab",
-     "expect": [
-      "focus:orders"
-     ]
-    },
-    {
-     "key": "]",
-     "expect": [
-      "screen:next"
-     ]
-    },
-    {
-     "key": "[",
-     "expect": [
-      "screen:prev"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "digit-keys-pick-the-nth-screen",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": "2",
-     "expect": [
-      "screen:nth:2"
-     ]
-    },
-    {
-     "key": "9",
-     "expect": [
-      "screen:nth:9"
-     ]
-    },
-    {
-     "key": "0",
-     "expect": [
-      "leave_focus",
-      "input:0"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "digits-and-brackets-are-typed-in-the-input-line",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "steps": [
-    {
-     "key": "2",
-     "expect": [
-      "input:2"
-     ]
-    },
-    {
-     "key": "]",
-     "expect": [
-      "input:]"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "rebound-screen-keys",
-   "panels": [
-    {
-     "id": "nav",
-     "kind": "nav"
-    },
-    {
-     "id": "orders",
-     "kind": "list"
-    },
-    {
-     "id": "power",
-     "kind": "slider"
-    },
-    {
-     "id": "done",
-     "kind": "button"
-    }
-   ],
-   "nav": {
-    "cursor": 0,
-    "items": [
-     {
-      "screen": "std.operations",
-      "locked": false
-     },
-     {
-      "screen": "std.power",
-      "locked": false
-     },
-     {
-      "screen": "std.tactical",
-      "locked": true,
-      "hint": "man tactical to use"
-     }
-    ]
-   },
-   "prev_key": "<",
-   "next_key": ">",
-   "steps": [
-    {
-     "key": "tab",
-     "expect": [
-      "enter_focus",
-      "focus:nav"
-     ]
-    },
-    {
-     "key": ">",
-     "expect": [
-      "screen:next"
-     ]
-    },
-    {
-     "key": "<",
-     "expect": [
-      "screen:prev"
-     ]
-    },
-    {
-     "key": "]",
-     "expect": [
-      "leave_focus",
-      "input:]"
-     ]
-    }
-   ]
-  },
-  {
    "name": "rebound-focus-key-works-with-text",
-   "focus_key": "f2",
+   "focus_key": "f3",
    "steps": [
     {
      "key": "tab",
@@ -762,11 +867,47 @@
      ]
     },
     {
-     "key": "f2",
+     "key": "f3",
      "line_empty": false,
      "expect": [
       "enter_focus",
-      "focus:orders"
+      "area:menu"
+     ],
+     "header": "MENU OPS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+    }
+   ]
+  },
+  {
+   "name": "rebound-screen-keys",
+   "prev_key": "<",
+   "next_key": ">",
+   "steps": [
+    {
+     "key": "tab",
+     "expect": [
+      "enter_focus",
+      "area:menu"
+     ]
+    },
+    {
+     "key": ">",
+     "expect": [
+      "open:std.power",
+      "area:groups"
+     ]
+    },
+    {
+     "key": "<",
+     "expect": [
+      "open:std.operations",
+      "area:contacts"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "leave_focus",
+      "input:]"
      ]
     }
    ]

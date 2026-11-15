@@ -197,19 +197,36 @@ The joystick is **optional** and belongs only to consoles that fly or aim the sh
 ## 6.12 The cell renderer's interaction model (normative for `cell`)
 
 1. **Keyboard first.** Every screen MUST be operable with the keyboard alone. The **input line always works and is never taken over**: typing, Enter, history and completion behave exactly as without CMCP.
-2. **Focus mode.** The client has a **focus mode** for the graphical panels, entered by a **rebindable key**: by default **Tab when the input line is empty** (with text in the line Tab keeps its completion meaning); a key rebound to something else (say F2) enters focus mode whatever the line holds. Keys are rebindable with TinyFugue-style key bindings. Inside focus mode:
-   - **Tab / Shift+Tab** move between panels (wrapping); a panel is a focusable widget, in layout order unless `layout.cell.order` says otherwise;
-   - **arrows** move within lists and tables (up/down) and adjust sliders (left/down −, right/up +); **`+` / `-`** also adjust sliders;
-   - **Enter** activates (the selected row's `select`, the focused button's `click`); a `hold_ms` button is activated by pressing its key **three times within two seconds** (the terminal's equivalent of holding);
-   - every button and toggle has a **mnemonic letter** (shown in the label, for example `[A]CK`): the pack's `key` prop, else assigned automatically (6.12.1); pressing it activates the control;
-   - the **console-switch column** is a **panel** (the screen menu, 6.14): up/down move its cursor (wrapping), Enter selects the screen; in focus mode **`[` and `]`** (rebindable) step to the previous/next available screen and the digits **`1`-`9`** pick the *n*-th screen of the menu (a locked screen answers with its hint); in `gpu` the same are click, **Alt+digit**, **Alt+`[`** and **Alt+`]`**;
-   - the **alert control** (6.15) has a rebindable key (default **F5**, also a focus-mode shortcut; `gpu`: **Alt+A**) that opens the chooser on the next level;
-   - **Esc** returns to the input line, and so does any **unbound printable key**, which is then typed there (so typing is never blocked).
+2. **Focus mode: areas.** The client has a **focus mode** for the graphical areas, entered by a **rebindable key**: by default **Tab when the input line is empty** (with text in the line Tab keeps its completion meaning) or **F2** (always, whatever the line holds); **Shift+Tab on an empty line** enters on the last panel. Focus mode has **areas in this order: the SCREEN MENU first, then the screen's PANELS**; the **input line is outside** it and always works. Tab on an empty line lands on the **menu**. Keys (vectors `focus.json`):
+   - **Tab / Shift+Tab** (and F2 as Tab) move between the areas and **wrap** (menu → panels → menu; Shift+Tab goes back); panels are in layout order unless `layout.cell.order` says otherwise.
+   - **MENU area** (6.14): **Up/Down** move a **visible highlight** through **all** the screens, the unavailable ones dim, wrapping at the ends; **Home/End/PgUp/PgDn** jump; **Enter** opens the highlighted screen and **moves focus to that screen's first panel** (a locked screen stays on the menu and the header shows its hint, `man <console> to use`); Left/Right do nothing.
+   - **PANEL area**: **Up/Down** move within lists, tables and tab rows and **stop at the ends** (the panel is never left by running off an end); **Left/Right** move between tabs or buttons or **adjust sliders** (`+`/`-` also adjust); **Home/End/PgUp/PgDn** jump in lists; **Enter** activates (the selected row's `select`, the current tab or button's `click`); a `hold_ms` button is activated by pressing **Enter three times within two seconds** (the terminal's equivalent of holding); every button and toggle has a **mnemonic letter** (shown in the label, for example `[A]CK`; the pack's `key` prop, else assigned automatically, 6.12.1) that presses it.
+   - **Esc** steps out to the input line from any area, and so does any **unbound printable key**, which is then typed there (so typing is never blocked).
+   - **Secondary aliases**, from anywhere in focus mode: **`[` / `]`** (rebindable) open the previous/next **available** screen and the digits **`1`-`9`** open the *n*-th screen of the menu (a locked one answers with its hint and puts focus on the menu). They are conveniences for people who know them; they are **not** the documented way and the header never lists them. Outside focus mode they are ordinary typing.
+   - The **header** always names the area and the keys valid there (6.12.2).
 3. **No Shift+Arrow and no Alt+Arrow.** Terminals, tmux and macOS Terminal often swallow them; they are **never bound by default** and a pack must not rely on them.
 4. **Every action equals a typeable command and echoes it.** Activating a control sends exactly the verb a pointer click would send and **echoes the typed form** to the output pane (4.5), so keyboard players learn the commands.
 5. **Mouse is an optional enhancement.** Terminals report clicks through xterm SGR mouse reporting (mode 1006) and support varies (tmux, SSH, Terminal.app). The client advertises `Hello.input.mouse: true` **only** when it has enabled reporting **and verified that events arrive**; the MTTS mouse-tracking bit (16) is the telnet-level signal. The server never assumes a pointer; a screen is complete without one.
 6. `Hello.input` (2.3) is for **presentation hints only**: whether to offer pointer-only widgets (a `sector-map` click to plot, a drag), whether a stick may stream at its full rate, whether to show touch-sized controls.
 7. A terminal gtf MAY bind further keys of its own (arrows nudging the heading, `+`/`-` changing speed) as a convenience; they only send ordinary commands and are not part of any pack.
+
+### 6.12.2 The focus header (exact templates)
+
+The cell client shows a **header/status line** (in the frame's top margin or the screen's title row) that names the focused area and lists the keys valid in it. The templates are normative (`{label}` is the highlighted screen's menu label, `{title}` the panel's title, `{hint}` the lock hint):
+
+| Area | Header |
+|---|---|
+| input line | `INPUT - Tab or F2: screen menu   Shift+Tab: last panel` |
+| menu | `MENU {label} - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line` |
+| menu, locked screen after Enter | `MENU {label} - locked: {hint}` |
+| panel: list, table | `PANEL {title} - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line` |
+| panel: tabs | `PANEL {title} - Left/Right tab   Enter open   Tab next area   Shift+Tab back   Esc input line` |
+| panel: buttons | `PANEL {title} - Left/Right button   Enter press   letter presses   Tab next area   Esc input line` |
+| panel: slider | `PANEL {title} - Left/Right adjust   Tab next area   Shift+Tab back   Esc input line` |
+
+Three spaces separate key groups. The locked-screen note is shown until the next key.
+
+**The gpu class** has the equivalent: the screen menu is **click-** and **keyboard-focusable** (Up/Down move a visible highlight through all the screens, Enter opens the highlighted one, Esc returns to the page), in addition to **Alt+digit**, **Alt+`[`** and **Alt+`]`**; the menu is reached by Alt+M or by clicking it, and the same dimming and hint rules apply.
 
 ### 6.12.1 Automatic mnemonics
 
@@ -252,7 +269,7 @@ The console-switch / nav column of every theme is an **interactive screen menu**
 
 **(b) Selecting changes only the LOCAL view.** Selecting an item adds the **explicit subscriptions** the screen needs beyond what the console's own screen already receives (`Cobra.Subscribe`, reference counted: acquired first, then the previous screen's are released, so there is no gap in the data) and releases them when the player switches away. The server's data plane, the manned console and the context are unchanged, and **commands still follow the manned console's permissions**: a button on a viewed screen whose verb the manned console may not use is shown disabled with the usual hint (`not_available`, `man <console>`, `command_state`). A locked item is not selectable (it answers with its hint).
 
-**(c) Keyboard.** `cell`: the nav column is a panel of focus mode (Tab/Shift+Tab, up/down, Enter), plus `[` `]` and `1`-`9` (6.12); `gpu`: click, Alt+digit, Alt+`[`, Alt+`]`. The digit *n* picks the *n*-th entry of the menu, locked entries counting and answering with their hint.
+**(c) Keyboard.** `cell`: the menu is the **first area of focus mode** (Tab on an empty line lands on it; Up/Down move a visible highlight through all the screens, Enter opens the highlighted screen and moves focus to its first panel; Home/End/PgUp/PgDn jump; Esc steps out): 6.12. `[` `]` and `1`-`9` are secondary aliases only. `gpu`: click, a keyboard-focusable menu (Up/Down/Enter), Alt+digit, Alt+`[`, Alt+`]`. A digit *n* picks the *n*-th entry, locked entries counting and answering with their hint. `menu_rows` (`screens.json`) gives the rows: every screen, with `current`, `dim` (locked) and `highlight` marks.
 
 **(d) Reset.** When the manned console or context changes (`man`, `unman`, board, a room), the local view **resets to the console's own screen** and releases its explicit subscriptions, **unless the player pinned the view** and it is still available (not locked) on the new console, in which case it stays and acquires what it now needs. Vectors: `screens.json: switching`.
 
