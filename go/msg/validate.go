@@ -42,13 +42,8 @@ func need(ok bool, format string, a ...any) error {
 func Validate(v any) error {
 	switch m := v.(type) {
 	case *Server:
-		if len(m.Proto) == 0 {
-			return errors.New("proto: need at least one version")
-		}
-		if m.Server == "" {
-			return errors.New("server: required")
-		}
-		return need(m.Max >= frame.MinMax && m.Max <= frame.HardMax, "max: out of range")
+		// Liberal receive: a missing max means the default (spec 1.4.1); the schema requires it of senders.
+		return need(len(m.Proto) > 0, "proto: need at least one version")
 	case *Hello:
 		if m.Proto == 0 {
 			return errors.New("proto: required")

@@ -257,3 +257,16 @@ func (s *Sprite) Resolve(view string, tk Tokens) (*raster.Sprite, error) {
 	raw, _ := json.Marshal(sub)
 	return raster.ParseJSON(raw, nil)
 }
+
+// ParseSprite validates a standalone sprite document (a file such as sprites/marauder.json)
+// against the schema, the rasteriser limits and the CMCP rules, with the given token resolver.
+func ParseSprite(id string, raw []byte, tk Tokens) (*Sprite, error) {
+	if errs := schemaValidate("sprite.json", raw); len(errs) > 0 {
+		return nil, fmt.Errorf("%w: schema: %v", ErrInvalid, errs[0])
+	}
+	sp, err := parseSprite(id, raw, tk)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	return sp, nil
+}

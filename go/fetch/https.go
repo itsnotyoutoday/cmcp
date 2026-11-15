@@ -137,10 +137,10 @@ func (f *Fetcher) client(host string, origin *url.URL) *http.Client {
 		Transport: rt,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) > MaxRedirects {
-				return fail(KindWrongOrigin, "more than %d redirects", MaxRedirects)
+				return redirectFail("more than %d redirects", MaxRedirects)
 			}
 			if req.URL.Scheme != origin.Scheme || !strings.EqualFold(req.URL.Host, origin.Host) {
-				return fail(KindWrongOrigin, "redirect to another origin %s", req.URL.Host)
+				return redirectFail("redirect to another origin %s", req.URL.Host)
 			}
 			return nil
 		},
@@ -338,3 +338,9 @@ func (f *Fetcher) once(ctx context.Context, cl *http.Client, target string, b Bl
 
 // String implements fmt.Stringer for logs.
 func (b Blob) String() string { return fmt.Sprintf("%s/%s", b.Origin.Origin, b.SHA256[:12]) }
+
+func redirectFail(format string, a ...any) *Error {
+	e := fail(KindWrongOrigin, format, a...)
+	e.Redirect = true
+	return e
+}

@@ -33,9 +33,18 @@ const (
 
 // Error is a failed delivery.
 type Error struct {
-	Kind   Kind
-	Detail string
-	Err    error
+	Kind     Kind
+	Detail   string
+	Err      error
+	Redirect bool // KindWrongOrigin caused by a redirect (a cached copy may exist, unlike a refused announcement)
+}
+
+// ClientMust returns the actions the client must take after this failure.
+func (e *Error) ClientMust() []string {
+	if e.Kind == KindWrongOrigin && e.Redirect {
+		return []string{DropDownload, KeepCached, KeepPlaying}
+	}
+	return ClientMust(e.Kind)
 }
 
 func (e *Error) Error() string {
