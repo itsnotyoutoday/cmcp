@@ -35,7 +35,7 @@
         },
         "theme": {
           "type": "string",
-          "description": "the ship's suggested theme; the player's own choice wins unless they set 'use the ship's theme'"
+          "description": "the ship's suggested theme; followed by default (the player's setting theme_mode is ship), ignored when the player sets theme_mode fixed"
         },
         "pack": {
           "type": "object",
@@ -124,7 +124,7 @@
     },
     "theme": {
       "type": "string",
-      "description": "a suggestion; overrides the ship's theme for this console only"
+      "description": "a suggestion; overrides the ship's theme for this console only; followed in theme_mode ship, ignored in fixed"
     },
     "subscribe": {
       "type": "array",

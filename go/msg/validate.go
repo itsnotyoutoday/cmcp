@@ -215,13 +215,32 @@ func Validate(v any) error {
 }
 
 func validPackRef(p PackRef) error {
-	if !reID.MatchString(p.ID) || !reSemver.MatchString(p.Version) || !reSHA.MatchString(p.SHA256) || p.Size < 1 {
+	if !reID.MatchString(p.ID) || !reSemver.MatchString(p.Version) {
 		return fmt.Errorf("pack entry %q invalid", p.ID)
 	}
 	switch p.Kind {
 	case "layout", "sounds", "art", "theme":
 	default:
 		return fmt.Errorf("pack entry %q: kind %q", p.ID, p.Kind)
+	}
+	if p.Kind == "theme" && p.Renditions != nil {
+		n := 0
+		for _, r := range []*Rendition{p.Renditions.GPU, p.Renditions.Cell} {
+			if r == nil {
+				continue
+			}
+			n++
+			if !reSHA.MatchString(r.SHA256) || r.Size < 1 || (!r.Inline && r.URL == "") {
+				return fmt.Errorf("pack entry %q: bad rendition", p.ID)
+			}
+		}
+		if n == 0 {
+			return fmt.Errorf("pack entry %q: empty renditions", p.ID)
+		}
+		return nil
+	}
+	if !reSHA.MatchString(p.SHA256) || p.Size < 1 {
+		return fmt.Errorf("pack entry %q invalid", p.ID)
 	}
 	if !p.Inline && p.URL == "" {
 		return fmt.Errorf("pack entry %q: neither inline nor url", p.ID)

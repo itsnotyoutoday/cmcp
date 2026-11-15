@@ -18,15 +18,21 @@ import (
 	"github.com/itsnotyoutoday/cmcp/textport"
 )
 
-// Limits of 19.10.
+// Limits of 19.10, per file form.
 const (
-	MaxFileBytes = 256 << 10
-	MaxShapes    = 256
-	MaxPoints    = 512
-	MaxPathBytes = 8192
-	MaxTextChars = 256
-	MaxExprChars = 512
+	MaxGPUBytes      = 256 << 10
+	MaxCellBytes     = 64 << 10
+	MaxCombinedBytes = 320 << 10
+	MaxInlineBytes   = 64 << 10 // a theme file of at most this size may travel inline
+	MaxShapes        = 256
+	MaxPoints        = 512
+	MaxPathBytes     = 8192
+	MaxTextChars     = 256
+	MaxExprChars     = 512
 )
+
+// MaxFileBytes is the largest theme file of any form (the combined file).
+const MaxFileBytes = MaxCombinedBytes
 
 // Roles are the eight palette roles every set defines (19.3).
 var Roles = []string{"p", "s", "t", "q", "x", "r", "k", "bg"}
@@ -56,46 +62,79 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("theme: %s: %s", e.Kind, e.Problems[0])
 }
 
-// Pack is a validated theme pack. Doc is the full decoded document for the renderers (generic JSON,
-// field names as in chapter 19); the typed fields are the parts the shared logic needs.
+// File forms (19.1): the combined file, the gpu rendition and the cell rendition.
+const (
+	FormCombined = "combined"
+	FormGPU      = "gpu"
+	FormCell     = "cell"
+)
+
+// Render classes.
+const (
+	ClassGPU  = "gpu"
+	ClassCell = "cell"
+)
+
+// Port is the gpu textport authoring of one layout (side or stacked).
+type Port struct {
+	Compact, Rect, Expanded textport.Rect
+	Content                 textport.Rect
+}
+
+// Pack is a validated theme pack in one of its file forms. Doc is the full decoded document for the
+// renderers (generic JSON, field names as in chapter 19); the typed fields are what the shared logic needs.
 type Pack struct {
 	Doc     map[string]any
 	Raw     []byte
 	ID      string
 	Version string
-	// Scene is the gpu scene size (default 1600 x 900).
-	SceneW, SceneH float64
+	// Form is the file form (combined, gpu, cell) and Parts the render classes it can serve: gpu when it has
+	// a `port`, cell when it has a `cell` part.
+	Form  string
+	Parts []string
+	// SceneW and SceneH are the gpu scene size (default 1600 x 900); Mono is type.mono (default 16).
+	SceneW, SceneH, Mono float64
 	// Pal maps a set name (normal, red, yellow) to role -> colour.
 	Pal map[string]map[string]string
-	// Port is the preferred textport (gpu scene units): layout and rectangles.
-	PortLayout           textport.Layout
-	PortRect, PortExpand textport.Rect
-	// PortCompact is the theme's own small rectangle, used only for the player's compact setting.
-	PortCompact textport.Rect
-	// Log is the LOG toggle's place [x y w h] and its two labels (spec 6.13.1: prominent, in every theme).
+	// Side is the side layout authoring (port, content); Stacked the stacked one. MaxCols is port.max_cols
+	// (default 80) and SideText the side the text sits on ("left" by default).
+	Side, Stacked Port
+	MaxCols       int
+	SideText      string
+	// Slots and Arrange are the side layout's generic slots and per-screen arrangements (19.7); the stacked
+	// block has its own.
+	Slots          map[string]textport.Rect
+	Arrange        map[string]map[string]textport.Rect
+	StackedSlots   map[string]textport.Rect
+	StackedArrange map[string]map[string]textport.Rect
+	// Log is the LOG toggle's place [x y w h] and labels; AlertControl the alert control's place and label
+	// template (6.13.1, 6.15).
 	Log                  textport.Rect
 	LogShrink, LogExpand string
-	Content              textport.Rect
-	// Slots are the generic slots and Arrange the per-screen arrangements (19.7).
-	Slots   map[string]textport.Rect
-	Arrange map[string]map[string]textport.Rect
-	// Cell is the cell rendition's margin and nav column (19.8).
-	Cell Cell
+	AlertControl         textport.Rect
+	AlertLabel           string
+	// Cell is the typed cell rendition (nil when the file has no cell part).
+	Cell *Cell
 	// AlertMS is motion.alert_ms (default 800); Calm is motion.calm (default 0.4).
 	AlertMS int
 	Calm    float64
-}
 
-// Cell holds what the shared logic needs of the cell rendition.
-type Cell struct {
-	Top, Bottom, Left, Right int
-	NavItems                 int
-	NavWidth                 int
-	NavMinCols               int
+	// Compatibility accessors for the side layout's rectangles.
+	PortRect, PortCompact, PortExpand, Content textport.Rect
 }
 
 // HasSet reports whether the palette defines a set (for example "yellow").
 func (p *Pack) HasSet(name string) bool { _, ok := p.Pal[name]; return ok }
+
+// Serves reports whether the pack carries the part for a render class.
+func (p *Pack) Serves(class string) bool {
+	for _, c := range p.Parts {
+		if c == class {
+			return true
+		}
+	}
+	return false
+}
 
 func num(v any, def float64) float64 {
 	if f, ok := v.(float64); ok {
@@ -120,6 +159,28 @@ func rect(v any) (textport.Rect, bool) {
 	return r, true
 }
 
+func rectMap(v any) map[string]textport.Rect {
+	out := map[string]textport.Rect{}
+	if m, ok := v.(map[string]any); ok {
+		for k, r := range m {
+			out[k], _ = rect(r)
+		}
+	}
+	return out
+}
+
+func arrangeMap(v any) map[string]map[string]textport.Rect {
+	out := map[string]map[string]textport.Rect{}
+	if m, ok := v.(map[string]any); ok {
+		for scr, e := range m {
+			if em, ok := e.(map[string]any); ok {
+				out[scr] = rectMap(em["slots"])
+			}
+		}
+	}
+	return out
+}
+
 var roleRef = regexp.MustCompile(`^@[a-z]+$`)
 
 var shapeNeeds = map[string][]string{
@@ -128,14 +189,13 @@ var shapeNeeds = map[string][]string{
 	"arc": {"x", "y", "r0", "r1", "a0", "a1"}, "line": {"x1", "y1", "x2", "y2"}, "text": {"x", "y", "text", "size"},
 }
 
-// Parse validates a theme pack: size, the theme-pack JSON Schema, then the limits and semantic
-// rules of 19.10 (palette roles, per-shape required properties, expressions, templates, slot
-// containment, the 6.13.1 floors in the gpu port rectangles and in the cell rendition at 80x24 and
-// 120x40). It returns *Error with Kind schema or limits; no partial result.
+// Parse validates a theme pack file of any form: the size limit of its form (gpu rendition 256 KiB,
+// cell rendition 64 KiB, combined 320 KiB), the theme-pack JSON Schema, then the limits and semantic
+// rules of 19.10 (parts, palette roles, per-shape required properties, expressions, templates, port
+// floors and the max_cols cap in both layouts, the LOG toggle and alert control, slot containment, the
+// cell vocabulary and the cell rendition at 80x24 and 120x40). It returns *Error with Kind schema or
+// limits; no partial result.
 func Parse(raw []byte) (*Pack, error) {
-	if len(raw) > MaxFileBytes {
-		return nil, &Error{KindLimits, []string{fmt.Sprintf("file is %d bytes (max %d)", len(raw), MaxFileBytes)}}
-	}
 	tree, err := data.Decode(raw)
 	if err != nil {
 		return nil, &Error{KindSchema, []string{"not JSON: " + err.Error()}}
@@ -147,6 +207,14 @@ func Parse(raw []byte) (*Pack, error) {
 	if f, ok := doc["format"].(float64); ok && f > 1 {
 		return nil, &Error{KindSchema, []string{"format newer than this client understands"}}
 	}
+	form := FormCombined
+	if r, ok := doc["rendition"].(string); ok && (r == FormGPU || r == FormCell) {
+		form = r
+	}
+	limit := map[string]int{FormGPU: MaxGPUBytes, FormCell: MaxCellBytes, FormCombined: MaxCombinedBytes}[form]
+	if len(raw) > limit {
+		return nil, &Error{KindLimits, []string{fmt.Sprintf("%s file is %d bytes (max %d)", form, len(raw), limit)}}
+	}
 	if errs := schema.Default().Validate("theme-pack.json", tree); len(errs) > 0 {
 		var ps []string
 		for _, e := range errs {
@@ -154,12 +222,16 @@ func Parse(raw []byte) (*Pack, error) {
 		}
 		return nil, &Error{KindSchema, ps}
 	}
-	p := &Pack{Doc: doc, Raw: append([]byte(nil), raw...), Pal: map[string]map[string]string{}, Slots: map[string]textport.Rect{}, Arrange: map[string]map[string]textport.Rect{}}
+	p := &Pack{Doc: doc, Raw: append([]byte(nil), raw...), Form: form, Pal: map[string]map[string]string{},
+		Slots: map[string]textport.Rect{}, Arrange: map[string]map[string]textport.Rect{}, MaxCols: textport.MaxColsDefault, SideText: "left", Mono: textport.MonoDefaultPx}
 	p.ID, _ = doc["id"].(string)
 	p.Version, _ = doc["version"].(string)
 	p.SceneW, p.SceneH = 1600, 900
 	if sc, ok := doc["scene"].(map[string]any); ok {
 		p.SceneW, p.SceneH = num(sc["w"], 1600), num(sc["h"], 900)
+	}
+	if t, ok := doc["type"].(map[string]any); ok {
+		p.Mono = num(t["mono"], textport.MonoDefaultPx)
 	}
 	if pal, ok := doc["pal"].(map[string]any); ok {
 		for set, roles := range pal {
@@ -176,13 +248,33 @@ func Parse(raw []byte) (*Pack, error) {
 		p.Calm = num(m["calm"], 0.4)
 	}
 	if port, ok := doc["port"].(map[string]any); ok {
-		p.PortLayout = textport.Layout("stacked")
-		if l, _ := port["layout"].(string); l != "" {
-			p.PortLayout = textport.Layout(l)
+		p.Parts = append(p.Parts, ClassGPU)
+		p.Side.Rect, _ = rect(port["rect"])
+		p.Side.Compact, _ = rect(port["compact"])
+		p.Side.Expanded, _ = rect(port["expanded"])
+		p.MaxCols = int(num(port["max_cols"], textport.MaxColsDefault))
+		if sd, _ := port["side"].(string); sd != "" {
+			p.SideText = sd
 		}
-		p.PortRect, _ = rect(port["rect"])
-		p.PortCompact, _ = rect(port["compact"])
-		p.PortExpand, _ = rect(port["expanded"])
+		p.PortRect, p.PortCompact, p.PortExpand = p.Side.Rect, p.Side.Compact, p.Side.Expanded
+	}
+	if c, ok := doc["content"].(map[string]any); ok {
+		p.Side.Content, _ = rect(c["rect"])
+		p.Content = p.Side.Content
+	}
+	p.Slots = rectMap(doc["slots"])
+	p.Arrange = arrangeMap(doc["arrange"])
+	if st, ok := doc["stacked"].(map[string]any); ok {
+		if sp, ok := st["port"].(map[string]any); ok {
+			p.Stacked.Rect, _ = rect(sp["rect"])
+			p.Stacked.Compact, _ = rect(sp["compact"])
+			p.Stacked.Expanded, _ = rect(sp["expanded"])
+		}
+		if c, ok := st["content"].(map[string]any); ok {
+			p.Stacked.Content, _ = rect(c["rect"])
+		}
+		p.StackedSlots = rectMap(st["slots"])
+		p.StackedArrange = arrangeMap(st["arrange"])
 	}
 	if lg, ok := doc["log"].(map[string]any); ok {
 		p.Log = textport.Rect{num(lg["x"], 0), num(lg["y"], 0), num(lg["w"], 0), num(lg["h"], 0)}
@@ -191,35 +283,17 @@ func Parse(raw []byte) (*Pack, error) {
 			p.LogExpand, _ = lb["expand"].(string)
 		}
 	}
-	if c, ok := doc["content"].(map[string]any); ok {
-		p.Content, _ = rect(c["rect"])
+	if al, ok := doc["alert_control"].(map[string]any); ok {
+		p.AlertControl = textport.Rect{num(al["x"], 0), num(al["y"], 0), num(al["w"], 0), num(al["h"], 0)}
+		p.AlertLabel, _ = al["label"].(string)
 	}
-	if sl, ok := doc["slots"].(map[string]any); ok {
-		for k, v := range sl {
-			p.Slots[k], _ = rect(v)
+	if c, ok := doc["cell"]; ok {
+		p.Parts = append(p.Parts, ClassCell)
+		cell, err := parseCell(c)
+		if err != nil {
+			return nil, &Error{KindSchema, []string{"cell: " + err.Error()}}
 		}
-	}
-	if ar, ok := doc["arrange"].(map[string]any); ok {
-		for scr, v := range ar {
-			m := map[string]textport.Rect{}
-			if s, ok := v.(map[string]any)["slots"].(map[string]any); ok {
-				for k, r := range s {
-					m[k], _ = rect(r)
-				}
-			}
-			p.Arrange[scr] = m
-		}
-	}
-	if cell, ok := doc["cell"].(map[string]any); ok {
-		if m, ok := cell["margin"].(map[string]any); ok {
-			p.Cell.Top, p.Cell.Bottom, p.Cell.Left, p.Cell.Right = int(num(m["top"], 0)), int(num(m["bottom"], 0)), int(num(m["left"], 0)), int(num(m["right"], 0))
-		}
-		if n, ok := cell["nav"].(map[string]any); ok {
-			if items, ok := n["items"].([]any); ok {
-				p.Cell.NavItems = len(items)
-			}
-			p.Cell.NavWidth, p.Cell.NavMinCols = int(num(n["width"], 0)), int(num(n["min_cols"], 100))
-		}
+		p.Cell = cell
 	}
 	if probs := p.problems(); len(probs) > 0 {
 		return nil, &Error{KindLimits, probs}
@@ -230,6 +304,12 @@ func Parse(raw []byte) (*Pack, error) {
 func (p *Pack) problems() []string {
 	var out []string
 	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if p.Form == FormCell && (p.Doc["port"] != nil || p.Doc["frame"] != nil) {
+		add("cell rendition carries gpu parts")
+	}
+	if p.Form == FormGPU && p.Doc["cell"] != nil {
+		add("gpu rendition carries the cell part")
+	}
 	roles := map[string]bool{}
 	for r := range p.Pal["normal"] {
 		roles[r] = true
@@ -319,74 +399,109 @@ func (p *Pack) problems() []string {
 			}
 		}
 	}
-	// 6.13.1 floors in the preferred gpu rectangles
-	if !textport.OK(p.PortRect, p.SceneW, p.SceneH, p.PortLayout, textport.Balanced, false) {
-		add("port.rect %v is below the textport floors", p.PortRect)
+	if p.Serves(ClassGPU) {
+		out = append(out, p.gpuProblems()...)
 	}
-	if p.PortExpand != (textport.Rect{}) && !textport.OK(p.PortExpand, p.SceneW, p.SceneH, p.PortLayout, textport.Expanded, false) {
-		add("port.expanded %v is below the textport floors", p.PortExpand)
+	if p.Cell != nil {
+		out = append(out, p.cellProblems()...)
 	}
-	if !textport.OK(p.PortCompact, p.SceneW, p.SceneH, p.PortLayout, textport.Compact, false) {
-		add("port.compact %v is below the textport floors", p.PortCompact)
-	}
-	ext := func(r textport.Rect) float64 {
-		if p.PortLayout == textport.Side {
-			return r[2]
+	sort.Strings(out)
+	return out
+}
+
+func overlap(a, b textport.Rect) bool {
+	return !(a[0]+a[2] <= b[0] || b[0]+b[2] <= a[0] || a[1]+a[3] <= b[1] || b[1]+b[3] <= a[1])
+}
+
+func (p *Pack) gpuProblems() []string {
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	W, H := p.SceneW, p.SceneH
+	cap := textport.CapUnits(false, p.MaxCols, 1.0, p.Mono)
+	for _, c := range []struct {
+		name  string
+		r     textport.Rect
+		state textport.State
+	}{{"compact", p.Side.Compact, textport.Compact}, {"rect", p.Side.Rect, textport.Balanced}, {"expanded", p.Side.Expanded, textport.Expanded}} {
+		if !textport.OKOpts(c.r, W, H, textport.Side, c.state, textport.Opts{Cap: cap}) {
+			add("port.%s %v is below the floors or wider than the max_cols cap", c.name, c.r)
 		}
-		return r[3]
 	}
-	if ext(p.PortCompact) > ext(p.PortRect) {
-		add("port.compact is larger than port.rect")
+	if p.Side.Compact[2] > p.Side.Rect[2] {
+		add("port.compact is wider than port.rect")
 	}
-	// the LOG toggle exists, is prominent and stays clear of the expanded textport (6.13.1)
-	if p.Log[2] < 80 || p.Log[3] < 28 {
-		add("log toggle %vx%v is smaller than 80x28", p.Log[2], p.Log[3])
+	for _, c := range []struct {
+		name  string
+		r     textport.Rect
+		state textport.State
+	}{{"compact", p.Stacked.Compact, textport.Compact}, {"rect", p.Stacked.Rect, textport.Balanced}, {"expanded", p.Stacked.Expanded, textport.Expanded}} {
+		if !textport.OK(c.r, W, H, textport.Stacked, c.state, false) {
+			add("stacked.port.%s %v is below the floors", c.name, c.r)
+		}
 	}
-	if p.Log[0] < 0 || p.Log[1] < 0 || p.Log[0]+p.Log[2] > p.SceneW || p.Log[1]+p.Log[3] > p.SceneH {
-		add("log toggle leaves the scene")
+	if p.Stacked.Compact[3] > p.Stacked.Rect[3] {
+		add("stacked.port.compact is larger than stacked.port.rect")
+	}
+	for _, ctl := range []struct {
+		name string
+		r    textport.Rect
+	}{{"log toggle", p.Log}, {"alert control", p.AlertControl}} {
+		r := ctl.r
+		if r[2] < 80 || r[3] < 28 || r[0] < 0 || r[1] < 0 || r[0]+r[2] > W || r[1]+r[3] > H {
+			add("%s %v is not prominent (at least 80x28, inside the scene)", ctl.name, r)
+		}
+		for _, port := range []textport.Rect{p.Side.Expanded, p.Side.Rect, p.Stacked.Expanded, p.Stacked.Rect} {
+			if port != (textport.Rect{}) && overlap(r, port) {
+				add("%s overlaps a textport rectangle", ctl.name)
+				break
+			}
+		}
 	}
 	if !strings.Contains(p.LogShrink, "LOG") || !strings.Contains(p.LogExpand, "LOG") {
 		add("log labels must contain LOG")
 	}
-	if e, l := p.PortExpand, p.Log; e != (textport.Rect{}) && !(l[0]+l[2] <= e[0] || e[0]+e[2] <= l[0] || l[1]+l[3] <= e[1] || e[1]+e[3] <= l[1]) {
-		add("log toggle is covered by the expanded textport")
+	if overlap(p.Log, p.AlertControl) {
+		add("log toggle and alert control overlap")
 	}
-	cr := p.Content
-	pr := p.PortRect
-	if cr != (textport.Rect{}) && !(cr[1]+cr[3] <= pr[1] || cr[0]+cr[2] <= pr[0] || pr[0]+pr[2] <= cr[0]) {
+	return out
+}
+
+// AuthoringProblems are the extra rules the repository's validator applies to reference and test themes
+// (not to a client accepting a theme): the content rectangle must not overlap the balanced textport, and every
+// slot and arranged rectangle must lie inside its layout's content rectangle.
+func (p *Pack) AuthoringProblems() []string {
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if !p.Serves(ClassGPU) {
+		return nil
+	}
+	if p.Side.Content != (textport.Rect{}) && overlap(p.Side.Content, p.Side.Rect) {
 		add("content.rect overlaps port.rect")
 	}
-	inside := func(name string, r textport.Rect) {
-		if cr != (textport.Rect{}) && (r[0] < cr[0] || r[1] < cr[1] || r[0]+r[2] > cr[0]+cr[2] || r[1]+r[3] > cr[1]+cr[3]) {
-			add("slot %s %v leaves content.rect", name, r)
+	if p.Stacked.Content != (textport.Rect{}) && overlap(p.Stacked.Content, p.Stacked.Rect) {
+		add("stacked.content.rect overlaps stacked.port.rect")
+	}
+	inside := func(layout, name string, content, r textport.Rect) {
+		if content != (textport.Rect{}) && (r[0] < content[0] || r[1] < content[1] || r[0]+r[2] > content[0]+content[2] || r[1]+r[3] > content[1]+content[3]) {
+			add("%s slot %s %v leaves its content rect", layout, name, r)
 		}
 	}
 	for k, r := range p.Slots {
-		inside(k, r)
+		inside("side", k, p.Side.Content, r)
 	}
 	for scr, m := range p.Arrange {
 		for k, r := range m {
-			inside(scr+"/"+k, r)
+			inside("side", scr+"/"+k, p.Side.Content, r)
 		}
 	}
-	// the cell rendition leaves a legal textport at 80x24 and 120x40
-	for _, sz := range [][2]int{{80, 24}, {120, 40}} {
-		area := p.CellContentArea(sz[0], sz[1])
-		for _, lay := range []textport.Layout{textport.Stacked, textport.Side} {
-			for _, st := range []textport.State{textport.Compact, textport.Balanced, textport.Large, textport.Expanded} {
-				aw, ah := float64(area[2]), float64(area[3])
-				tp := textport.Compute(aw, ah, lay, st, 1, true).Textport
-				minRows := 8.0
-				if st == textport.Compact {
-					minRows = textport.CellMinRows
-				}
-				if !textport.OK(tp, aw, ah, lay, st, true) || tp[2] < 20 || tp[3] < minRows {
-					add("cell %dx%d %s %s: textport %v too small", sz[0], sz[1], lay, st, tp)
-				}
-			}
+	for k, r := range p.StackedSlots {
+		inside("stacked", k, p.Stacked.Content, r)
+	}
+	for scr, m := range p.StackedArrange {
+		for k, r := range m {
+			inside("stacked", scr+"/"+k, p.Stacked.Content, r)
 		}
 	}
-	sort.Strings(out)
 	return out
 }
 
@@ -404,36 +519,41 @@ func checkExpr(v any) error {
 
 // CellContentArea is the rectangle [x, y, w, h] in cells left for the screen after the theme's
 // decoration margins, the nav column (only when the terminal has min_cols columns or more) and the
-// real input line (one row). The textport is computed inside it (textport.Compute).
+// real input line (one row). The textport is computed inside it (textport.ComputeOpts). A pack without a
+// cell part leaves the whole terminal minus the input line.
 func (p *Pack) CellContentArea(cols, rows int) [4]int {
-	navw := 0
-	if p.Cell.NavItems > 0 && cols >= p.Cell.NavMinCols {
-		navw = p.Cell.NavWidth
+	if p.Cell == nil {
+		return [4]int{0, 0, cols, rows - 1}
 	}
-	x := p.Cell.Left + navw
-	return [4]int{x, p.Cell.Top, cols - x - p.Cell.Right, rows - 1 - p.Cell.Top - p.Cell.Bottom}
+	return p.Cell.ContentArea(cols, rows)
 }
 
-// Select applies the precedence of 6.6: the player's explicit choice; then, only when "use the
-// ship's theme" is on, the console's, the ship's, and the screen's suggestion; then the default.
-func Select(choice string, useShipTheme bool, console, ship, suggest, def string) string {
-	if choice != "" {
-		return choice
-	}
-	if useShipTheme {
-		for _, t := range []string{console, ship, suggest} {
-			if t != "" {
+// Select applies the precedence of 6.6 / 19.9. theme_mode "ship" (the default) takes the first
+// suggestion the client can use, in the order console theme, ship theme, the screen's suggest_theme and
+// the layout pack's theme hint ("can use" = it is in available: built in or an announced theme pack); if
+// none is usable, the player's own theme, then "tng", then "plain". "fixed" takes the player's own theme,
+// then "tng", then "plain", and ignores every suggestion. "plain" is always usable.
+func Select(mode, player, console, ship, suggest, packHint string, available map[string]bool) string {
+	usable := func(t string) bool { return t != "" && (t == "plain" || available[t]) }
+	if mode != "fixed" {
+		for _, t := range []string{console, ship, suggest, packHint} {
+			if usable(t) {
 				return t
 			}
 		}
 	}
-	return def
+	for _, t := range []string{player, "tng"} {
+		if usable(t) {
+			return t
+		}
+	}
+	return "plain"
 }
 
 // Status of a theme pack as the client found it (19.10).
 const (
 	PackOK          = "ok"
-	PackInvalid     = "invalid"     // hash, schema or limits
+	PackInvalid     = "invalid"     // hash, size, schema, limits, wrong rendition
 	PackUnavailable = "unavailable" // fetch failed
 	PackRefused     = "refused"     // consent
 )
@@ -445,17 +565,39 @@ const (
 	SourcePlain   = "plain"
 )
 
-// Resolve is the fallback chain of 19.10: the pack when it is usable; else the client's built-in
-// theme of the same id; else "plain". It never fails. status maps theme id to a pack status (absent:
-// no pack announced); builtin is the set of ids the client ships.
-func Resolve(want string, status map[string]string, builtin map[string]bool) (id, source string) {
-	if status[want] == PackOK {
+// PackState is what the client knows of an announced theme pack.
+type PackState struct {
+	Status  string
+	Version string
+	Parts   []string // render classes the verified pack can serve
+}
+
+// Resolve is the fallback chain of 19.10 for a client of render class cls: a verified pack of the wanted id
+// that carries the part for cls overrides the embedded copy ONLY if its version is higher (semver
+// precedence; same or lower keeps the built-in); force (the developer flag dev_force_theme_download) prefers
+// any usable pack of the id regardless of version; a pack without the part is not selectable; otherwise the
+// client's built-in theme of the same id; otherwise "plain". It never fails. builtin maps the ids the client
+// embeds to their version.
+func Resolve(want, cls string, packs map[string]PackState, builtin map[string]string, force bool) (id, source string) {
+	if p, ok := packs[want]; ok && p.Status == PackOK && hasClass(p.Parts, cls) {
+		if bv, isBuiltin := builtin[want]; isBuiltin && !force && SemverCmp(p.Version, bv) <= 0 {
+			return want, SourceBuiltin
+		}
 		return want, SourcePack
 	}
-	if builtin[want] {
+	if _, ok := builtin[want]; ok {
 		return want, SourceBuiltin
 	}
 	return "plain", SourcePlain
+}
+
+func hasClass(parts []string, c string) bool {
+	for _, p := range parts {
+		if p == c {
+			return true
+		}
+	}
+	return false
 }
 
 // SlotOf classifies a widget into a slot (19.7); "" for widgets with none (the textport is never slotted).

@@ -53,3 +53,13 @@ func BuiltinSet() map[string]bool {
 	}
 	return m
 }
+
+// BuiltinVersions maps every built-in theme id (and "plain") to its version, for Resolve.
+func BuiltinVersions() map[string]string {
+	loadBuiltins()
+	m := map[string]string{"plain": "1.0.0"}
+	for id, p := range builtins {
+		m[id] = p.Version
+	}
+	return m
+}

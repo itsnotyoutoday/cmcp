@@ -37,6 +37,9 @@ func runTextport(root string, raw []byte, rep *Report) {
 			Class     string
 			Layout    string
 			State     string
+			MaxCols   int     `json:"max_cols"`
+			Cap       float64 `json:"cap"`
+			Scale     float64 `json:"scale"`
 			MinExtent float64 `json:"min_extent"`
 			Textport  []float64
 			Panels    []float64
@@ -47,7 +50,18 @@ func runTextport(root string, raw []byte, rep *Report) {
 			Class  string
 			Layout string
 			State  string
+			Cap    float64
 			Rect   textport.Rect
+		}
+		Layouts []struct {
+			Name    string
+			Setting string
+			Class   string
+			Width   float64
+			Expect  struct {
+				Layout string
+				Side   *string
+			}
 		}
 		Tween struct {
 			Plans []struct {
@@ -93,14 +107,28 @@ func runTextport(root string, raw []byte, rep *Report) {
 		return
 	}
 	for _, v := range f.Vectors {
-		r := textport.Compute(v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), 1, v.Class == "cell")
+		r := textport.ComputeOpts(v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), textport.Opts{Cell: v.Class == "cell", Cap: v.Cap, Strip: 1})
 		ok := r.MinExtent == v.MinExtent && eqF(r.Textport[:], v.Textport) && eqF(rectPtr(r.Panels), v.Panels)
-		ok = ok && textport.OK(r.Textport, v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), v.Class == "cell")
+		ok = ok && textport.OKOpts(r.Textport, v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), textport.Opts{Cell: v.Class == "cell", Cap: v.Cap})
+		if v.Scale > 0 && v.Class == "gpu" {
+			ok = ok && textport.CapUnits(false, v.MaxCols, v.Scale, 16) == v.Cap
+		}
+		if v.Class == "cell" && v.MaxCols > 0 {
+			ok = ok && textport.CapUnits(true, v.MaxCols, 1, 16) == v.Cap
+		}
 		rep.Check(v.Name, ok, "got %+v panels %v, want textport %v panels %v min %v", r.Textport, rectPtr(r.Panels), v.Textport, v.Panels, v.MinExtent)
 	}
 	for _, b := range f.Bad {
-		got := textport.OK(b.Rect, b.Area[0], b.Area[1], textport.Layout(b.Layout), textport.State(b.State), b.Class == "cell")
+		got := textport.OKOpts(b.Rect, b.Area[0], b.Area[1], textport.Layout(b.Layout), textport.State(b.State), textport.Opts{Cell: b.Class == "cell", Cap: b.Cap})
 		rep.Check("bad:"+b.Name, !got, "illegal rectangle accepted")
+	}
+	for _, l := range f.Layouts {
+		got := textport.ResolveLayout(l.Setting, l.Class == "cell", l.Width)
+		side := ""
+		if l.Expect.Side != nil {
+			side = *l.Expect.Side
+		}
+		rep.Check("layout:"+l.Name, string(got.Layout) == l.Expect.Layout && got.Side == side, "got %+v", got)
 	}
 	for _, t := range f.Toggles {
 		v := textport.NewViewWith(t.StartCollapsed, textport.State(t.TextportDefault))

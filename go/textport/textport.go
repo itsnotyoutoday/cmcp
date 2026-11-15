@@ -64,15 +64,83 @@ func Fraction(l Layout, s State) float64 {
 	return 0.35
 }
 
-// MinExtent is the smallest legal textport extent (height if stacked, width if side), rounded UP to
-// whole units (cells or pixels). In the cell class a stacked compact textport is never below 6 rows.
-func MinExtent(w, h float64, l Layout, s State, cell bool) float64 {
+// Opts are the class- and theme-dependent inputs of the geometry.
+type Opts struct {
+	Cell  bool    // the cell renderer class (row floors)
+	Cap   float64 // side layout: the width cap of compact/balanced/large in the area's units (0 = none); see CapUnits
+	Side  string  // side layout: "left" (default: text on the left, widgets on the right) or "right" (mirrored)
+	Strip float64 // the expanded state's one-line summary strip (default 1)
+}
+
+// Port width cap (spec 6.13.1, port.max_cols): default 80 text columns, allowed 60..120.
+const (
+	MaxColsDefault = 80
+	MaxColsMin     = 60
+	MaxColsMax     = 120
+	GlyphAdvance   = 0.6 // monospace advance as a fraction of the font size
+	MonoDefaultPx  = 16
+)
+
+// CapUnits is the width cap of a side-layout textport in the area's own units: max_cols cells for the
+// cell class; for gpu device pixels from the monospace metrics (max_cols x 0.6 x mono x scale), rounded up.
+func CapUnits(cell bool, maxCols int, scale, mono float64) float64 {
+	if maxCols <= 0 {
+		maxCols = MaxColsDefault
+	}
+	if cell {
+		return float64(maxCols)
+	}
+	if mono <= 0 {
+		mono = MonoDefaultPx
+	}
+	return math.Ceil(float64(maxCols)*GlyphAdvance*mono*scale - 1e-9)
+}
+
+// Wide thresholds of textport_layout auto: the side layout from this many columns / pixels of width.
+const (
+	WideCols = 120
+	WidePx   = 1100
+)
+
+// LayoutChoice is the outcome of the textport_layout setting.
+type LayoutChoice struct {
+	Layout Layout
+	Side   string // "left" | "right" for the side layout, "" for stacked
+}
+
+// ResolveLayout applies the player setting textport_layout (auto | left | right | stacked, default auto).
+// auto: side with the text on the LEFT when the width is at least 120 cells / 1100 px, stacked below;
+// left/right force the side layout on that side; stacked forces stacked.
+func ResolveLayout(setting string, cell bool, width float64) LayoutChoice {
+	switch setting {
+	case "stacked":
+		return LayoutChoice{Stacked, ""}
+	case "left", "right":
+		return LayoutChoice{Side, setting}
+	}
+	min := float64(WidePx)
+	if cell {
+		min = WideCols
+	}
+	if width >= min {
+		return LayoutChoice{Side, "left"}
+	}
+	return LayoutChoice{Stacked, ""}
+}
+
+func capped(s State) bool { return s == Compact || s == Balanced || s == Large }
+
+// MinExtentOpts is the smallest legal textport extent (height if stacked, width if side), rounded UP to
+// whole units. In the cell class a stacked compact textport is at least 6 rows and a balanced/large one
+// at least 8. In the side layout compact/balanced/large never exceed Opts.Cap (expanded is not capped):
+// the minimum is then min(fraction, cap).
+func MinExtentOpts(w, h float64, l Layout, s State, o Opts) float64 {
 	dim := h
 	if l == Side {
 		dim = w
 	}
 	n := math.Ceil(Fraction(l, s)*dim - 1e-9)
-	if cell && l == Stacked {
+	if o.Cell && l == Stacked {
 		floor := 0.0
 		switch s {
 		case Compact:
@@ -87,32 +155,52 @@ func MinExtent(w, h float64, l Layout, s State, cell bool) float64 {
 			n = h
 		}
 	}
+	if l == Side && o.Cap > 0 && capped(s) && n > o.Cap {
+		n = o.Cap
+	}
 	return n
 }
 
+// MinExtent is MinExtentOpts without a cap.
+func MinExtent(w, h float64, l Layout, s State, cell bool) float64 {
+	return MinExtentOpts(w, h, l, s, Opts{Cell: cell})
+}
+
 // Rects is the reference geometry: the smallest legal textport and the area left for the panels
-// (nil when off). Expanded leaves a strip of `strip` units (the one-line summary) for the panels. A
-// client may use a larger textport, never a smaller one.
+// (nil when off). Expanded leaves a strip for the panels. A client may use a larger textport, never a
+// smaller one, except that in the side layout compact/balanced/large are capped.
 type Rects struct {
 	Textport  Rect
 	Panels    *Rect
 	MinExtent float64
 }
 
-// Compute returns the textport and panels rectangles inside an area of w x h (the space available to
-// the client's content, EXCLUDING the real input line). cell selects the cell class rules. The textport
-// sits at the bottom (stacked) or the right (side).
-func Compute(w, h float64, l Layout, s State, strip float64, cell bool) Rects {
-	n := MinExtent(w, h, l, s, cell)
+// ComputeOpts returns the textport and panels rectangles inside an area of w x h (the space available to
+// the client's content, EXCLUDING the real input line). Stacked: the textport at the bottom. Side: the text on
+// Opts.Side (left by default) and the widget column on the other side; expanded leaves the strip at the far edge.
+func ComputeOpts(w, h float64, l Layout, s State, o Opts) Rects {
+	n := MinExtentOpts(w, h, l, s, o)
+	strip := o.Strip
+	if strip <= 0 {
+		strip = 1
+	}
 	if s == Off {
 		return Rects{Textport: Rect{0, 0, w, h}, MinExtent: n}
 	}
 	if l == Side {
-		p := Rect{0, 0, w - n, h}
+		pw := w - n
 		if s == Expanded {
-			p = Rect{0, 0, math.Min(strip, w-n), h}
+			pw = math.Min(strip, w-n)
 		}
-		return Rects{Textport: Rect{w - n, 0, n, h}, Panels: &p, MinExtent: n}
+		if o.Side == "right" {
+			p := Rect{0, 0, pw, h}
+			return Rects{Textport: Rect{w - n, 0, n, h}, Panels: &p, MinExtent: n}
+		}
+		p := Rect{n, 0, pw, h}
+		if s == Expanded {
+			p = Rect{w - pw, 0, pw, h}
+		}
+		return Rects{Textport: Rect{0, 0, n, h}, Panels: &p, MinExtent: n}
 	}
 	p := Rect{0, 0, w, h - n}
 	if s == Expanded {
@@ -121,9 +209,14 @@ func Compute(w, h float64, l Layout, s State, strip float64, cell bool) Rects {
 	return Rects{Textport: Rect{0, h - n, w, n}, Panels: &p, MinExtent: n}
 }
 
-// OK reports whether r lies inside the area and is at least the required extent; in the off state it
-// must fill the area exactly.
-func OK(r Rect, w, h float64, l Layout, s State, cell bool) bool {
+// Compute is ComputeOpts with the cell flag, no cap, text on the left and the given strip.
+func Compute(w, h float64, l Layout, s State, strip float64, cell bool) Rects {
+	return ComputeOpts(w, h, l, s, Opts{Cell: cell, Strip: strip})
+}
+
+// OKOpts reports whether r lies inside the area, is at least the required extent and, in the side
+// layout, not wider than the cap (compact/balanced/large); in the off state it must fill the area.
+func OKOpts(r Rect, w, h float64, l Layout, s State, o Opts) bool {
 	x, y, rw, rh := r[0], r[1], r[2], r[3]
 	if x < 0 || y < 0 || x+rw > w+1e-9 || y+rh > h+1e-9 {
 		return false
@@ -135,7 +228,18 @@ func OK(r Rect, w, h float64, l Layout, s State, cell bool) bool {
 	if l == Side {
 		ext = rw
 	}
-	return ext >= MinExtent(w, h, l, s, cell)
+	if ext < MinExtentOpts(w, h, l, s, o) {
+		return false
+	}
+	if l == Side && o.Cap > 0 && capped(s) && rw > o.Cap {
+		return false
+	}
+	return true
+}
+
+// OK is OKOpts without a cap.
+func OK(r Rect, w, h float64, l Layout, s State, cell bool) bool {
+	return OKOpts(r, w, h, l, s, Opts{Cell: cell})
 }
 
 // View is the per-session view state: the player's textport_default setting, the LOG toggle and the

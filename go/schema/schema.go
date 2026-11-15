@@ -91,7 +91,7 @@ var supported = map[string]bool{
 	"$schema": true, "$id": true, "$ref": true, "$defs": true, "title": true, "description": true, "default": true, "format": true,
 	"type": true, "properties": true, "required": true, "additionalProperties": true, "propertyNames": true,
 	"items": true, "minItems": true, "maxItems": true, "minimum": true, "maximum": true, "exclusiveMinimum": true,
-	"pattern": true, "maxLength": true, "enum": true, "const": true, "anyOf": true, "oneOf": true, "allOf": true, "if": true, "then": true,
+	"pattern": true, "maxLength": true, "enum": true, "const": true, "anyOf": true, "oneOf": true, "allOf": true, "minProperties": true, "maxProperties": true, "dependentRequired": true, "if": true, "then": true,
 	"deprecated": true, "examples": true,
 }
 
@@ -107,7 +107,7 @@ func (s *Set) check(v any, where string) error {
 					}
 				}
 				continue
-			case "enum", "const", "default", "examples", "required":
+			case "enum", "const", "default", "examples", "required", "dependentRequired":
 				continue
 			}
 			if !supported[k] {
@@ -342,6 +342,23 @@ func (r *run) validate(sch any, doc string, inst any, p string) {
 			for _, k := range req {
 				if _, has := x[k.(string)]; !has {
 					r.fail(p, "required: %q missing", k)
+				}
+			}
+		}
+		if v, ok := m["minProperties"].(float64); ok && float64(len(x)) < v {
+			r.fail(p, "minProperties %v", v)
+		}
+		if v, ok := m["maxProperties"].(float64); ok && float64(len(x)) > v {
+			r.fail(p, "maxProperties %v", v)
+		}
+		if dr, ok := m["dependentRequired"].(map[string]any); ok {
+			for trig, reqs := range dr {
+				if _, has := x[trig]; has {
+					for _, k := range reqs.([]any) {
+						if _, ok := x[k.(string)]; !ok {
+							r.fail(p, "dependentRequired: %q needs %q", trig, k)
+						}
+					}
 				}
 			}
 		}

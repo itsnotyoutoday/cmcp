@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
 )
 
 // StdScreens are the screens taken from fspace-std; everything else comes from fspace-crew.
@@ -80,6 +79,20 @@ func Build(stdPath, crewPath string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// BuiltinThemes are the ids of the themes every client embeds (spec 19.12); the other files of
+// examples/themes (renditions, test themes, index, hosting) are not embedded.
+var BuiltinThemes = []string{"tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi"}
+
+// BuiltinThemeFile reports whether a file name is the combined file of a built-in theme.
+func BuiltinThemeFile(name string) bool {
+	for _, id := range BuiltinThemes {
+		if name == id+".json" {
+			return true
+		}
+	}
+	return false
+}
+
 // Themes returns the seven reference theme packs (examples/themes/*.json) by file name, byte for byte.
 func Themes(themesDir string) (map[string][]byte, error) {
 	ents, err := os.ReadDir(themesDir)
@@ -88,7 +101,7 @@ func Themes(themesDir string) (map[string][]byte, error) {
 	}
 	out := map[string][]byte{}
 	for _, e := range ents {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !BuiltinThemeFile(e.Name()) {
 			continue
 		}
 		b, err := os.ReadFile(themesDir + "/" + e.Name())

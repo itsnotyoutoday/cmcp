@@ -247,12 +247,30 @@ type PackRef struct {
 	ID      string     `json:"id"`
 	Kind    string     `json:"kind"` // layout | sounds | art
 	Version string     `json:"version"`
-	SHA256  string     `json:"sha256"`
-	Size    int        `json:"size"`
+	SHA256  string     `json:"sha256,omitempty"`
+	Size    int        `json:"size,omitempty"`
 	Inline  bool       `json:"inline,omitempty"`
 	URL     string     `json:"url,omitempty"`
 	Sig     *Signature `json:"sig,omitempty"`
 	Needs   *Needs     `json:"needs,omitempty"`
+	// Renditions (kind theme, spec 19.1): one hashed file per render class; when present the top-level
+	// sha256/size are ignored and a class without a rendition is not offered.
+	Renditions *Renditions `json:"renditions,omitempty"`
+}
+
+// Rendition is one theme file of a packref.
+type Rendition struct {
+	SHA256 string     `json:"sha256"`
+	Size   int        `json:"size"`
+	Inline bool       `json:"inline,omitempty"`
+	URL    string     `json:"url,omitempty"`
+	Sig    *Signature `json:"sig,omitempty"`
+}
+
+// Renditions holds the gpu and cell files of a theme announcement.
+type Renditions struct {
+	GPU  *Rendition `json:"gpu,omitempty"`
+	Cell *Rendition `json:"cell,omitempty"`
 }
 
 // Needs is the pack requirement block on a pack entry.
