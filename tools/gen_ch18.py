@@ -38,7 +38,8 @@ def verbs_table(names):
         args = ", ".join("`%s` %s" % (k, argsum(a)) for k, a in v["args"].items()) or "–"
         who = "any console" if "*" in v["consoles"] else ("anywhere" if not v["consoles"] else ", ".join(c.replace("room:", "room ").replace("away:", "away ") for c in v["consoles"]))
         cls = " (continuous)" if v.get("class") == "continuous" else ""
-        rows.append("| `%s`%s | %s | %s | `%s` | %s |" % (n, cls, args, who, v["text"], v["status"]))
+        typed = "`%s`" % v["text"] + "".join(" or `%s`" % a_ for a_ in v.get("text_alt", []))
+        rows.append("| `%s`%s | %s | %s | %s | %s |" % (n, cls, args, who, typed, v["status"]))
     return "\n".join(rows)
 
 
@@ -56,7 +57,7 @@ GROUPS = [
     ("Transporter (Transporter Room or Operations)", ["transporter.select", "transporter.assign", "transporter.lock", "transporter.tune", "transporter.energize", "transporter.abort",
                                                       "transporter.recall", "scan.transporter"]),
     ("Cargo (Cargo Bay or Operations)", ["cargo.move", "cargo.jettison", "cargo.manifest"]),
-    ("Command (the captain)", ["order.issue", "order.cancel", "stance.set", "alert.set", "viewscreen.set", "target.designate", "target.clear", "mission.track", "crew.relieve",
+    ("Command (the captain)", ["order.issue", "order.cancel", "stance.set", "alert.set", "viewscreen.set", "target.designate", "target.clear", "mission.track", "mission.accept", "mission.decline", "crew.relieve",
                                "crew.assign", "ai.mode"]),
     ("Cooperation (any manned console)", ["request.send", "request.accept", "request.deny", "order.ack", "order.done", "order.reject", "crew.handoff"]),
     ("Taking stations and the ship (no console needed)", ["console.man", "console.unman", "ship.board", "ship.ai"]),
@@ -95,7 +96,8 @@ PKDOC = {
     "Crew.Away": ("1 s", "away teams and where they are"),
     "Comms.Hails": ("on change", "hails and their dialogue, portraits and options"),
     "Comms.Treaties": ("on change", "treaties with factions"),
-    "Mission.Objectives": ("on change", "the active mission and its objectives"),
+    "Mission.Objectives": ("on change", "the **tracked** mission and its objectives, plus a summary of every running mission"),
+    "Mission.Offers": ("on change", "missions offered to the ship, not yet accepted"),
     "Space.Map": ("on change (course: 1 s)", "sector bodies, waypoints and the plotted course"),
     "Space.Analysis": ("on change", "science analyses and the weaknesses they found"),
     "Space.Transporter": ("500 ms", "pads, destinations with READY/blocked reasons, lock, buffer, power, progress"),
@@ -167,8 +169,9 @@ Every console has one **primary pack screen** (the reference pack `fspace-crew`:
 The **context screens** (3.3):
 
 @@room_map@@
-`std.helm` is the built-in name of the navigation console's screen (kept from the first edition). The 14 built-in screens are `std.operations`, `std.power`, `std.damage`, `std.sensors`, `std.tactical`, `std.helm`, `std.command`, `std.engineering`, `std.communications`, `std.medical`, `std.security`, `std.transporter`, `std.cargo`, `std.away`; each behaves like the pack screen of the same name in `examples/packs/fspace-crew` and `fspace-std`.
+The **empire packs MAY provide** screens for the four stations that have no real-game console (`command`, `communications`, `medical`, `security`); a pack that does not simply leaves the **built-in `std.*` screen** to be used for them. `std.helm` is the built-in name of the navigation console's screen (kept from the first edition). The 14 built-in screens are `std.operations`, `std.power`, `std.damage`, `std.sensors`, `std.tactical`, `std.helm`, `std.command`, `std.engineering`, `std.communications`, `std.medical`, `std.security`, `std.transporter`, `std.cargo`, `std.away`; each behaves like the pack screen of the same name in `examples/packs/fspace-crew` and `fspace-std`.
 
+- `ship.board`, `ship.ai`, `console.man` and `console.unman` are **server-side verbs** (typed `board`, `ai`, `man`, `unman`; catalogue entries with an empty `consoles` list: usable anywhere). They are handled by the game's own dispatcher, not by a console; a client may send them as `Cobra.Cmd` or the player types them.
 - A player **mans** a console (`man <console>` typed, or `console.man`): one player per console, one console per player. A console held by AI crew shows `console.ai: true` and can be taken at once (`console.man`): the AI hands over (reason `handoff`).
 - **Role ids** (`captain`, `helm`, ...) name the job in orders and requests; **console ids** (`command`, `navigation`, ...) name the station in permissions and screens. They map one to one.
 - The four consoles of the live CobraMUSH game are `operations`, `tactical`, `science`, `navigation`. `command`, `engineering`, `communications`, `medical`, `security` are new; `engineering` shares the real power and damage verbs with `operations` (a ship with only the four real consoles keeps working: the engineering verbs then belong to Operations alone).
@@ -204,7 +207,7 @@ Science starts an analysis (`science.analyze {cid, kind}`), which fills `Space.A
 
 ### 18.4.3 Power rerouting between engineering and tactical (`request.send`, `power.reroute`)
 
-Tactical presses "ASK ENG: POWER" (`request.send {to:"engineering", kind:"power", group:"Weapons", pct:60}`), which lands on engineering's board; engineering **accepts** (`request.accept`) and uses `power.reroute {from_group, to_group, pct}` (two `power` settings done atomically by the server) or a preset (`power.preset`). If engineering is AI-held in `auto` mode, the AI accepts and performs reasonable requests (up to the pool's limits) and posts the result in `Ship.Log`; in `advise` mode it only answers "available/not available".
+Tactical presses "ASK ENG: POWER" (`request.send {to:"engineering", kind:"power", group:"Weapons", pct:60}`), which lands on engineering's board. A **structured** power request carries `group` and `pct`; a **typed** one (`request engineering/power=Weapons 60`) has them inside its text, and the server parses `<group> <pct>` out of it into the same two fields (so both forms look identical on the board); engineering **accepts** (`request.accept`) and uses `power.reroute {from_group, to_group, pct}` (two `power` settings done atomically by the server) or a preset (`power.preset`). If engineering is AI-held in `auto` mode, the AI accepts and performs reasonable requests (up to the pool's limits) and posts the result in `Ship.Log`; in `advise` mode it only answers "available/not available".
 
 ### 18.4.4 The shared viewscreen (`Ship.Viewscreen`)
 
@@ -212,7 +215,7 @@ Tactical presses "ASK ENG: POWER" (`request.send {to:"engineering", kind:"power"
 
 ### 18.4.5 Damage control and engineering
 
-Damage-control teams (the real `dmg team stat`: five teams of ten crew, default assignment Hull) are assigned from **operations or engineering** (`dmg.assign`). Engineering additionally sets **repair priority** (`repair.priority {system, level 1..5}`): teams on a system repair faster in proportion to the level when several are damaged. `Space.Damage.Stat` and `Space.Damage.Teams` are shared by both consoles.
+Damage-control teams (the real `dmg team stat`: five teams of ten crew, default assignment Hull) are assigned from **operations or engineering** (`dmg.assign`). Engineering additionally sets **repair priority**: teams on a system repair faster in proportion to its level when several are damaged. Two typed forms exist: `priority <system> <1-5>` (`repair.priority {system, level}`) and `priority <list>` (`repair.priority {systems: [...]}`, an ordered list, most important first); the structured verb takes either (all three arguments are optional and the server needs one of the two forms, else `bad_args`). `Space.Damage.Stat` and `Space.Damage.Teams` are shared by both consoles.
 
 ### 18.4.6 Communications: hailing, negotiation, treaties (`Comms.Hails`, `Comms.Treaties`)
 
@@ -233,7 +236,7 @@ Combat, boarding and failures create **casualties** (`Crew.Medical.casualties`, 
 
 ### 18.4.10 Missions and the objective log (`Mission.Objectives`)
 
-The server (the game, a GM, a script) sets the **mission** (`id`, `title`, `briefing`) and its **objectives** (`active`, `done`, `failed`, `hidden`; optional ones; progress `{cur, max}`; a `waypoint` id that `nav.plot` can use; `deadline_t`). The captain **tracks** one (`mission.track {id}`); the tracked objective's waypoint is shown on the map. Changes append to `Ship.Log` (kind `mission`) and sound `objective_new` / `objective_done` / `objective_failed`.
+Several missions can run at once, but **`Mission.Objectives` shows the single tracked mission**: its `mission` (`id`, `title`, `briefing`) and its **objectives** (`active`, `done`, `failed`, `hidden`; optional ones; progress `{cur, max}`; a `waypoint` id that `nav.plot` can use; `deadline_t`); `running` is a small summary of every running mission (`{id: {title, done, total}}`) so the captain can pick another. The captain **tracks** one (`mission.track {id}`); the tracked objective's waypoint is shown on the map. **Offered** missions (not yet accepted) are a separate document, **`Mission.Offers`** (`offers` keyed by id: title, briefing, giver, reward, difficulty, expiry), read by `command` and `communications`; the captain accepts or declines (`mission.accept {id}`, `mission.decline {id}`), and an accepted offer becomes a running mission. Changes append to `Ship.Log` (kind `mission`) and sound `objective_new` / `objective_done` / `objective_failed`.
 
 ### 18.4.11 Alerts, stance, the log (`Space.Ship.Status.alert`, `Ship.Orders.stance`, `Ship.Log`)
 
@@ -245,7 +248,7 @@ The captain sets the alert (`alert.set`: green/yellow/red; tactical may ask) and
 
 ## 18.5 AI crew and role handoff
 
-Every role can be held by a **player** or by **AI crew**. The captain sets, per role, the **AI mode** (`ai.mode {role, mode}`):
+Every role can be held by a **player** or by **AI crew**. The captain sets, per role, the **AI mode** (`ai.mode {role, mode}`). The **default is `auto` for every role except the captain's (`off`)**, so a ship with one player is playable out of the box:
 
 | Mode | An unmanned role |
 |---|---|
@@ -254,6 +257,8 @@ Every role can be held by a **player** or by **AI crew**. The captain sets, per 
 | `auto` | the AI acts on **orders addressed to its role** and on the **stance doctrine**, within its competence (efficiency baseline 0.8), and reports in `Ship.Log` |
 
 What an `auto` AI does: helm follows the plotted course and evades on `evasive`; tactical fires on the designated target when the stance allows and keeps shields raised on yellow/red; operations works hatches, doors, the tractor on orders; engineering keeps power balanced, accepts power requests and keeps damage-control teams on the worst damage; science analyses the designated target; communications answers hails with the stance's default replies; medical triages and treats; security deploys teams against intruders and seals breached decks.
+
+(In `examples/messages/Crew.Roster--full.json` the security role is therefore `ai: true, ai_mode: auto` until a player takes it.)
 
 **Handoff rules** (fixed by `conformance/roster.json`):
 - A player who leaves (`unman`, disconnect, idle timeout) hands the role to the AI **if its mode is not `off`**; otherwise the role is vacant. The other consoles see the change at once in `Crew.Roster` and `Cobra.Console` (`console.ai`).
@@ -264,7 +269,7 @@ What an `auto` AI does: helm follows the plotted course and evades on `evasive`;
 
 ## 18.6 Data packages (all `Ship.*`, `Crew.*`, `Comms.*`, `Mission.*`, `Space.*`)
 
-All use the envelope of 3.2 (`seq`, `ship`, `epoch`, `full`, `d`; merge patch; keyed maps; resync) and are subscribed per console as below. Documents are in `schemas/states.json`; examples in `examples/messages/<Package>--full.json`.
+All use the envelope of 3.2 (`seq`, `ship`, `epoch`, `full`, `d`; merge patch; keyed maps; resync) and are subscribed per console as below. **A server declares its own geometry:** `Space.Shields.facings` lists whichever facings the ship has (the standard names are `fore`, `aft`, `port`, `starboard`, `dorsal`, `ventral`, but a 2-D simulation may have four), and `Space.Map.sector.size_m` is the sector's real size; a client MUST draw the facings that are present and use `size_m`, and MUST NOT assume six facings or a sector of 2×10⁹ m (the examples use 2×10⁹; the PoC's 2-D sim uses 2×10⁸ and four facings). `shield.set` accepts any facing name the server listed, or `all`. Documents are in `schemas/states.json`; examples in `examples/messages/<Package>--full.json`.
 
 @@pkgs@@
 **Who subscribes to what** (also in `schemas/index.json`). Every manned console also gets the **shared set** `Ship.Orders`, `Ship.Target`, `Ship.Viewscreen`, `Ship.Log`, `Crew.Roster`, and `Space.Ship.Status` is always on.
@@ -320,7 +325,7 @@ The reference pack `examples/packs/fspace-crew/pack.json` defines these screens 
 
 ## 18.10 Sound events and viewscreen scenes
 
-The sound events of this chapter extend 9.2. Each falls back to an existing generated sample (`assets/sounds`) and has, where listed, a synthesis recipe in `examples/recipes/` (`order_new`, `order_flash`, `hail_incoming`, `announce`, `objective_done`, `casualty`), so every event is audible with no new audio files.
+The sound events of this chapter extend 9.2. Each falls back to an existing generated sample (`assets/sounds`). The eight crew events the proof-of-concept server emits (`order_new`, `request_new`, `announce`, `objective_done`, `hail_incoming`, `casualty`, `comm_beep`, `order_flash`) and the twelve base events that earlier lacked one (`alert_off`, `yellow_alert`, `beam_shimmer`, `docking_door`, `lock_acquired`, `lock_lost`, `phaser_hit`, `power_up`, `shield_up`, `torpedo_travel`, `tractor_engage`, `transporter_energize`) **all have data-only synthesis recipes** in `examples/recipes/` and in the reference sound pack `examples/packs/fspace-sounds` (28 events, 26 recipes), so every emitted event has a sound without any audio file.
 
 @@sounds@@
 **Scene data** (7.8) used by the crew game: scenes `main` (forward), `target` (`fov_deg` 20, `focus: designated`: a zoomed view of the shared target), `tactical` (`projection: topdown`, `fov_deg` 120: a top-down plot), `ship` (`focus: selected`), with effects `target.designated` (a `reticle`), `transporter.beam` (a `transporter` shimmer on the destination), plus the earlier `fire.phaser`, `fire.torpedo`, `hit`, `hit.shield`, `destroyed`. The `hail` and `sector` modes use the `portrait` and `sector-map` widgets instead of a scene. `Ship.Viewscreen.mode` selects the scene id.

@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "alert_off",
+  "duration": 1.4,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 660,
+        "end": 440,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.5,
+        "r": 0.2
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 440,
+        "end": 330,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.5,
+        "r": 0.3
+      },
+      "delay": 0.4
+    }
+  ],
+  "vary": {
+    "pitch_cents": [
+      -8,
+      8
+    ],
+    "seed": "event"
+  }
+}

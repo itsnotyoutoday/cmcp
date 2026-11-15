@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "beam_shimmer",
+  "duration": 3.0,
+  "voices": [
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "bandpass",
+        "cutoff": {
+          "start": 2600,
+          "end": 4200,
+          "curve": "exp"
+        },
+        "q": 6
+      },
+      "amp": {
+        "peak": 0.12,
+        "a": 0.3,
+        "d": 0.3,
+        "s": 0.7,
+        "r": 0.8
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 14,
+        "depth": 0.6,
+        "wave": "sine"
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1800,
+        "end": 2400,
+        "curve": "lin"
+      },
+      "amp": {
+        "peak": 0.1,
+        "a": 0.3,
+        "d": 0.3,
+        "s": 0.6,
+        "r": 0.8
+      },
+      "lfo": {
+        "target": "freq",
+        "rate": 6,
+        "depth": 60,
+        "wave": "sine"
+      }
+    }
+  ]
+}

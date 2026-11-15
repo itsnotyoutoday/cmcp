@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "lock_acquired",
+  "duration": 0.5,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1000
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.003,
+        "d": 0.03,
+        "s": 0.6,
+        "r": 0.05
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1500
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.003,
+        "d": 0.03,
+        "s": 0.6,
+        "r": 0.08
+      },
+      "delay": 0.12
+    }
+  ]
+}

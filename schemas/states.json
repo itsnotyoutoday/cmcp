@@ -803,7 +803,7 @@
             ]
           },
           "propertyNames": {
-            "pattern": "^(fore|aft|port|starboard|dorsal|ventral)$"
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
           }
         },
         "frequency": {
@@ -1928,10 +1928,79 @@
               "type": "null"
             }
           ]
+        },
+        "running": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "done": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          }
         }
       },
       "required": [
         "objectives"
+      ]
+    },
+    "offers": {
+      "type": "object",
+      "properties": {
+        "offers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+              },
+              "title": {
+                "type": "string"
+              },
+              "briefing": {
+                "type": "string"
+              },
+              "giver": {
+                "type": "string"
+              },
+              "reward": {
+                "type": "string"
+              },
+              "difficulty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "expires_t": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          }
+        }
+      },
+      "required": [
+        "offers"
       ]
     },
     "map": {
@@ -2124,14 +2193,8 @@
                     "type": "number"
                   },
                   "weak_facing": {
-                    "enum": [
-                      "fore",
-                      "aft",
-                      "port",
-                      "starboard",
-                      "dorsal",
-                      "ventral"
-                    ]
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
                   },
                   "weaknesses": {
                     "type": "object",

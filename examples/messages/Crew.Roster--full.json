@@ -74,10 +74,10 @@
         "security": {
           "console": "security",
           "holder": null,
-          "ai": false,
-          "ai_mode": "off",
-          "efficiency": 0.0,
-          "status": "vacant"
+          "ai": true,
+          "ai_mode": "auto",
+          "efficiency": 0.8,
+          "status": "ok"
         }
       },
       "crew": {

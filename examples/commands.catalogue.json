@@ -409,16 +409,9 @@
     "status": "designed",
     "args": {
       "facing": {
-        "type": "enum",
-        "values": [
-          "fore",
-          "aft",
-          "port",
-          "starboard",
-          "dorsal",
-          "ventral",
-          "all"
-        ]
+        "type": "string",
+        "maxlen": 32,
+        "pattern": "^(all|[a-z][a-z0-9_]{0,31})$"
       },
       "pct": {
         "type": "number",
@@ -738,16 +731,30 @@
     "args": {
       "system": {
         "type": "string",
-        "maxlen": 64
+        "maxlen": 64,
+        "required": false
       },
       "level": {
         "type": "int",
         "min": 1,
-        "max": 5
+        "max": 5,
+        "required": false
+      },
+      "systems": {
+        "type": "list",
+        "items": {
+          "type": "string",
+          "maxlen": 64
+        },
+        "maxitems": 8,
+        "required": false
       }
     },
     "rate_per_s": 2,
-    "doc": "tell damage-control teams which system matters most"
+    "doc": "tell damage-control teams which system matters most: either one system with a level 1..5, or `systems`, an ordered list (most important first); the server needs one of the two forms",
+    "text_alt": [
+      "priority {systems}"
+    ]
   },
   {
     "name": "science.analyze",
@@ -1627,6 +1634,38 @@
         "type": "id"
       }
     },
+    "rate_per_s": 1,
+    "doc": "choose which running mission Mission.Objectives shows (the tracked one)"
+  },
+  {
+    "name": "mission.accept",
+    "consoles": [
+      "command"
+    ],
+    "mutating": true,
+    "text": "mission accept {id}",
+    "status": "designed",
+    "args": {
+      "id": {
+        "type": "id"
+      }
+    },
+    "rate_per_s": 1,
+    "doc": "accept an offered mission (Mission.Offers)"
+  },
+  {
+    "name": "mission.decline",
+    "consoles": [
+      "command"
+    ],
+    "mutating": true,
+    "text": "mission decline {id}",
+    "status": "designed",
+    "args": {
+      "id": {
+        "type": "id"
+      }
+    },
     "rate_per_s": 1
   },
   {
@@ -1779,7 +1818,7 @@
       }
     },
     "rate_per_s": 1,
-    "doc": "ask another role for something (tactical asks engineering for power, science asks the captain for the viewscreen)"
+    "doc": "ask another role for something (tactical asks engineering for power, science asks the captain for the viewscreen). A structured power request carries `group` and `pct`; a typed one (`request engineering/power=Weapons 60`) is parsed by the server into the same fields"
   },
   {
     "name": "request.accept",

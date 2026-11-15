@@ -41,7 +41,8 @@
       "Crew.Away",
       "Comms.Hails",
       "Comms.Treaties",
-      "Mission.Objectives"
+      "Mission.Objectives",
+      "Mission.Offers"
     ],
     "commands": [
       {
@@ -454,16 +455,9 @@
         "status": "designed",
         "args": {
           "facing": {
-            "type": "enum",
-            "values": [
-              "fore",
-              "aft",
-              "port",
-              "starboard",
-              "dorsal",
-              "ventral",
-              "all"
-            ]
+            "type": "string",
+            "maxlen": 32,
+            "pattern": "^(all|[a-z][a-z0-9_]{0,31})$"
           },
           "pct": {
             "type": "number",
@@ -783,43 +777,30 @@
         "args": {
           "system": {
             "type": "string",
-            "maxlen": 64
+            "maxlen": 64,
+            "required": false
           },
           "level": {
             "type": "int",
             "min": 1,
-            "max": 5
-          }
-        },
-        "rate_per_s": 2,
-        "doc": "tell damage-control teams which system matters most"
-      },
-      {
-        "name": "science.analyze",
-        "consoles": [
-          "science"
-        ],
-        "mutating": true,
-        "text": "analyze {cid} {kind}",
-        "status": "designed",
-        "args": {
-          "cid": {
-            "type": "cid"
+            "max": 5,
+            "required": false
           },
-          "kind": {
-            "type": "enum",
-            "values": [
-              "hull",
-              "shields",
-              "weapons",
-              "crew",
-              "cargo",
-              "anomaly"
-            ]
+          "systems": {
+            "type": "list",
+            "items": {
+              "type": "string",
+              "maxlen": 64
+            },
+            "maxitems": 8,
+            "required": false
           }
         },
         "rate_per_s": 2,
-        "doc": "start an analysis; progress and findings appear in Space.Analysis"
+        "doc": "tell damage-control teams which system matters most: either one system with a level 1..5, or `systems`, an ordered list (most important first); the server needs one of the two forms",
+        "text_alt": [
+          "priority {systems}"
+        ]
       }
     ],
     "commands_parts": 3,
@@ -939,9 +920,9 @@
         "id": "fspace-crew",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "5da5d41765ba84f2c69ca7f48ad1c16876fd012225347d6b238018a991772d8c",
-        "size": 210037,
-        "url": "https://game.example:4443/cmcp/v1/blob/5da5d41765ba84f2c69ca7f48ad1c16876fd012225347d6b238018a991772d8c",
+        "sha256": "36ee49cbb669e6f60638870c55bdc7ee61d2b8b2c82094a85420bf04ab2cf1e0",
+        "size": 214332,
+        "url": "https://game.example:4443/cmcp/v1/blob/36ee49cbb669e6f60638870c55bdc7ee61d2b8b2c82094a85420bf04ab2cf1e0",
         "needs": {
           "proto": 1
         }
@@ -950,9 +931,9 @@
         "id": "fspace-sounds",
         "kind": "sounds",
         "version": "1.0.0",
-        "sha256": "df91403e656fa9fab7698ec702faa8eddec309407304ed06e59e9dc7dfd26a64",
-        "size": 22439,
-        "url": "https://game.example:4443/cmcp/v1/blob/df91403e656fa9fab7698ec702faa8eddec309407304ed06e59e9dc7dfd26a64"
+        "sha256": "72a84c17052c9d369a966b6698421da939511f907e95d1614bd641444dcebc5e",
+        "size": 35894,
+        "url": "https://game.example:4443/cmcp/v1/blob/72a84c17052c9d369a966b6698421da939511f907e95d1614bd641444dcebc5e"
       }
     ],
     "features": [

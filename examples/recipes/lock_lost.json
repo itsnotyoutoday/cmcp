@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "lock_lost",
+  "duration": 0.7,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "triangle",
+      "freq": {
+        "start": 900,
+        "end": 300,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.5,
+        "r": 0.3
+      },
+      "lfo": {
+        "target": "freq",
+        "rate": 12,
+        "depth": 40,
+        "wave": "sine"
+      }
+    }
+  ]
+}

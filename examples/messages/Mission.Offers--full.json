@@ -1,0 +1,29 @@
+{
+  "package": "Mission.Offers",
+  "payload": {
+    "seq": 1,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": true,
+    "d": {
+      "offers": {
+        "m-survey": {
+          "id": "m-survey",
+          "title": "Survey the nebula",
+          "briefing": "Map the ion storm at the edge of the sector.",
+          "giver": "Starfleet Operations",
+          "reward": "400 credits",
+          "difficulty": 3,
+          "expires_t": 1794675900000
+        },
+        "m-patrol": {
+          "id": "m-patrol",
+          "title": "Border patrol",
+          "briefing": "Two hours on the Klingon border.",
+          "giver": "Admiral Voss",
+          "difficulty": 5
+        }
+      }
+    }
+  }
+}

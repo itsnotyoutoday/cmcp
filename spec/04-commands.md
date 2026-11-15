@@ -29,7 +29,7 @@ A command is a click turned into a request. It is **not** a way to type arbitrar
 | `name`, `consoles` | verb and **who may use it**: console ids (`operations`), `*` (any manned console), contexts `room:<id>`, `away:<id|*>`, `event:<id>`, `dock:<id>` (3.3), or `[]` (anywhere, even with no console: `console.man`, `ship.board`, `ship.ai`) |
 | `mutating` | the command changes game state; clients MUST show the player what is sent (4.5) and SHOULD ask for confirmation for commands marked `confirm` by a pack |
 | `class` | `action` (default) or `continuous` (4.6) |
-| `text` | the equivalent typed command with `{arg}` placeholders: `dmg assign {team}={system}` |
+| `text`, `text_alt` | the equivalent typed command with `{arg}` placeholders: `dmg assign {team}={system}`; `text_alt` lists other typed forms of the same verb (`repair.priority`: `priority {systems}`) |
 | `args` | map name → `{type, min, max, maxlen, values, pattern, items, maxitems, required (default true)}`; types `int`, `number`, `string`, `text` (free text without control characters, default ≤ 160), `id` (`[A-Za-z0-9_.-]{1,64}`), `bool`, `enum`, `cid` (a contact id the server knows, present in `Space.Contacts`), `pos` (`[x,y,z]` metres, finite, \|v\| ≤ 10¹³), `list` (of `items`, ≤ `maxitems`) |
 | `rate_per_s` | maximum sustained rate for this verb |
 | `status` | `live-verified` (typed form confirmed on the real game) or `designed` (chapter 18) |

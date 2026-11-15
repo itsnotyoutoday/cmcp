@@ -603,7 +603,139 @@
                   {
                     "widget": "label",
                     "props": {
-                      "text": "MISSION"
+                      "text": "MISSION OFFERS"
+                    }
+                  },
+                  {
+                    "widget": "list",
+                    "id": "offers",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "title",
+                          "title": "OFFER"
+                        },
+                        {
+                          "key": "giver",
+                          "title": "FROM"
+                        }
+                      ],
+                      "selectable": true
+                    },
+                    "bind": {
+                      "rows": "@Mission.Offers:offers"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.offer",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "size": 70
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6,
+                      "size": 34
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "ACCEPT",
+                          "tone": "ok"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "mission.accept",
+                            "args": {
+                              "id": "=$ui.offer"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "DECLINE",
+                          "tone": "warn"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "mission.decline",
+                            "args": {
+                              "id": "=$ui.offer"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "RUNNING MISSIONS"
+                    }
+                  },
+                  {
+                    "widget": "list",
+                    "id": "running",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "title",
+                          "title": "MISSION"
+                        },
+                        {
+                          "key": "done",
+                          "title": "DONE"
+                        },
+                        {
+                          "key": "total",
+                          "title": "OF"
+                        }
+                      ],
+                      "selectable": true
+                    },
+                    "bind": {
+                      "rows": "@Mission.Objectives:running"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.mission",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "size": 60
+                    }
+                  },
+                  {
+                    "widget": "button",
+                    "props": {
+                      "text": "TRACK",
+                      "tone": "accent"
+                    },
+                    "on": {
+                      "click": {
+                        "cmd": "mission.track",
+                        "args": {
+                          "id": "=$ui.mission"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "TRACKED MISSION"
                     }
                   },
                   {

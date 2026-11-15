@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "torpedo_travel",
+  "duration": 2.0,
+  "loop": true,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "saw",
+      "freq": {
+        "start": 70
+      },
+      "amp": {
+        "peak": 0.12,
+        "a": 0.05,
+        "d": 0.1,
+        "s": 0.9,
+        "r": 0.05
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 5,
+        "depth": 0.3,
+        "wave": "sine"
+      }
+    },
+    {
+      "type": "noise",
+      "color": "brown",
+      "filter": {
+        "type": "lowpass",
+        "cutoff": {
+          "start": 500
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.1,
+        "a": 0.05,
+        "d": 0.1,
+        "s": 0.9,
+        "r": 0.05
+      }
+    }
+  ]
+}

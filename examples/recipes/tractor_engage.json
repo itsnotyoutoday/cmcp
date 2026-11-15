@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "tractor_engage",
+  "duration": 2.0,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 200
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.2,
+        "d": 0.3,
+        "s": 0.7,
+        "r": 0.4
+      },
+      "lfo": {
+        "target": "freq",
+        "rate": 4,
+        "depth": 30,
+        "wave": "sine"
+      }
+    },
+    {
+      "type": "noise",
+      "color": "pink",
+      "filter": {
+        "type": "bandpass",
+        "cutoff": {
+          "start": 700,
+          "end": 1100,
+          "curve": "lin"
+        },
+        "q": 2
+      },
+      "amp": {
+        "peak": 0.1,
+        "a": 0.2,
+        "d": 0.3,
+        "s": 0.6,
+        "r": 0.4
+      }
+    }
+  ]
+}

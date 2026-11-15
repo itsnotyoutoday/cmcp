@@ -118,6 +118,7 @@ common_defs = {
         "mutating": B,
         "class": enum("action", "continuous"),
         "text": {"type": "string", "description": "the equivalent typed command with {arg} placeholders; shown to the player"},
+        "text_alt": arr(S, description="other typed forms of the same verb"),
         "args": mp({"$ref": "#/$defs/argspec"}),
         "rate_per_s": {"type": "number", "exclusiveMinimum": 0},
         "status": enum("live-verified", "designed", "component-model", "proposed"),
@@ -369,7 +370,7 @@ states = {
         "target": NULLABLE(obj({"cid": I}, ["cid"]))}, ["mounts"]),
     "shields": obj({
         "up": B, "facings": mp(obj({"pct": c("pct"), "strength": c("unit")}, ["pct"]),
-                               r"^(fore|aft|port|starboard|dorsal|ventral)$"), "frequency": N}, ["up", "facings"]),
+                               r"^[a-z][a-z0-9_]{0,31}$"), "frequency": N}, ["up", "facings"]),
     "fuel": obj({"tanks": mp(obj({"cur": N, "max": N, "unit": S}, ["cur", "max"]), r"^[A-Za-z0-9_ ]{1,32}$")}, ["tanks"]),
     "comms": obj({
         "channels": mp(obj({"name": S, "freq": N, "active": B}, ["name"]), r"^[0-9]{1,3}$"),
@@ -460,7 +461,10 @@ states.update({
         "mission": NULLABLE(obj({"id": c("id"), "title": S, "briefing": S}, ["id", "title"])),
         "objectives": mp(obj({"id": c("id"), "title": S, "text": S, "state": enum("active", "done", "failed", "hidden"), "optional": B,
                               "progress": obj({"cur": N, "max": N}, ["cur", "max"]), "waypoint": NULLABLE(S), "deadline_t": c("ts")}, ["id", "title", "state"]), KEY_ID),
-        "tracked": NULLABLE(S)}, ["objectives"]),
+        "tracked": NULLABLE(S),
+        "running": mp(obj({"title": S, "done": I, "total": I}, ["title"]), KEY_ID)}, ["objectives"]),
+    "offers": obj({"offers": mp(obj({"id": c("id"), "title": S, "briefing": S, "giver": S, "reward": S,
+                                      "difficulty": {"type": "integer", "minimum": 1, "maximum": 10}, "expires_t": c("ts")}, ["id", "title"]), KEY_ID)}, ["offers"]),
     "map": obj({
         "sector": obj({"id": c("id"), "name": S, "size_m": N}, ["id", "name"]),
         "bodies": mp(obj({"id": c("id"), "kind": enum("star", "planet", "moon", "station", "nebula", "asteroids", "anomaly", "gate", "wreck"),
@@ -471,7 +475,7 @@ states.update({
     "analysis": obj({"analyses": mp(obj({
         "cid": c("intid"), "kind": S, "state": enum("queued", "scanning", "done", "failed"), "progress": c("pct"), "by": S,
         "findings": obj({
-            "class": S, "hull_pct": c("pct"), "shield_freq": N, "weak_facing": enum("fore", "aft", "port", "starboard", "dorsal", "ventral"),
+            "class": S, "hull_pct": c("pct"), "shield_freq": N, "weak_facing": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"},
             "weaknesses": mp(obj({"system": S, "effect": S, "bonus": c("unit")}, ["system", "effect", "bonus"]), KEY_ID),
             "crew": I, "cargo": S, "threat": {"type": "number", "minimum": 0, "maximum": 10}})}, ["cid", "state"]), KEY_INT)}, ["analyses"]),
     "transporter": obj({
@@ -502,7 +506,7 @@ NEWDATA = [
     ("Ship.Log", "ship.log", "log"), ("Ship.Cargo", "ship.cargo", "cargo"),
     ("Crew.Roster", "crew.roster", "roster"), ("Crew.Medical", "crew.medical", "medical"), ("Crew.Security", "crew.security", "security"),
     ("Crew.Away", "crew.away", "away"), ("Comms.Hails", "comms.hails", "hails"), ("Comms.Treaties", "comms.treaties", "treaties"),
-    ("Mission.Objectives", "mission.objectives", "objectives"), ("Space.Map", "space.map", "map"), ("Space.Analysis", "space.analysis", "analysis"),
+    ("Mission.Objectives", "mission.objectives", "objectives"), ("Mission.Offers", "mission.offers", "offers"), ("Space.Map", "space.map", "map"), ("Space.Analysis", "space.analysis", "analysis"),
     ("Space.Transporter", "space.transporter", "transporter"),
 ]
 for pkg, fname, st in NEWDATA:

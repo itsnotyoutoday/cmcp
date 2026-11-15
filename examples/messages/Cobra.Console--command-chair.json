@@ -13,7 +13,7 @@
       "pack": {
         "id": "fspace-crew",
         "version": "1.0.0",
-        "sha256": "5da5d41765ba84f2c69ca7f48ad1c16876fd012225347d6b238018a991772d8c"
+        "sha256": "36ee49cbb669e6f60638870c55bdc7ee61d2b8b2c82094a85420bf04ab2cf1e0"
       }
     },
     "console": {
@@ -94,6 +94,8 @@
       "target.designate",
       "target.clear",
       "mission.track",
+      "mission.accept",
+      "mission.decline",
       "crew.relieve",
       "crew.assign",
       "ai.mode",

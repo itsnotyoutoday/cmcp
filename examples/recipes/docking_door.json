@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "id": "docking_door",
+  "duration": 2.2,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "saw",
+      "freq": {
+        "start": 120,
+        "end": 90,
+        "curve": "lin"
+      },
+      "amp": {
+        "peak": 0.15,
+        "a": 0.1,
+        "d": 0.2,
+        "s": 0.7,
+        "r": 0.4
+      }
+    },
+    {
+      "type": "noise",
+      "color": "pink",
+      "filter": {
+        "type": "lowpass",
+        "cutoff": {
+          "start": 900,
+          "end": 300,
+          "curve": "exp"
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.12,
+        "a": 0.05,
+        "d": 0.3,
+        "s": 0.5,
+        "r": 0.5
+      }
+    },
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "highpass",
+        "cutoff": {
+          "start": 3000
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.15,
+        "a": 0.001,
+        "d": 0.03,
+        "s": 0.0,
+        "r": 0.05
+      },
+      "delay": 1.9
+    }
+  ]
+}

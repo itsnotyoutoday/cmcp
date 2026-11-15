@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "phaser_hit",
+  "duration": 0.6,
+  "voices": [
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "bandpass",
+        "cutoff": {
+          "start": {
+            "param": "damage",
+            "map": [
+              [
+                0,
+                1200
+              ],
+              [
+                1,
+                3000
+              ]
+            ],
+            "default": 2000
+          },
+          "end": 500,
+          "curve": "exp"
+        },
+        "q": 3
+      },
+      "amp": {
+        "peak": {
+          "param": "damage",
+          "map": [
+            [
+              0,
+              0.15
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "default": 0.25
+        },
+        "a": 0.002,
+        "d": 0.08,
+        "s": 0.2,
+        "r": 0.2
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 140,
+        "end": 60,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.3,
+        "a": 0.002,
+        "d": 0.1,
+        "s": 0.2,
+        "r": 0.2
+      }
+    }
+  ],
+  "params": {
+    "damage": {
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    }
+  },
+  "vary": {
+    "pitch_cents": [
+      -30,
+      30
+    ],
+    "seed": "event"
+  }
+}

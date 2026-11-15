@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "power_up",
+  "duration": 2.0,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 80,
+        "end": 400,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.25,
+        "a": 0.4,
+        "d": 0.3,
+        "s": 0.7,
+        "r": 0.5
+      }
+    },
+    {
+      "type": "noise",
+      "color": "pink",
+      "filter": {
+        "type": "lowpass",
+        "cutoff": {
+          "start": 300,
+          "end": 2000,
+          "curve": "exp"
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.1,
+        "a": 0.4,
+        "d": 0.3,
+        "s": 0.6,
+        "r": 0.5
+      }
+    }
+  ]
+}

@@ -88,12 +88,14 @@ TO_ENUM = E("all", *ROLE_IDS)
 PRIORITY = E("routine", "priority", "urgent", "flash")
 
 
-def V(name, consoles, text, args=None, mutating=True, rate=2, cls=None, status="designed", doc=""):
+def V(name, consoles, text, args=None, mutating=True, rate=2, cls=None, status="designed", doc="", alt=None):
     d = {"name": name, "consoles": consoles, "mutating": mutating, "text": text, "status": status, "args": args or {}, "rate_per_s": rate}
     if cls:
         d["class"] = cls
     if doc:
         d["doc"] = doc
+    if alt:
+        d["text_alt"] = list(alt)
     return d
 
 
@@ -132,7 +134,7 @@ VERBS = [
     V("torpedo.unload", ["tactical"], "unload {tube}", {"tube": I(1, 16)}),
     V("shield.raise", ["tactical"], "shields up", rate=1),
     V("shield.drop", ["tactical"], "shields down", rate=1),
-    V("shield.set", ["tactical", "engineering"], "shield {facing} {pct}", {"facing": E("fore", "aft", "port", "starboard", "dorsal", "ventral", "all"), "pct": N(0, 100)},
+    V("shield.set", ["tactical", "engineering"], "shield {facing} {pct}", {"facing": S(32, pattern="^(all|[a-z][a-z0-9_]{0,31})$"), "pct": N(0, 100)},
       doc="share of shield power for a facing"),
     V("target.exploit", ["tactical"], "exploit {cid} {weakness}", {"cid": CID, "weakness": ID}, doc="aim at a weakness science found (Space.Analysis)"),
     # ---- navigation (helm)
@@ -153,7 +155,8 @@ VERBS = [
     V("power.reroute", ["engineering"], "reroute {from_group} {to_group} {pct}", {"from_group": S(64), "to_group": S(64), "pct": N(1, 100)},
       doc="move a share of power from one group to another (the server performs two `power` settings atomically)"),
     V("power.preset", ["engineering"], "preset {preset}", {"preset": E("balanced", "combat", "cruise", "stealth", "emergency")}, rate=1),
-    V("repair.priority", ["engineering"], "priority {system} {level}", {"system": S(64), "level": I(1, 5)}, doc="tell damage-control teams which system matters most"),
+    V("repair.priority", ["engineering"], "priority {system} {level}", {"system": opt(S(64)), "level": opt(I(1, 5)), "systems": opt(LIST(S(64), 8))},
+      doc="tell damage-control teams which system matters most: either one system with a level 1..5, or `systems`, an ordered list (most important first); the server needs one of the two forms", alt=["priority {systems}"]),
     # ---- science
     V("science.analyze", ["science"], "analyze {cid} {kind}", {"cid": CID, "kind": E("hull", "shields", "weapons", "crew", "cargo", "anomaly")},
       doc="start an analysis; progress and findings appear in Space.Analysis"),
@@ -206,7 +209,9 @@ VERBS = [
     V("viewscreen.set", ["command"], "viewscreen {mode} {cid}", {"mode": E("forward", "target", "tactical", "sector", "hail", "ship"), "cid": opt(CID)}, rate=1),
     V("target.designate", ["command", "tactical", "science"], "designate {cid}", {"cid": CID, "note": opt(TEXT(80))}),
     V("target.clear", ["command", "tactical"], "designate clear", rate=1),
-    V("mission.track", ["command"], "track {id}", {"id": ID}, rate=1),
+    V("mission.track", ["command"], "track {id}", {"id": ID}, rate=1, doc="choose which running mission Mission.Objectives shows (the tracked one)"),
+    V("mission.accept", ["command"], "mission accept {id}", {"id": ID}, rate=1, doc="accept an offered mission (Mission.Offers)"),
+    V("mission.decline", ["command"], "mission decline {id}", {"id": ID}, rate=1),
     V("crew.relieve", ["command"], "relieve {role}", {"role": ROLE_ENUM}, rate=1, doc="relieve the human at a role; the AI crew takes it if its mode allows"),
     V("crew.assign", ["command"], "assign {role} {player}", {"role": ROLE_ENUM, "player": ID}, rate=1),
     V("ai.mode", ["command"], "aimode {role} {mode}", {"role": ROLE_ENUM, "mode": E("off", "advise", "auto")}, rate=1,
@@ -214,7 +219,7 @@ VERBS = [
     # ---- any manned console
     V("request.send", ["*"], "request {to}/{kind}={text}", {"to": ROLE_ENUM, "kind": E("viewscreen", "power", "target", "hail", "repair", "course", "alert", "medical", "security", "other"),
                                                          "text": TEXT(160), "cid": opt(CID), "group": opt(S(64)), "pct": opt(N(0, 100))}, rate=1,
-      doc="ask another role for something (tactical asks engineering for power, science asks the captain for the viewscreen)"),
+      doc="ask another role for something (tactical asks engineering for power, science asks the captain for the viewscreen). A structured power request carries `group` and `pct`; a typed one (`request engineering/power=Weapons 60`) is parsed by the server into the same fields"),
     V("request.accept", ["*"], "accept {id}", {"id": I(1)}, doc="the recipient accepts a request"),
     V("request.deny", ["*"], "deny {id} {reason}", {"id": I(1), "reason": opt(TEXT(80))}),
     V("order.ack", ["*"], "ack {id}", {"id": I(1)}),
@@ -235,13 +240,13 @@ VERBS = [
 SHARED = ["Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Crew.Roster"]  # every manned console, plus Space.Ship.Status always
 SUBS = {
     "command": ["Space.Transporter", "Ship.Cargo", "Space.Contacts", "Space.Map", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Damage.Stat", "Space.Power", "Space.Ops.Stat",
-                "Space.Analysis", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Crew.Medical", "Crew.Security", "Crew.Away", "Space.Fuel"],
+                "Space.Analysis", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Mission.Offers", "Crew.Medical", "Crew.Security", "Crew.Away", "Space.Fuel"],
     "navigation": ["Space.Nav", "Space.Map", "Space.Contacts", "Space.Fuel", "Mission.Objectives"],
     "tactical": ["Space.Weapons", "Space.Shields", "Space.Contacts", "Space.Nav", "Space.Analysis"],
     "operations": ["Space.Ops.Stat", "Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Tractor", "Space.Contacts", "Crew.Away", "Space.Transporter", "Ship.Cargo", "Space.Scan.Report"],
     "engineering": ["Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Shields", "Space.Fuel"],
     "science": ["Space.Contacts", "Space.Analysis", "Space.Nav", "Space.Map", "Space.Scan.Report", "Space.Comms", "Mission.Objectives"],
-    "communications": ["Comms.Hails", "Comms.Treaties", "Space.Contacts", "Space.Comms"],
+    "communications": ["Comms.Hails", "Comms.Treaties", "Space.Contacts", "Space.Comms", "Mission.Offers"],
     "medical": ["Crew.Medical"],
     "security": ["Crew.Security", "Crew.Away", "Space.Ops.Stat", "Space.Contacts", "Space.Transporter"],
 }

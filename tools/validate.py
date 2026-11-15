@@ -305,7 +305,7 @@ for v in cat_list:
         fail("%s: duplicate verb" % label)
     seen_verbs.add(v["name"])
     import re as _re
-    for ph in _re.findall(r"\{([a-z_]+)\}", v["text"]):
+    for ph in _re.findall(r"\{([a-z_]+)\}", " ".join([v["text"]] + v.get("text_alt", []))):
         if ph not in v["args"]:
             fail("%s: text placeholder {%s} is not an argument" % (label, ph))
     for tok in v["consoles"]:

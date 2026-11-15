@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "shield_up",
+  "duration": 1.6,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 300,
+        "end": 1200,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.2,
+        "d": 0.3,
+        "s": 0.6,
+        "r": 0.4
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 18,
+        "depth": 0.4,
+        "wave": "sine"
+      }
+    },
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "highpass",
+        "cutoff": {
+          "start": 2500
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.06,
+        "a": 0.3,
+        "d": 0.2,
+        "s": 0.5,
+        "r": 0.4
+      }
+    }
+  ]
+}

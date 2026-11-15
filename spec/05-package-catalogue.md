@@ -131,7 +131,7 @@ When set: `destination {"room":"#123","name":"Cargo Bay"}`, `lock {"cid":17,"nam
 Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|cooldown`, `charge_pct`, `arc`, `range_m`, `target_cid`), torpedo `tubes` keyed by number (`state: empty|loading|loaded|firing|offline`, `loaded`), `stock` (torpedo type → count), `target {cid}|null`. Source: engine settings `Charge`, `Max Charge`, `Range`, `Firing Arc`, commands `Fire`, `Aim`, `Target`, `Load`, `Launch`, `Tubes`, `Torpedoes`.
 
 ### `Space.Shields` (designed, 18)
-`up`, `facings` keyed `fore|aft|port|starboard|dorsal|ventral` with `pct` and optional `strength` (0..1), `frequency`.
+`up`, `facings` keyed by facing name with `pct` and optional `strength` (0..1), `frequency`. The standard names are `fore`, `aft`, `port`, `starboard`, `dorsal`, `ventral`, but **the server lists the facings the ship has** (a 2-D simulation may have four); a client draws what is present and MUST NOT assume six.
 
 ### `Space.Fuel`, `Space.Comms` (designed, 18)
 `tanks` keyed by fuel type with `cur`, `max`, `unit`; `channels` keyed by number with `name`, `freq`, `active`, plus `transmitting`.
@@ -152,4 +152,4 @@ The dev game also has a Comm Panel, Main Viewscreen and Bridge Router; they are 
 
 ### The crew-game packages (designed, chapter 18)
 
-`Space.Map`, `Space.Analysis`, `Space.Transporter`, `Ship.Orders`, `Ship.Target`, `Ship.Viewscreen`, `Ship.Log`, `Ship.Cargo`, `Crew.Roster`, `Crew.Medical`, `Crew.Security`, `Crew.Away`, `Comms.Hails`, `Comms.Treaties`, `Mission.Objectives`: documents in `schemas/states.json`, one example each in `examples/messages/`, meaning in 18.4 to 18.8. They follow every rule of this chapter (units, keyed maps, ids).
+`Space.Map` (the sector's `size_m` is whatever the server says; do not assume 2×10⁹ m), `Space.Analysis`, `Space.Transporter`, `Mission.Offers`, `Ship.Orders`, `Ship.Target`, `Ship.Viewscreen`, `Ship.Log`, `Ship.Cargo`, `Crew.Roster`, `Crew.Medical`, `Crew.Security`, `Crew.Away`, `Comms.Hails`, `Comms.Treaties`, `Mission.Objectives`: documents in `schemas/states.json`, one example each in `examples/messages/`, meaning in 18.4 to 18.8. They follow every rule of this chapter (units, keyed maps, ids).

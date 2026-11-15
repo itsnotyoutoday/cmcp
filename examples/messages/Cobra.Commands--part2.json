@@ -5,6 +5,33 @@
     "parts": 3,
     "commands": [
       {
+        "name": "science.analyze",
+        "consoles": [
+          "science"
+        ],
+        "mutating": true,
+        "text": "analyze {cid} {kind}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          },
+          "kind": {
+            "type": "enum",
+            "values": [
+              "hull",
+              "shields",
+              "weapons",
+              "crew",
+              "cargo",
+              "anomaly"
+            ]
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "start an analysis; progress and findings appear in Space.Analysis"
+      },
+      {
         "name": "science.cancel",
         "consoles": [
           "science"
@@ -756,26 +783,6 @@
               "aggressive",
               "evasive",
               "stealth"
-            ]
-          }
-        },
-        "rate_per_s": 1
-      },
-      {
-        "name": "alert.set",
-        "consoles": [
-          "command"
-        ],
-        "mutating": true,
-        "text": "alert {level}",
-        "status": "designed",
-        "args": {
-          "level": {
-            "type": "enum",
-            "values": [
-              "green",
-              "yellow",
-              "red"
             ]
           }
         },

@@ -396,6 +396,57 @@ recipes = {
         "vary": {"pitch_cents": [-12, 12], "gain_db": [-1, 0], "seed": "event"}},
 }
 recipes.update({
+    "alert_off": {"format": 1, "id": "alert_off", "duration": 1.4,
+                  "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 660, "end": 440, "curve": "exp"}, "amp": adsr(0.22, 0.005, 0.1, 0.5, 0.2)},
+                             {"type": "osc", "wave": "sine", "freq": {"start": 440, "end": 330, "curve": "exp"}, "amp": adsr(0.22, 0.005, 0.1, 0.5, 0.3), "delay": 0.4}],
+                  "vary": {"pitch_cents": [-8, 8], "seed": "event"}},
+    "yellow_alert": {"format": 1, "id": "yellow_alert", "duration": 3.0, "loop": True,
+                     "voices": [{"type": "osc", "wave": "square", "freq": {"start": 660}, "amp": adsr(0.14, 0.01, 0.1, 0.8, 0.1),
+                                 "lfo": {"target": "amp", "rate": 0.66, "depth": 0.8, "wave": "square"}},
+                                {"type": "osc", "wave": "triangle", "freq": {"start": 550}, "amp": adsr(0.12, 0.01, 0.1, 0.8, 0.1), "delay": 0.75,
+                                 "lfo": {"target": "amp", "rate": 0.66, "depth": 0.8, "wave": "square"}}]},
+    "beam_shimmer": {"format": 1, "id": "beam_shimmer", "duration": 3.0,
+                     "voices": [{"type": "noise", "color": "white", "filter": {"type": "bandpass", "cutoff": {"start": 2600, "end": 4200, "curve": "exp"}, "q": 6},
+                                 "amp": adsr(0.12, 0.3, 0.3, 0.7, 0.8), "lfo": {"target": "amp", "rate": 14, "depth": 0.6, "wave": "sine"}},
+                                {"type": "osc", "wave": "sine", "freq": {"start": 1800, "end": 2400, "curve": "lin"}, "amp": adsr(0.1, 0.3, 0.3, 0.6, 0.8),
+                                 "lfo": {"target": "freq", "rate": 6, "depth": 60, "wave": "sine"}}]},
+    "docking_door": {"format": 1, "id": "docking_door", "duration": 2.2,
+                     "voices": [{"type": "osc", "wave": "saw", "freq": {"start": 120, "end": 90, "curve": "lin"}, "amp": adsr(0.15, 0.1, 0.2, 0.7, 0.4)},
+                                {"type": "noise", "color": "pink", "filter": {"type": "lowpass", "cutoff": {"start": 900, "end": 300, "curve": "exp"}, "q": 1},
+                                 "amp": adsr(0.12, 0.05, 0.3, 0.5, 0.5)},
+                                {"type": "noise", "color": "white", "filter": {"type": "highpass", "cutoff": {"start": 3000}, "q": 1}, "amp": adsr(0.15, 0.001, 0.03, 0.0, 0.05), "delay": 1.9}]},
+    "lock_acquired": {"format": 1, "id": "lock_acquired", "duration": 0.5,
+                      "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 1000}, "amp": adsr(0.22, 0.003, 0.03, 0.6, 0.05)},
+                                 {"type": "osc", "wave": "sine", "freq": {"start": 1500}, "amp": adsr(0.22, 0.003, 0.03, 0.6, 0.08), "delay": 0.12}]},
+    "lock_lost": {"format": 1, "id": "lock_lost", "duration": 0.7,
+                  "voices": [{"type": "osc", "wave": "triangle", "freq": {"start": 900, "end": 300, "curve": "exp"}, "amp": adsr(0.22, 0.005, 0.1, 0.5, 0.3),
+                              "lfo": {"target": "freq", "rate": 12, "depth": 40, "wave": "sine"}}]},
+    "phaser_hit": {"format": 1, "id": "phaser_hit", "duration": 0.6,
+                   "voices": [{"type": "noise", "color": "white", "filter": {"type": "bandpass", "cutoff": {"start": {"param": "damage", "map": [[0, 1200], [1, 3000]], "default": 2000}, "end": 500, "curve": "exp"}, "q": 3},
+                               "amp": adsr({"param": "damage", "map": [[0, 0.15], [1, 0.4]], "default": 0.25}, 0.002, 0.08, 0.2, 0.2)},
+                              {"type": "osc", "wave": "sine", "freq": {"start": 140, "end": 60, "curve": "exp"}, "amp": adsr(0.3, 0.002, 0.1, 0.2, 0.2)}],
+                   "params": {"damage": {"min": 0, "max": 1, "default": 0.5}}, "vary": {"pitch_cents": [-30, 30], "seed": "event"}},
+    "power_up": {"format": 1, "id": "power_up", "duration": 2.0,
+                 "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 80, "end": 400, "curve": "exp"}, "amp": adsr(0.25, 0.4, 0.3, 0.7, 0.5)},
+                            {"type": "noise", "color": "pink", "filter": {"type": "lowpass", "cutoff": {"start": 300, "end": 2000, "curve": "exp"}, "q": 1}, "amp": adsr(0.1, 0.4, 0.3, 0.6, 0.5)}]},
+    "shield_up": {"format": 1, "id": "shield_up", "duration": 1.6,
+                  "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 300, "end": 1200, "curve": "exp"}, "amp": adsr(0.22, 0.2, 0.3, 0.6, 0.4),
+                              "lfo": {"target": "amp", "rate": 18, "depth": 0.4, "wave": "sine"}},
+                             {"type": "noise", "color": "white", "filter": {"type": "highpass", "cutoff": {"start": 2500}, "q": 1}, "amp": adsr(0.06, 0.3, 0.2, 0.5, 0.4)}]},
+    "torpedo_travel": {"format": 1, "id": "torpedo_travel", "duration": 2.0, "loop": True,
+                       "voices": [{"type": "osc", "wave": "saw", "freq": {"start": 70}, "amp": adsr(0.12, 0.05, 0.1, 0.9, 0.05), "lfo": {"target": "amp", "rate": 5, "depth": 0.3, "wave": "sine"}},
+                                  {"type": "noise", "color": "brown", "filter": {"type": "lowpass", "cutoff": {"start": 500}, "q": 1}, "amp": adsr(0.1, 0.05, 0.1, 0.9, 0.05)}]},
+    "tractor_engage": {"format": 1, "id": "tractor_engage", "duration": 2.0,
+                       "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 200}, "amp": adsr(0.22, 0.2, 0.3, 0.7, 0.4), "lfo": {"target": "freq", "rate": 4, "depth": 30, "wave": "sine"}},
+                                  {"type": "noise", "color": "pink", "filter": {"type": "bandpass", "cutoff": {"start": 700, "end": 1100, "curve": "lin"}, "q": 2}, "amp": adsr(0.1, 0.2, 0.3, 0.6, 0.4)}]},
+    "transporter_energize": {"format": 1, "id": "transporter_energize", "duration": 3.0,
+                             "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 1200, "end": 2400, "curve": "lin"}, "amp": adsr(0.14, 0.4, 0.3, 0.7, 0.8),
+                                         "lfo": {"target": "amp", "rate": 9, "depth": 0.5, "wave": "sine"}},
+                                        {"type": "osc", "wave": "sine", "freq": {"start": 1800, "end": 3000, "curve": "lin"}, "amp": adsr(0.1, 0.4, 0.3, 0.7, 0.8), "delay": 0.15,
+                                         "lfo": {"target": "amp", "rate": 11, "depth": 0.5, "wave": "sine"}},
+                                        {"type": "noise", "color": "white", "filter": {"type": "highpass", "cutoff": {"start": 3500}, "q": 1}, "amp": adsr(0.05, 0.5, 0.3, 0.6, 0.8)}]},
+})
+recipes.update({
     "order_new": {"format": 1, "id": "order_new", "duration": 0.5,
                   "voices": [{"type": "osc", "wave": "sine", "freq": {"start": 880}, "amp": adsr(0.25, 0.005, 0.05, 0.5, 0.08)},
                              {"type": "osc", "wave": "sine", "freq": {"start": 1320}, "amp": adsr(0.25, 0.005, 0.05, 0.5, 0.15), "delay": 0.12}],
@@ -438,6 +489,10 @@ events = {
     "shield_hit": [{"recipe": "shield_hit"}], "hull_hit": [{"recipe": "hull_hit"}],
     "explosion": [{"recipe": "explosion"}], "ship_destroyed": [{"recipe": "explosion"}], "comm_beep": [{"recipe": "comm_beep"}],
 }
+events.update({"alert_off": [{"recipe": "alert_off"}], "yellow_alert": [{"recipe": "yellow_alert"}], "beam_shimmer": [{"recipe": "beam_shimmer"}],
+               "docking_door": [{"recipe": "docking_door"}], "lock_acquired": [{"recipe": "lock_acquired"}], "lock_lost": [{"recipe": "lock_lost"}],
+               "phaser_hit": [{"recipe": "phaser_hit"}], "power_up": [{"recipe": "power_up"}], "shield_up": [{"recipe": "shield_up"}],
+               "torpedo_travel": [{"recipe": "torpedo_travel"}], "tractor_engage": [{"recipe": "tractor_engage"}], "transporter_energize": [{"recipe": "transporter_energize"}]})
 events.update({"order_new": [{"recipe": "order_new"}], "order_flash": [{"recipe": "order_flash"}], "request_new": [{"recipe": "order_new"}],
                "hail_incoming": [{"recipe": "hail_incoming"}], "announce": [{"recipe": "announce"}], "objective_done": [{"recipe": "objective_done"}],
                "casualty": [{"recipe": "casualty"}]})
@@ -585,7 +640,7 @@ CPARTS = chunk_commands(COMMANDS)
 PACKAGES = ["Space.Ship.Status", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Power", "Space.Power.Group", "Space.Ops.Stat", "Space.Tractor",
             "Space.Contacts", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Scan.Report", "Space.Map", "Space.Analysis",
             "Space.Transporter", "Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Ship.Cargo", "Crew.Roster", "Crew.Medical", "Crew.Security",
-            "Crew.Away", "Comms.Hails", "Comms.Treaties", "Mission.Objectives"]
+            "Crew.Away", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Mission.Offers"]
 CONSOLES = [{"id": c_, "name": nm, "role": r_, "screens": [G.CONSOLE_SCREENS[c_]["pack"], G.CONSOLE_SCREENS[c_]["std"]] + G.CONSOLE_SCREENS[c_]["alternates"]}
             for r_, c_, nm, _ in G.ROLES]
 msg("Cobra.Welcome", "std", {
@@ -728,7 +783,7 @@ ROSTER = {"roles": {
     "science": {"console": "science", "holder": None, "ai": True, "ai_mode": "advise", "efficiency": 0.8, "status": "ok"},
     "communications": {"console": "communications", "holder": None, "ai": True, "ai_mode": "auto", "efficiency": 0.8, "status": "ok"},
     "medical": {"console": "medical", "holder": None, "ai": True, "ai_mode": "auto", "efficiency": 0.8, "status": "ok"},
-    "security": {"console": "security", "holder": None, "ai": False, "ai_mode": "off", "efficiency": 0.0, "status": "vacant"}},
+    "security": {"console": "security", "holder": None, "ai": True, "ai_mode": "auto", "efficiency": 0.8, "status": "ok"}},
     "crew": {"c1": {"name": "Lt. Okonkwo", "role": "engineering", "deck": "deck2", "status": "ok", "efficiency": 0.9},
              "c2": {"name": "Ens. Pell", "role": "operations", "deck": "deck1", "status": "injured", "efficiency": 0.6}},
     "totals": {"aboard": 24, "injured": 2, "dead": 0, "away": 0}}
@@ -819,7 +874,12 @@ msg("Mission.Objectives", "full", data(1, {"mission": {"id": "m-salvage", "title
                                                           "o2": {"id": "o2", "title": "Recover the beacon", "text": "Send an away team", "state": "active", "optional": False,
                                                                  "progress": {"cur": 1, "max": 3}, "waypoint": "wp1"},
                                                           "o3": {"id": "o3", "title": "Avoid detection", "text": "Stay under Yellow alert", "state": "active", "optional": True}},
-                                           "tracked": "o2"}, True))
+                                           "tracked": "o2", "running": {"m-salvage": {"title": "Salvage run", "done": 1, "total": 3},
+                                                                          "m-escort": {"title": "Escort the freighter", "done": 0, "total": 2}}}, True))
+msg("Mission.Offers", "full", data(1, {"offers": {
+    "m-survey": {"id": "m-survey", "title": "Survey the nebula", "briefing": "Map the ion storm at the edge of the sector.", "giver": "Starfleet Operations",
+                 "reward": "400 credits", "difficulty": 3, "expires_t": T0 + 1800000},
+    "m-patrol": {"id": "m-patrol", "title": "Border patrol", "briefing": "Two hours on the Klingon border.", "giver": "Admiral Voss", "difficulty": 5}}}, True))
 msg("Space.Map", "full", data(1, {"sector": {"id": "40-eridani", "name": "40 Eridani", "size_m": 2e9},
                                   "bodies": {"star-a": {"id": "star-a", "kind": "star", "name": "40 Eridani A", "pos_m": [1.1e9, 0.9e9, 1.0e9], "radius_m": 7e8},
                                              "vulcan": {"id": "vulcan", "kind": "planet", "name": "Vulcan", "pos_m": [0.3e9, 1.2e9, 1.0e9], "radius_m": 6.5e6},

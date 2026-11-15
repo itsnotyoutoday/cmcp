@@ -765,6 +765,620 @@
         "seed": "event"
       }
     },
+    "alert_off": {
+      "format": 1,
+      "id": "alert_off",
+      "duration": 1.4,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 660,
+            "end": 440,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.5,
+            "r": 0.2
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 440,
+            "end": 330,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.5,
+            "r": 0.3
+          },
+          "delay": 0.4
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -8,
+          8
+        ],
+        "seed": "event"
+      }
+    },
+    "yellow_alert": {
+      "format": 1,
+      "id": "yellow_alert",
+      "duration": 3.0,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 660
+          },
+          "amp": {
+            "peak": 0.14,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 0.66,
+            "depth": 0.8,
+            "wave": "square"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 550
+          },
+          "amp": {
+            "peak": 0.12,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "delay": 0.75,
+          "lfo": {
+            "target": "amp",
+            "rate": 0.66,
+            "depth": 0.8,
+            "wave": "square"
+          }
+        }
+      ]
+    },
+    "beam_shimmer": {
+      "format": 1,
+      "id": "beam_shimmer",
+      "duration": 3.0,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "bandpass",
+            "cutoff": {
+              "start": 2600,
+              "end": 4200,
+              "curve": "exp"
+            },
+            "q": 6
+          },
+          "amp": {
+            "peak": 0.12,
+            "a": 0.3,
+            "d": 0.3,
+            "s": 0.7,
+            "r": 0.8
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 14,
+            "depth": 0.6,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1800,
+            "end": 2400,
+            "curve": "lin"
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.3,
+            "d": 0.3,
+            "s": 0.6,
+            "r": 0.8
+          },
+          "lfo": {
+            "target": "freq",
+            "rate": 6,
+            "depth": 60,
+            "wave": "sine"
+          }
+        }
+      ]
+    },
+    "docking_door": {
+      "format": 1,
+      "id": "docking_door",
+      "duration": 2.2,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": 120,
+            "end": 90,
+            "curve": "lin"
+          },
+          "amp": {
+            "peak": 0.15,
+            "a": 0.1,
+            "d": 0.2,
+            "s": 0.7,
+            "r": 0.4
+          }
+        },
+        {
+          "type": "noise",
+          "color": "pink",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 900,
+              "end": 300,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.12,
+            "a": 0.05,
+            "d": 0.3,
+            "s": 0.5,
+            "r": 0.5
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "highpass",
+            "cutoff": {
+              "start": 3000
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.15,
+            "a": 0.001,
+            "d": 0.03,
+            "s": 0.0,
+            "r": 0.05
+          },
+          "delay": 1.9
+        }
+      ]
+    },
+    "lock_acquired": {
+      "format": 1,
+      "id": "lock_acquired",
+      "duration": 0.5,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1000
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.003,
+            "d": 0.03,
+            "s": 0.6,
+            "r": 0.05
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1500
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.003,
+            "d": 0.03,
+            "s": 0.6,
+            "r": 0.08
+          },
+          "delay": 0.12
+        }
+      ]
+    },
+    "lock_lost": {
+      "format": 1,
+      "id": "lock_lost",
+      "duration": 0.7,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 900,
+            "end": 300,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.5,
+            "r": 0.3
+          },
+          "lfo": {
+            "target": "freq",
+            "rate": 12,
+            "depth": 40,
+            "wave": "sine"
+          }
+        }
+      ]
+    },
+    "phaser_hit": {
+      "format": 1,
+      "id": "phaser_hit",
+      "duration": 0.6,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "bandpass",
+            "cutoff": {
+              "start": {
+                "param": "damage",
+                "map": [
+                  [
+                    0,
+                    1200
+                  ],
+                  [
+                    1,
+                    3000
+                  ]
+                ],
+                "default": 2000
+              },
+              "end": 500,
+              "curve": "exp"
+            },
+            "q": 3
+          },
+          "amp": {
+            "peak": {
+              "param": "damage",
+              "map": [
+                [
+                  0,
+                  0.15
+                ],
+                [
+                  1,
+                  0.4
+                ]
+              ],
+              "default": 0.25
+            },
+            "a": 0.002,
+            "d": 0.08,
+            "s": 0.2,
+            "r": 0.2
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 140,
+            "end": 60,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.002,
+            "d": 0.1,
+            "s": 0.2,
+            "r": 0.2
+          }
+        }
+      ],
+      "params": {
+        "damage": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      },
+      "vary": {
+        "pitch_cents": [
+          -30,
+          30
+        ],
+        "seed": "event"
+      }
+    },
+    "power_up": {
+      "format": 1,
+      "id": "power_up",
+      "duration": 2.0,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 80,
+            "end": 400,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.4,
+            "d": 0.3,
+            "s": 0.7,
+            "r": 0.5
+          }
+        },
+        {
+          "type": "noise",
+          "color": "pink",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 300,
+              "end": 2000,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.4,
+            "d": 0.3,
+            "s": 0.6,
+            "r": 0.5
+          }
+        }
+      ]
+    },
+    "shield_up": {
+      "format": 1,
+      "id": "shield_up",
+      "duration": 1.6,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 300,
+            "end": 1200,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.2,
+            "d": 0.3,
+            "s": 0.6,
+            "r": 0.4
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 18,
+            "depth": 0.4,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "highpass",
+            "cutoff": {
+              "start": 2500
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.06,
+            "a": 0.3,
+            "d": 0.2,
+            "s": 0.5,
+            "r": 0.4
+          }
+        }
+      ]
+    },
+    "torpedo_travel": {
+      "format": 1,
+      "id": "torpedo_travel",
+      "duration": 2.0,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": 70
+          },
+          "amp": {
+            "peak": 0.12,
+            "a": 0.05,
+            "d": 0.1,
+            "s": 0.9,
+            "r": 0.05
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 5,
+            "depth": 0.3,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 500
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.05,
+            "d": 0.1,
+            "s": 0.9,
+            "r": 0.05
+          }
+        }
+      ]
+    },
+    "tractor_engage": {
+      "format": 1,
+      "id": "tractor_engage",
+      "duration": 2.0,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 200
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.2,
+            "d": 0.3,
+            "s": 0.7,
+            "r": 0.4
+          },
+          "lfo": {
+            "target": "freq",
+            "rate": 4,
+            "depth": 30,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "noise",
+          "color": "pink",
+          "filter": {
+            "type": "bandpass",
+            "cutoff": {
+              "start": 700,
+              "end": 1100,
+              "curve": "lin"
+            },
+            "q": 2
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.2,
+            "d": 0.3,
+            "s": 0.6,
+            "r": 0.4
+          }
+        }
+      ]
+    },
+    "transporter_energize": {
+      "format": 1,
+      "id": "transporter_energize",
+      "duration": 3.0,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1200,
+            "end": 2400,
+            "curve": "lin"
+          },
+          "amp": {
+            "peak": 0.14,
+            "a": 0.4,
+            "d": 0.3,
+            "s": 0.7,
+            "r": 0.8
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 9,
+            "depth": 0.5,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1800,
+            "end": 3000,
+            "curve": "lin"
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.4,
+            "d": 0.3,
+            "s": 0.7,
+            "r": 0.8
+          },
+          "delay": 0.15,
+          "lfo": {
+            "target": "amp",
+            "rate": 11,
+            "depth": 0.5,
+            "wave": "sine"
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "highpass",
+            "cutoff": {
+              "start": 3500
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.05,
+            "a": 0.5,
+            "d": 0.3,
+            "s": 0.6,
+            "r": 0.8
+          }
+        }
+      ]
+    },
     "order_new": {
       "format": 1,
       "id": "order_new",
@@ -1109,6 +1723,66 @@
     "comm_beep": [
       {
         "recipe": "comm_beep"
+      }
+    ],
+    "alert_off": [
+      {
+        "recipe": "alert_off"
+      }
+    ],
+    "yellow_alert": [
+      {
+        "recipe": "yellow_alert"
+      }
+    ],
+    "beam_shimmer": [
+      {
+        "recipe": "beam_shimmer"
+      }
+    ],
+    "docking_door": [
+      {
+        "recipe": "docking_door"
+      }
+    ],
+    "lock_acquired": [
+      {
+        "recipe": "lock_acquired"
+      }
+    ],
+    "lock_lost": [
+      {
+        "recipe": "lock_lost"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "recipe": "phaser_hit"
+      }
+    ],
+    "power_up": [
+      {
+        "recipe": "power_up"
+      }
+    ],
+    "shield_up": [
+      {
+        "recipe": "shield_up"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "recipe": "torpedo_travel"
+      }
+    ],
+    "tractor_engage": [
+      {
+        "recipe": "tractor_engage"
+      }
+    ],
+    "transporter_energize": [
+      {
+        "recipe": "transporter_energize"
       }
     ],
     "order_new": [

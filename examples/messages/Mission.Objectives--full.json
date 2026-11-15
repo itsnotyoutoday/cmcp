@@ -39,7 +39,19 @@
           "optional": true
         }
       },
-      "tracked": "o2"
+      "tracked": "o2",
+      "running": {
+        "m-salvage": {
+          "title": "Salvage run",
+          "done": 1,
+          "total": 3
+        },
+        "m-escort": {
+          "title": "Escort the freighter",
+          "done": 0,
+          "total": 2
+        }
+      }
     }
   }
 }

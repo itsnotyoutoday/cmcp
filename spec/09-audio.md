@@ -40,7 +40,7 @@ Canonical event ids (lower-case, `^[a-z][a-z0-9_]{0,31}$`). Parameters are numbe
 
 Games may add events; clients play only events some map names. Unknown events are silent.
 
-**Crew-game events.** The role-based game of chapter 18 adds 25 events (orders and requests, target designation, analysis, course, hails, treaties, announcements, objectives, casualties, intruders, bulkheads, the transporter, away teams, role handoff, AI crew); the table with categories, priorities and the existing sample each falls back to is in 18.10. Six have synthesis recipes in `examples/recipes/` (`order_new`, `order_flash`, `hail_incoming`, `announce`, `objective_done`, `casualty`), so all of them are audible without new audio files.
+**Crew-game events.** The role-based game of chapter 18 adds 25 events (orders and requests, target designation, analysis, course, hails, treaties, announcements, objectives, casualties, intruders, bulkheads, the transporter, away teams, role handoff, AI crew); the table with categories, priorities and the existing sample each falls back to is in 18.10. The eight crew events the proof-of-concept server emits and twelve base events have synthesis recipes in `examples/recipes/` (listed in 18.10), so they are audible without audio files; the rest fall back to the generated samples.
 
 ## 9.3 `Sound.Play` and `Sound.Stop`
 
