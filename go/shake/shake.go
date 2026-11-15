@@ -40,8 +40,11 @@ const (
 	OverrideMinMS = 100
 	MaxPerSecond  = 3
 	CellStepMS    = 100
-	layerHull     = "hull"
-	layerShield   = "shield"
+	// MinStrength is the floor of the strength the shake USES for any hit on self: live shield hits often arrive
+	// with strength 0, which would not shake at all.
+	MinStrength = 0.4
+	layerHull   = "hull"
+	layerShield = "shield"
 )
 
 // Enabled applies the player setting hit_shake (theme | on | off; "" is theme).
@@ -55,9 +58,16 @@ func Enabled(player string, t Tuning) bool {
 	return t.Enabled
 }
 
-// Strength is the normalised strength 0..1 of a `hit` event: data.strength, else damage / (10% of hullMax, or
-// 1000 when unknown, hullMax <= 0), else 0.5.
+// Strength is the strength the shake USES: max(RawStrength, MinStrength). A shield hit with strength 0 and any hull
+// hit shake at least as a 0.4 hit (gpu amp >= 4.8 px shield / 8.64 px hull, duration >= 262 / 290 ms, cell steps 3
+// shield / 4 hull).
 func Strength(data map[string]any, hullMax float64) float64 {
+	return math.Max(RawStrength(data, hullMax), MinStrength)
+}
+
+// RawStrength is the normalised strength 0..1 of a `hit` event as the game sent it: data.strength, else damage / (10% of hullMax, or
+// 1000 when unknown, hullMax <= 0), else 0.5.
+func RawStrength(data map[string]any, hullMax float64) float64 {
 	if v, ok := num(data["strength"]); ok {
 		return math.Min(1, math.Max(0, v))
 	}

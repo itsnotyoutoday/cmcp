@@ -116,6 +116,7 @@ func runHitShake(root string, raw []byte, rep *Report) {
 			Hz            float64 `json:"hz"`
 			CalmAmp       float64 `json:"calm_amp"`
 			OverrideDelta float64 `json:"override_delta"`
+			MinStrength   float64 `json:"min_strength"`
 			MS            [2]int  `json:"ms"`
 			CooldownMS    int     `json:"cooldown_ms"`
 			OverrideMinMS int     `json:"override_min_ms"`
@@ -126,6 +127,22 @@ func runHitShake(root string, raw []byte, rep *Report) {
 			Data    map[string]any
 			HullMax *float64 `json:"hull_max"`
 			Expect  float64
+		}
+		Effective []struct {
+			Data    map[string]any
+			HullMax *float64 `json:"hull_max"`
+			Expect  float64
+		}
+		Floor []struct {
+			Name   string
+			Data   map[string]any
+			T      float64
+			Expect [2]float64
+			Params struct {
+				Amp   float64
+				DurMS int `json:"dur_ms"`
+			}
+			Cell [][2]int
 		}
 		Layer []struct {
 			Data   map[string]any
@@ -181,7 +198,7 @@ func runHitShake(root string, raw []byte, rep *Report) {
 		return
 	}
 	c := f.Constants
-	rep.Check("constants", c.AmpPx == shake.AmpPx && c.HullFactor == shake.HullFactor && c.AmpMaxPx == shake.AmpMaxPx && c.MS == [2]int{shake.MinMS, shake.MaxMS} &&
+	rep.Check("constants", c.MinStrength == shake.MinStrength && c.AmpPx == shake.AmpPx && c.HullFactor == shake.HullFactor && c.AmpMaxPx == shake.AmpMaxPx && c.MS == [2]int{shake.MinMS, shake.MaxMS} &&
 		c.Hz == shake.Hz && c.CalmAmp == shake.CalmAmp && c.CooldownMS == shake.CooldownMS && c.OverrideDelta == shake.OverrideDelta &&
 		c.OverrideMinMS == shake.OverrideMinMS && c.MaxPerS == shake.MaxPerSecond && c.CellStepMS == shake.CellStepMS, "%+v", c)
 	for i, s := range f.Strength {
@@ -189,8 +206,25 @@ func runHitShake(root string, raw []byte, rep *Report) {
 		if s.HullMax != nil {
 			hm = *s.HullMax
 		}
-		got := shake.Strength(s.Data, hm)
+		got := shake.RawStrength(s.Data, hm)
 		rep.Check("strength:"+itoa(i), math.Abs(got-s.Expect) < 1e-9, "got %v want %v", got, s.Expect)
+	}
+	for i, e := range f.Effective {
+		hm := 0.0
+		if e.HullMax != nil {
+			hm = *e.HullMax
+		}
+		got := shake.Strength(e.Data, hm)
+		rep.Check("effective:"+itoa(i), math.Abs(got-e.Expect) < 1e-9, "got %v want %v", got, e.Expect)
+	}
+	for _, fl := range f.Floor {
+		st, layer := shake.Strength(fl.Data, 0), shake.Layer(fl.Data)
+		facing, _ := fl.Data["facing"].(string)
+		p := shake.ParamsFor(st, layer, 1, false)
+		off := shake.Offset(fl.T, st, layer, facing, 1, false, false)
+		cell := shake.CellSteps(st, layer, facing, false, false)
+		rep.Check("floor:"+fl.Name, p.Amp == fl.Params.Amp && p.DurMS == fl.Params.DurMS && off == fl.Expect && reflect.DeepEqual(cell, fl.Cell),
+			"params %+v offset %v cell %v", p, off, cell)
 	}
 	for i, l := range f.Layer {
 		rep.Check("layer:"+itoa(i), shake.Layer(l.Data) == l.Expect, "got %s", shake.Layer(l.Data))
