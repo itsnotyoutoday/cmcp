@@ -37,6 +37,7 @@ Schema `cobra.console.json`; examples `Cobra.Console--*.json`.
 | `ship` | the ship the player is aboard (chapter 16): id, epoch, ai flag, suggested theme and layout pack. |
 | `console` | the console the player mans, or `null` if none. `manned_by` is the player's name (or another player's, or `AI`). |
 | `readonly` | `true`: show the screen but offer no commands (ship on AI, console manned by someone else). |
+| `ambient` | optional, default `true`; `false`: do not show the ship-wide alert ambience (6.17.1) on this context's screen. |
 | `reason` | why it was sent: `manned`, `unmanned`, `boarded`, `ai_on`, `ai_off`, `taken`, `resume`, `pack_changed`. Informational. |
 | `screen` | which screen to show: `std.<name>` (built in) or `<packid>/<screenid>` (pack). Absent with `console:null` means "no console screen". |
 | `title`, `theme` | optional title; `theme` is a suggestion for this console only. |
@@ -109,7 +110,7 @@ The server answers every `Subscribe`/`Unsubscribe` with `Cobra.Subscribed {subs:
 
 ### 3.2.5 Events and scan reports (data without state)
 
-`Cobra.Event {type, level?, text?, data?, t?}` reports one-off happenings (`alert`, `hit`, `fire`, `destroyed`, `docked`, `undocked`, `comm`, `notice`, `denied`) for visuals and notifications; it carries no `seq`. `Space.Scan.Report` carries the result of a scan the player ran (the passive scan report) and has `ship`/`epoch` but no `seq`. Both are sent to CMCP clients regardless of subscriptions while a console of a kind allowed to see them is manned.
+`Cobra.Event {type, level?, text?, data?, t?}` reports one-off happenings (`alert`, `hit`, `fire`, `destroyed`, `docked`, `undocked`, `comm`, `notice`, `denied`) for visuals and notifications; it carries no `seq`. An `alert` event carries `level`. A **`hit`** event's `data` is `{cid: "self" | <contact id>, shield?: bool, facing: fore|aft|port|starboard|dorsal|ventral, strength?: 0..1, damage?: number}`: `cid` `self` is the player's own ship, `shield` true a shield hit (else a hull hit); only a hit on `self` shakes the display (6.18). `Space.Scan.Report` carries the result of a scan the player ran (the passive scan report) and has `ship`/`epoch` but no `seq`. Both are sent to CMCP clients regardless of subscriptions while a console of a kind allowed to see them is manned.
 
 ### 3.2.6 Rates
 

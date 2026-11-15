@@ -327,6 +327,8 @@ The reference pack `examples/packs/fspace-crew/pack.json` defines these screens 
 
 ## 18.10 Sound events and viewscreen scenes
 
+**The alert is ship-wide (normative, 9.3.1).** The red-alert loop (`Sound.Play` key `alert`) plays for **every player aboard in every room, away team and console**, is replaced on escalation, stopped by `Sound.Stop {key:"alert"}` and stopped locally when the player leaves the ship; the screens show the alert on every context too (6.17.1), and a hit on the ship shakes the display (6.18).
+
 The sound events of this chapter extend 9.2. Each falls back to an existing generated sample (`assets/sounds`). The eight crew events the proof-of-concept server emits (`order_new`, `request_new`, `announce`, `objective_done`, `hail_incoming`, `casualty`, `comm_beep`, `order_flash`) and the twelve base events that earlier lacked one (`alert_off`, `yellow_alert`, `beam_shimmer`, `docking_door`, `lock_acquired`, `lock_lost`, `phaser_hit`, `power_up`, `shield_up`, `torpedo_travel`, `tractor_engage`, `transporter_energize`) **all have data-only synthesis recipes** in `examples/recipes/` and in the reference sound pack `examples/packs/fspace-sounds` (28 events, 26 recipes), so every emitted event has a sound without any audio file.
 
 @@sounds@@

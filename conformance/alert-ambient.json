@@ -1,0 +1,1369 @@
+{
+ "description": "Ship-wide alert ambience (spec 6.17). On EVERY screen aboard a ship in yellow or red alert, not only console screens (also the room, dock and away context screens and the textport frame), the client shows the alert: the frame edge in the alert colour, roles r and x (the alert pill, the title accent) always as in edge mode, whatever alert_recolour says; scope frame+hue also tints the frame BACKGROUND (never the textport) toward the edge colour by strength (yellow half), except where alert_recolour full has already recoloured a red alert. The edge and hue follow the alert_pulse level. No new package: the alert is Space.Ship.Status.alert; a context may carry `ambient: false` to opt out. Theme field alert_ambient {enabled, strength 0.05-0.6, scope frame | frame+hue | off}; player setting alert_ambient theme (default) | on | off (on forces it, scope frame if the theme said off).",
+ "defaults": {
+  "enabled": true,
+  "strength": 0.3,
+  "scope": "frame"
+ },
+ "edge_roles": [
+  "r",
+  "x"
+ ],
+ "enabled": [
+  {
+   "player": null,
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": null,
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": null,
+   "theme": {
+    "scope": "off"
+   },
+   "expect": false
+  },
+  {
+   "player": null,
+   "theme": {
+    "scope": "frame+hue"
+   },
+   "expect": true
+  },
+  {
+   "player": "theme",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "scope": "off"
+   },
+   "expect": false
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "scope": "frame+hue"
+   },
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "enabled": false
+   },
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "scope": "off"
+   },
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "scope": "frame+hue"
+   },
+   "expect": true
+  },
+  {
+   "player": "off",
+   "theme": null,
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "scope": "off"
+   },
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "scope": "frame+hue"
+   },
+   "expect": false
+  }
+ ],
+ "cases": [
+  {
+   "name": "green-frame-theme-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-frame-theme-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-frame-on-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-frame-on-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-frame-off-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-frame-off-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-theme-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-theme-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-on-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-on-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-off-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-hue-off-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-theme-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-theme-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-on-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-on-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-off-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-off-off-recolour-full",
+   "alert": "green",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-theme-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-theme-recolour-full",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-on-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-on-recolour-full",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-off-recolour-edge",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "green-disabled-off-recolour-full",
+   "alert": "green",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-theme-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-theme-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-on-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-on-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-off-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-frame-off-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-hue-theme-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ffcc33",
+     "amount": 0.15
+    }
+   }
+  },
+  {
+   "name": "yellow-hue-theme-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ffcc33",
+     "amount": 0.15
+    }
+   }
+  },
+  {
+   "name": "yellow-hue-on-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ffcc33",
+     "amount": 0.15
+    }
+   }
+  },
+  {
+   "name": "yellow-hue-on-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ffcc33",
+     "amount": 0.15
+    }
+   }
+  },
+  {
+   "name": "yellow-hue-off-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-hue-off-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-theme-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-theme-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-on-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-on-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-off-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-off-off-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-theme-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-theme-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-on-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-on-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ffcc33",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-off-recolour-edge",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "yellow-disabled-off-recolour-full",
+   "alert": "yellow",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-theme-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-theme-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-on-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-on-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-off-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-frame-off-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-hue-theme-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ff7a3a",
+     "amount": 0.3
+    }
+   }
+  },
+  {
+   "name": "red-hue-theme-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-hue-on-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ff7a3a",
+     "amount": 0.3
+    }
+   }
+  },
+  {
+   "name": "red-hue-on-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-hue-off-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-hue-off-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "frame+hue",
+    "strength": 0.3
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-theme-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-theme-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-on-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-on-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-off-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-off-off-recolour-full",
+   "alert": "red",
+   "theme": {
+    "scope": "off"
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-theme-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-theme-recolour-full",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": null,
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-on-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "edge",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-on-recolour-full",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": "on",
+   "recolour": "full",
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-off-recolour-edge",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "edge",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  },
+  {
+   "name": "red-disabled-off-recolour-full",
+   "alert": "red",
+   "theme": {
+    "enabled": false
+   },
+   "player": "off",
+   "recolour": "full",
+   "expect": {
+    "edge": null,
+    "roles": [],
+    "hue": null
+   }
+  }
+ ],
+ "pulse": [
+  {
+   "alert": "red",
+   "level": 1.0,
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ff7a3a",
+     "amount": 0.3
+    }
+   }
+  },
+  {
+   "alert": "red",
+   "level": 0.825,
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ff7a3a",
+     "amount": 0.2475
+    }
+   }
+  },
+  {
+   "alert": "red",
+   "level": 0.65,
+   "expect": {
+    "edge": "#ff7a3a",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "hue": {
+     "colour": "#ff7a3a",
+     "amount": 0.195
+    }
+   }
+  }
+ ],
+ "tint": [
+  {
+   "bg": "#020805",
+   "colour": "#ff7a3a",
+   "amount": 0,
+   "expect": "#020805"
+  },
+  {
+   "bg": "#020805",
+   "colour": "#ff7a3a",
+   "amount": 0.15,
+   "expect": "#28190d"
+  },
+  {
+   "bg": "#020805",
+   "colour": "#ff7a3a",
+   "amount": 0.3,
+   "expect": "#4e2a15"
+  },
+  {
+   "bg": "#020805",
+   "colour": "#ff7a3a",
+   "amount": 0.6,
+   "expect": "#9a4c25"
+  }
+ ],
+ "reference_themes": {
+  "tng": {
+   "enabled": true,
+   "strength": 0.25,
+   "scope": "frame+hue"
+  },
+  "soft": {
+   "enabled": true,
+   "strength": 0.2,
+   "scope": "frame"
+  },
+  "ops": {
+   "enabled": true,
+   "strength": 0.3,
+   "scope": "frame+hue"
+  },
+  "tos": {
+   "enabled": true,
+   "strength": 0.3,
+   "scope": "frame+hue"
+  },
+  "klingon": {
+   "enabled": true,
+   "strength": 0.3,
+   "scope": "frame+hue"
+  },
+  "romulan": {
+   "enabled": true,
+   "strength": 0.2,
+   "scope": "frame"
+  },
+  "ferengi": {
+   "enabled": true,
+   "strength": 0.2,
+   "scope": "frame"
+  },
+  "frontier": {
+   "enabled": true,
+   "strength": 0.3,
+   "scope": "frame+hue"
+  }
+ }
+}

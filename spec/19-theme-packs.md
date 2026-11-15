@@ -31,7 +31,7 @@ Schema: `schemas/theme-pack.json`. Vectors: `conformance/themes.json` (and `text
  "motion":{…},"effects":{…},"cell":{…}}
 ```
 
-The field names are those of SquatClient's skin model (`name`, `font`, `sharp`, `bloom`, `pal`, `frame`, `nav`, `log`, `port`, `status`, `content`, `widgets`, `arrange`), so that model is a **subset** of this format; the additions are `kind`, `type`, `density`, `slots`, `stacked`, `motion`, `effects`, `alert_edge`, `alert_control`, `cell`. Required: `format`, `kind`, `id`, `version`, `needs`, `pal`, and **at least one part**: the **gpu part** (`port`, which brings `log`, `alert_control` and `stacked`) and/or the **cell part** (`cell`). A reference or test theme carries both parts in its combined file; a theme with only one part is valid but is selectable only by clients of that render class.
+The field names are those of SquatClient's skin model (`name`, `font`, `sharp`, `bloom`, `pal`, `frame`, `nav`, `log`, `port`, `status`, `content`, `widgets`, `arrange`), so that model is a **subset** of this format; the additions are `kind`, `type`, `density`, `slots`, `stacked`, `motion`, `effects`, `alert_edge`, `alert_control`, `alert_pulse`, `alert_ambient`, `hit_shake`, `cell`. Required: `format`, `kind`, `id`, `version`, `needs`, `pal`, and **at least one part**: the **gpu part** (`port`, which brings `log`, `alert_control` and `stacked`) and/or the **cell part** (`cell`). A reference or test theme carries both parts in its combined file; a theme with only one part is valid but is selectable only by clients of that render class.
 
 **Scene space.** The gpu class draws in a **1600 × 900** scene with `fit: contain` (letterboxed, never cropped). All `rect`-valued fields are `[x, y, w, h]` in scene units.
 

@@ -1745,6 +1745,15 @@
   "depth": 0.4,
   "yellow": "gentle"
  },
+ "alert_ambient": {
+  "enabled": true,
+  "strength": 0.3,
+  "scope": "frame+hue"
+ },
+ "hit_shake": {
+  "enabled": true,
+  "scale": 1.0
+ },
  "alert_control": {
   "x": 30,
   "y": 388,

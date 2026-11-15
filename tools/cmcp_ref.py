@@ -2566,3 +2566,145 @@ def alert_plan(alert, mode, calm=False, reduced=False, alert_ms=800, pulse=True)
     if alert == "red" and mode == "full":
         return {"set": "red", "roles": "all", "ease_ms": base["ease_ms"], "pulse": run}
     return {"set": "yellow" if alert == "yellow" else "red", "roles": list(EDGE_ROLES), "ease_ms": base["ease_ms"], "pulse": run}
+
+
+# ----------------------------------------------------------------------------- ship-wide alert ambience (spec 6.17, 19.3)
+AMBIENT_DEFAULT = {"enabled": True, "strength": 0.3, "scope": "frame"}      # scope: frame | frame+hue | off
+
+
+def ambient_enabled(player, theme_ambient):
+    """Player setting `alert_ambient` = theme (DEFAULT) | on | off. on: show it even if the theme turned it off (the theme's strength and
+    scope, scope `frame` if the theme says off)."""
+    ta = dict(AMBIENT_DEFAULT, **(theme_ambient or {}))
+    if player == "off":
+        return False
+    if player == "on":
+        return True
+    return bool(ta["enabled"]) and ta["scope"] != "off"
+
+
+def ambient_look(alert, theme_ambient=None, player=None, recolour_mode="edge", theme_edge="#ff2a2a", yellow=None, level=1.0):
+    """What a ship in yellow or red alert shows on EVERY screen aboard, not only console screens: the room, dock and away context screens and
+    the textport frame. Returns {edge, roles, hue}: `edge` the alert colour of the frame (the same colour alert_edge_colour gives, always as
+    in `edge` mode, whatever alert_recolour says), `roles` the roles r and x taking the alert colours (EDGE_ROLES: the alert pill and the
+    title accent), `hue` a tint of the frame background toward the edge colour, {colour, amount}, only for scope `frame+hue` and not where
+    alert_recolour `full` already recoloured a red alert. Yellow is half strength. `level` is the pulse level (1 = full), so the hue breathes
+    with alert_pulse. Green, or ambient off: nothing."""
+    none = {"edge": None, "roles": [], "hue": None}
+    if alert not in ("red", "yellow") or not ambient_enabled(player, theme_ambient):
+        return none
+    ta = dict(AMBIENT_DEFAULT, **(theme_ambient or {}))
+    edge = alert_edge_colour(theme_edge, "edge", alert, yellow)
+    hue = None
+    scope = ta["scope"] if ta["scope"] != "off" else "frame"
+    if scope == "frame+hue" and not (recolour_mode == "full" and alert == "red"):
+        amount = round(ta["strength"] * (0.5 if alert == "yellow" else 1.0) * level, 4)
+        hue = {"colour": edge, "amount": amount}
+    return {"edge": edge, "roles": list(EDGE_ROLES), "hue": hue}
+
+
+def tint(bg_hex, colour_hex, amount):
+    """The frame background tinted toward the alert colour: lerp(bg, colour, amount), rounded half up per channel."""
+    a, b = _hex(bg_hex), _hex(colour_hex)
+    return "#%02x%02x%02x" % tuple(int(Decimal(str(a[i] + (b[i] - a[i]) * amount)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for i in range(3))
+
+
+# ----------------------------------------------------------------------------- hit shake (spec 6.18)
+SHAKE_DEFAULT = {"enabled": True, "scale": 1.0}
+SHAKE_SCALE_RANGE = (0.25, 2.0)
+SHAKE_AMP_PX = 12.0            # scene px at strength 1, shield hit, scale 1
+SHAKE_HULL_FACTOR = 1.8        # a hull hit shakes harder
+SHAKE_AMP_MAX_PX = 36.0
+SHAKE_MS = (150, 500)
+SHAKE_HZ = 18.0
+SHAKE_CALM_AMP = 0.5
+SHAKE_COOLDOWN_MS = 300        # rapid-fire hits: a new shake starts at most this often ...
+SHAKE_OVERRIDE_DELTA = 0.25    # ... unless it is this much STRONGER than the one before (then after SHAKE_OVERRIDE_MIN_MS)
+SHAKE_OVERRIDE_MIN_MS = 100
+SHAKE_MAX_PER_S = 3            # and never more than this many starts in any 1000 ms
+SHAKE_BIAS = {"port": (1, 0), "starboard": (-1, 0), "fore": (0, 1), "aft": (0, -1), "dorsal": (0, 1), "ventral": (0, -1)}   # screen shove (x right, y down)
+CELL_SHAKE_STEP_MS = 100
+
+
+def hit_strength(data, hull_max=None):
+    """The normalised strength 0..1 of a `hit` event: data.strength, else damage / (10% of the hull maximum, or 1000 if unknown), else 0.5."""
+    if "strength" in data:
+        return min(1.0, max(0.0, float(data["strength"])))
+    if "damage" in data:
+        ref_ = 0.1 * hull_max if hull_max else 1000.0
+        return round(min(1.0, max(0.0, float(data["damage"]) / ref_)), 4)
+    return 0.5
+
+
+def hit_layer(data):
+    return "shield" if data.get("shield") else "hull"
+
+
+def shake_enabled(player, theme_shake):
+    """Player setting `hit_shake` = theme (DEFAULT) | on | off. on: shake even if the theme turned it off (its scale, or 1)."""
+    ts = dict(SHAKE_DEFAULT, **(theme_shake or {}))
+    if player == "off":
+        return False
+    if player == "on":
+        return True
+    return bool(ts["enabled"])
+
+
+def shake_params(strength, layer, scale=1.0, calm=False):
+    """Amplitude (scene px) and duration (ms) of a gpu shake. amp = SHAKE_AMP_PX x strength x (1.8 hull | 1 shield) x scale, x0.5 in calm mode,
+    capped at SHAKE_AMP_MAX_PX; duration = 150 + 350 x strength x (1 hull | 0.8 shield), kept within 150..500 ms."""
+    amp = SHAKE_AMP_PX * strength * (SHAKE_HULL_FACTOR if layer == "hull" else 1.0) * scale * (SHAKE_CALM_AMP if calm else 1.0)
+    dur = SHAKE_MS[0] + (SHAKE_MS[1] - SHAKE_MS[0]) * strength * (1.0 if layer == "hull" else 0.8)
+    return {"amp": round(min(amp, SHAKE_AMP_MAX_PX), 2), "dur_ms": int(round(min(max(dur, SHAKE_MS[0]), SHAKE_MS[1])))}
+
+
+def shake_offset(t_ms, strength, layer, facing, scale=1.0, calm=False, reduced=False):
+    """The gpu shake offset [dx, dy] in scene px at `t_ms` after the hit (x right, y down), deterministic.
+      env = (1 - t/T)^2 for 0 <= t < T else 0,  phi = 2 pi * 18 Hz * t
+      offset = A * env * ( b * cos(phi) + 0.35 * perp(b) * sin(1.7 phi) ),  b = the unit shove for the FACING (port: +x, starboard: -x,
+      fore/dorsal: +y, aft/ventral: -y), perp(b) = (-by, bx);  A, T from shake_params. Rounded to 0.1 px. Reduced motion: [0, 0]."""
+    if reduced:
+        return [0.0, 0.0]
+    p = shake_params(strength, layer, scale, calm)
+    T = p["dur_ms"]
+    if not 0 <= t_ms < T:
+        return [0.0, 0.0]
+    env = (1 - t_ms / T) ** 2
+    phi = 2 * math.pi * SHAKE_HZ * t_ms / 1000.0
+    bx, by = SHAKE_BIAS.get(facing, (0, 1))
+    px, py = -by, bx
+    f1, f2 = math.cos(phi), 0.35 * math.sin(1.7 * phi)
+    out = [p["amp"] * env * (bx * f1 + px * f2), p["amp"] * env * (by * f1 + py * f2)]
+    return [round(v + 0.0, 1) + 0.0 for v in out]
+
+
+def cell_shake(strength, layer, facing, calm=False, reduced=False):
+    """The cell shake: the frame and widgets (never the textport or the input line) jitter by ONE cell along the hit's axis for
+    steps = 2 + round(2 x strength) (+1 for a hull hit), kept within 2..4 (calm: 2), each step CELL_SHAKE_STEP_MS long, alternating
+    +b, -b, +b, -b, then rest. b is (+-1, 0) for port/starboard, (0, +-1) for the others (the same shove as the gpu bias).
+    Returns the list of [dx, dy] steps (empty under reduced motion)."""
+    if reduced:
+        return []
+    n = 2 if calm else max(2, min(4, 2 + int(Decimal(str(2 * strength)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) + (1 if layer == "hull" else 0)))
+    bx, by = SHAKE_BIAS.get(facing, (0, 1))
+    return [[bx * (1 if i % 2 == 0 else -1), by * (1 if i % 2 == 0 else -1)] for i in range(n)]
+
+
+def shake_schedule(hits):
+    """Which hits start a shake (rapid-fire limiter). hits: [{t, strength}] in time order. A hit starts a shake if at least SHAKE_COOLDOWN_MS
+    passed since the last STARTED one, or if it is at least SHAKE_OVERRIDE_DELTA stronger than that one and at least SHAKE_OVERRIDE_MIN_MS
+    later; in either case at most SHAKE_MAX_PER_S starts in any 1000 ms. Returns the indices of the hits that start a shake."""
+    started, last = [], None
+    for i, h in enumerate(hits):
+        recent = [hits[j]["t"] for j in started if h["t"] - hits[j]["t"] < 1000]
+        if len(recent) >= SHAKE_MAX_PER_S:
+            continue
+        if last is None:
+            ok_ = True
+        else:
+            dt = h["t"] - hits[last]["t"]
+            ok_ = dt >= SHAKE_COOLDOWN_MS or (h["strength"] >= hits[last]["strength"] + SHAKE_OVERRIDE_DELTA and dt >= SHAKE_OVERRIDE_MIN_MS)
+        if ok_:
+            started.append(i)
+            last = i
+    return started

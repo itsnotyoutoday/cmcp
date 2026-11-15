@@ -1,0 +1,13 @@
+{
+  "package": "Cobra.Event",
+  "payload": {
+    "type": "hit",
+    "data": {
+      "cid": "self",
+      "shield": false,
+      "facing": "starboard",
+      "damage": 180
+    },
+    "t": 1794674004600
+  }
+}

@@ -1112,6 +1112,51 @@ dump("alert-pulse.json", {
     "cell_boundaries": [{"t": t_, "expect": _ref.alert_pulse("red", t_, "cell")["phase"]} for t_ in (0, 499, 500, 999, 1000, 1499, 1500)],
     "cases": _ap, "steady": _steady, "colours": _cols,
     "reference_themes": {k: v for k, v in {"tng": {"enabled": True, "period_ms": 1000, "depth": 0.35, "yellow": "gentle"}, "soft": {"enabled": True, "period_ms": 1400, "depth": 0.25, "yellow": "gentle"}, "ops": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}, "tos": {"enabled": True, "period_ms": 800, "depth": 0.45, "yellow": "gentle"}, "klingon": {"enabled": True, "period_ms": 800, "depth": 0.5, "yellow": "gentle"}, "romulan": {"enabled": True, "period_ms": 1400, "depth": 0.3, "yellow": "gentle"}, "ferengi": {"enabled": True, "period_ms": 1200, "depth": 0.3, "yellow": "gentle"}, "frontier": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}}.items()}})
+
+# ---- alert-ambient.json and hit-shake.json (6.17, 6.18)
+_AMB = {"frame": {"scope": "frame", "strength": 0.3}, "hue": {"scope": "frame+hue", "strength": 0.3}, "off": {"scope": "off"}, "disabled": {"enabled": False}}
+_amb = []
+for _al in ("green", "yellow", "red"):
+    for _k, _ta in _AMB.items():
+        for _pl in (None, "on", "off"):
+            for _rm in ("edge", "full"):
+                _amb.append({"name": "%s-%s-%s-recolour-%s" % (_al, _k, _pl or "theme", _rm), "alert": _al, "theme": _ta, "player": _pl, "recolour": _rm,
+                             "expect": _ref.ambient_look(_al, _ta, _pl, _rm, "#ff7a3a", None)})
+dump("alert-ambient.json", {
+    "description": "Ship-wide alert ambience (spec 6.17). On EVERY screen aboard a ship in yellow or red alert, not only console screens (also the room, dock and away context screens and the textport frame), the client shows the alert: the frame edge in the alert colour, roles r and x (the alert pill, the title accent) always as in edge mode, whatever alert_recolour says; scope frame+hue also tints the frame BACKGROUND (never the textport) toward the edge colour by strength (yellow half), except where alert_recolour full has already recoloured a red alert. The edge and hue follow the alert_pulse level. No new package: the alert is Space.Ship.Status.alert; a context may carry `ambient: false` to opt out. Theme field alert_ambient {enabled, strength 0.05-0.6, scope frame | frame+hue | off}; player setting alert_ambient theme (default) | on | off (on forces it, scope frame if the theme said off).",
+    "defaults": _ref.AMBIENT_DEFAULT, "edge_roles": list(_ref.EDGE_ROLES),
+    "enabled": [{"player": p_, "theme": t_, "expect": _ref.ambient_enabled(p_, t_)} for p_ in (None, "theme", "on", "off") for t_ in (None, {"enabled": False}, {"scope": "off"}, {"scope": "frame+hue"})],
+    "cases": _amb,
+    "pulse": [{"alert": "red", "level": lv_, "expect": _ref.ambient_look("red", {"scope": "frame+hue", "strength": 0.3}, None, "edge", "#ff7a3a", None, lv_)} for lv_ in (1.0, 0.825, 0.65)],
+    "tint": [{"bg": "#020805", "colour": "#ff7a3a", "amount": a_, "expect": _ref.tint("#020805", "#ff7a3a", a_)} for a_ in (0, 0.15, 0.3, 0.6)],
+    "reference_themes": {k: v for k, v in {"tng": {"enabled": True, "strength": 0.25, "scope": "frame+hue"}, "soft": {"enabled": True, "strength": 0.2, "scope": "frame"}, "ops": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}, "tos": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}, "klingon": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}, "romulan": {"enabled": True, "strength": 0.2, "scope": "frame"}, "ferengi": {"enabled": True, "strength": 0.2, "scope": "frame"}, "frontier": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}}.items()}})
+
+_hs_t = [0, 25, 50, 100, 150, 200, 300, 400, 499, 500]
+_hs = []
+for _layer in ("shield", "hull"):
+    for _facing in ("port", "starboard", "fore", "aft"):
+        for _st in (0.2, 0.7, 1.0):
+            _hs.append({"name": "%s-%s-%s" % (_layer, _facing, _st), "strength": _st, "layer": _layer, "facing": _facing, "params": _ref.shake_params(_st, _layer),
+                        "samples": [{"t": t_, "expect": _ref.shake_offset(t_, _st, _layer, _facing)} for t_ in _hs_t]})
+_hits = [{"t": 0, "strength": 0.3}, {"t": 150, "strength": 0.4}, {"t": 200, "strength": 0.8}, {"t": 320, "strength": 0.3}, {"t": 500, "strength": 0.3}, {"t": 900, "strength": 0.3}]
+dump("hit-shake.json", {
+    "description": "The hit shake (spec 6.18). On Cobra.Event kind `hit` for the player's own ship (data.cid `self`): data {shield (true: shield hit, else hull), facing fore|aft|port|starboard|dorsal|ventral, strength 0..1 | damage}. The display (the frame and the widgets, NEVER the textport or the input line) shakes. gpu: amp = 12 px x strength x (1.8 hull | 1 shield) x theme scale (x0.5 calm), capped at 36 px; duration 150 + 350 x strength x (1 hull | 0.8 shield) ms within 150..500; offset(t) = amp x (1 - t/T)^2 x (b cos(phi) + 0.35 perp(b) sin(1.7 phi)), phi = 2 pi x 18 Hz x t, b the shove for the facing (port +x, starboard -x, fore/dorsal +y, aft/ventral -y), rounded to 0.1 px; reduced motion: no shake. cell: ONE cell along the axis for 2 + round(2 x strength) (+1 hull) steps within 2..4 (calm 2) of 100 ms, alternating +b / -b. Rate limit: a new shake starts at most every 300 ms unless it is 0.25 stronger than the last started one (then after 100 ms), and never more than 3 starts per 1000 ms. Theme field hit_shake {enabled, scale 0.25-2}; player setting hit_shake theme (default) | on | off.",
+    "constants": {"amp_px": _ref.SHAKE_AMP_PX, "hull_factor": _ref.SHAKE_HULL_FACTOR, "amp_max_px": _ref.SHAKE_AMP_MAX_PX, "ms": list(_ref.SHAKE_MS), "hz": _ref.SHAKE_HZ, "calm_amp": _ref.SHAKE_CALM_AMP,
+                  "cooldown_ms": _ref.SHAKE_COOLDOWN_MS, "override_delta": _ref.SHAKE_OVERRIDE_DELTA, "override_min_ms": _ref.SHAKE_OVERRIDE_MIN_MS, "max_per_s": _ref.SHAKE_MAX_PER_S, "cell_step_ms": _ref.CELL_SHAKE_STEP_MS},
+    "strength": [{"data": d_, "hull_max": h_, "expect": _ref.hit_strength(d_, h_)} for d_, h_ in (({"strength": 0.7}, None), ({"strength": 1.7}, None), ({"damage": 50}, None), ({"damage": 500}, None), ({"damage": 120}, 1000), ({}, None))],
+    "layer": [{"data": {"shield": True}, "expect": "shield"}, {"data": {"shield": False}, "expect": "hull"}, {"data": {}, "expect": "hull"}],
+    "enabled": [{"player": p_, "theme": t_, "expect": _ref.shake_enabled(p_, t_)} for p_ in (None, "theme", "on", "off") for t_ in (None, {"enabled": False})],
+    "gpu": _hs,
+    "modifiers": [{"name": "calm-is-weaker", "args": {"strength": 1.0, "layer": "hull", "facing": "port", "calm": True}, "t": 20, "expect": _ref.shake_offset(20, 1.0, "hull", "port", 1.0, True)},
+                  {"name": "reduced-motion-is-still", "args": {"strength": 1.0, "layer": "hull", "facing": "port", "reduced": True}, "t": 20, "expect": [0.0, 0.0]},
+                  {"name": "theme-scale", "args": {"strength": 0.5, "layer": "shield", "facing": "fore", "scale": 1.4}, "t": 0, "expect": _ref.shake_offset(0, 0.5, "shield", "fore", 1.4)},
+                  {"name": "amplitude-is-capped", "args": {"strength": 1.0, "layer": "hull", "facing": "port", "scale": 2.0}, "t": 0, "expect": _ref.shake_offset(0, 1.0, "hull", "port", 2.0)}],
+    "cell": [{"name": "%s-%s-%s%s" % (l_, f_, s_, "-calm" if c_ else ""), "strength": s_, "layer": l_, "facing": f_, "calm": c_, "expect": _ref.cell_shake(s_, l_, f_, c_)}
+             for l_ in ("shield", "hull") for f_ in ("port", "fore") for s_ in (0.1, 0.5, 1.0) for c_ in (False, True)] + [{"name": "reduced-motion-is-still", "strength": 1.0, "layer": "hull", "facing": "port", "calm": False, "reduced": True, "expect": []}],
+    "schedule": [{"name": "rapid-fire", "hits": _hits, "expect": _ref.shake_schedule(_hits)},
+                 {"name": "a-continuous-stream-gives-three-per-second", "hits": [{"t": i * 100, "strength": 0.3} for i in range(20)], "expect": _ref.shake_schedule([{"t": i * 100, "strength": 0.3} for i in range(20)])},
+                 {"name": "spaced-hits-all-shake", "hits": [{"t": i * 400, "strength": 0.5} for i in range(5)], "expect": _ref.shake_schedule([{"t": i * 400, "strength": 0.5} for i in range(5)])}],
+    "reference_themes": {"tng": 1.0, "soft": 0.6, "ops": 1.0, "tos": 1.2, "klingon": 1.4, "romulan": 0.9, "ferengi": 0.8, "frontier": 1.3}})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {

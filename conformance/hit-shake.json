@@ -1,0 +1,2811 @@
+{
+ "description": "The hit shake (spec 6.18). On Cobra.Event kind `hit` for the player's own ship (data.cid `self`): data {shield (true: shield hit, else hull), facing fore|aft|port|starboard|dorsal|ventral, strength 0..1 | damage}. The display (the frame and the widgets, NEVER the textport or the input line) shakes. gpu: amp = 12 px x strength x (1.8 hull | 1 shield) x theme scale (x0.5 calm), capped at 36 px; duration 150 + 350 x strength x (1 hull | 0.8 shield) ms within 150..500; offset(t) = amp x (1 - t/T)^2 x (b cos(phi) + 0.35 perp(b) sin(1.7 phi)), phi = 2 pi x 18 Hz x t, b the shove for the facing (port +x, starboard -x, fore/dorsal +y, aft/ventral -y), rounded to 0.1 px; reduced motion: no shake. cell: ONE cell along the axis for 2 + round(2 x strength) (+1 hull) steps within 2..4 (calm 2) of 100 ms, alternating +b / -b. Rate limit: a new shake starts at most every 300 ms unless it is 0.25 stronger than the last started one (then after 100 ms), and never more than 3 starts per 1000 ms. Theme field hit_shake {enabled, scale 0.25-2}; player setting hit_shake theme (default) | on | off.",
+ "constants": {
+  "amp_px": 12.0,
+  "hull_factor": 1.8,
+  "amp_max_px": 36.0,
+  "ms": [
+   150,
+   500
+  ],
+  "hz": 18.0,
+  "calm_amp": 0.5,
+  "cooldown_ms": 300,
+  "override_delta": 0.25,
+  "override_min_ms": 100,
+  "max_per_s": 3,
+  "cell_step_ms": 100
+ },
+ "strength": [
+  {
+   "data": {
+    "strength": 0.7
+   },
+   "hull_max": null,
+   "expect": 0.7
+  },
+  {
+   "data": {
+    "strength": 1.7
+   },
+   "hull_max": null,
+   "expect": 1.0
+  },
+  {
+   "data": {
+    "damage": 50
+   },
+   "hull_max": null,
+   "expect": 0.05
+  },
+  {
+   "data": {
+    "damage": 500
+   },
+   "hull_max": null,
+   "expect": 0.5
+  },
+  {
+   "data": {
+    "damage": 120
+   },
+   "hull_max": 1000,
+   "expect": 1.0
+  },
+  {
+   "data": {},
+   "hull_max": null,
+   "expect": 0.5
+  }
+ ],
+ "layer": [
+  {
+   "data": {
+    "shield": true
+   },
+   "expect": "shield"
+  },
+  {
+   "data": {
+    "shield": false
+   },
+   "expect": "hull"
+  },
+  {
+   "data": {},
+   "expect": "hull"
+  }
+ ],
+ "enabled": [
+  {
+   "player": null,
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": null,
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "theme",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "on",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "enabled": false
+   },
+   "expect": true
+  },
+  {
+   "player": "off",
+   "theme": null,
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  }
+ ],
+ "gpu": [
+  {
+   "name": "shield-port-0.2",
+   "strength": 0.2,
+   "layer": "shield",
+   "facing": "port",
+   "params": {
+    "amp": 2.4,
+    "dur_ms": 206
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      2.4,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -1.8,
+      -0.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      1.1,
+      -0.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.2,
+      0.1
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -0.1,
+      0.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-port-0.7",
+   "strength": 0.7,
+   "layer": "shield",
+   "facing": "port",
+   "params": {
+    "amp": 8.4,
+    "dur_ms": 346
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      8.4,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -6.9,
+      -2.5
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      5.0,
+      -0.4
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      1.3,
+      0.5
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -0.8,
+      -0.5
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -1.2,
+      0.4
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -0.1,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-port-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "port",
+   "params": {
+    "amp": 12.0,
+    "dur_ms": 430
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      12.0,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -10.1,
+      -3.7
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      7.6,
+      -0.6
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      2.2,
+      0.9
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -1.6,
+      -1.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -2.8,
+      0.8
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -0.9,
+      0.3
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-starboard-0.2",
+   "strength": 0.2,
+   "layer": "shield",
+   "facing": "starboard",
+   "params": {
+    "amp": 2.4,
+    "dur_ms": 206
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -2.4,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      1.8,
+      0.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -1.1,
+      0.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.2,
+      -0.1
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.1,
+      0.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-starboard-0.7",
+   "strength": 0.7,
+   "layer": "shield",
+   "facing": "starboard",
+   "params": {
+    "amp": 8.4,
+    "dur_ms": 346
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -8.4,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      6.9,
+      2.5
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -5.0,
+      0.4
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -1.3,
+      -0.5
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.8,
+      0.5
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      1.2,
+      -0.4
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.1,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-starboard-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "starboard",
+   "params": {
+    "amp": 12.0,
+    "dur_ms": 430
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -12.0,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      10.1,
+      3.7
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -7.6,
+      0.6
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -2.2,
+      -0.9
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      1.6,
+      1.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      2.8,
+      -0.8
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.9,
+      -0.3
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-fore-0.2",
+   "strength": 0.2,
+   "layer": "shield",
+   "facing": "fore",
+   "params": {
+    "amp": 2.4,
+    "dur_ms": 206
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      2.4
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      0.6,
+      -1.8
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      0.1,
+      1.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.1,
+      0.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.0,
+      -0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-fore-0.7",
+   "strength": 0.7,
+   "layer": "shield",
+   "facing": "fore",
+   "params": {
+    "amp": 8.4,
+    "dur_ms": 346
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      8.4
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      2.5,
+      -6.9
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      0.4,
+      5.0
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.5,
+      1.3
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.5,
+      -0.8
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -0.4,
+      -1.2
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      -0.1
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-fore-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "fore",
+   "params": {
+    "amp": 12.0,
+    "dur_ms": 430
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      12.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      3.7,
+      -10.1
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      0.6,
+      7.6
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.9,
+      2.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      1.0,
+      -1.6
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -0.8,
+      -2.8
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -0.3,
+      -0.9
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-aft-0.2",
+   "strength": 0.2,
+   "layer": "shield",
+   "facing": "aft",
+   "params": {
+    "amp": 2.4,
+    "dur_ms": 206
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -2.4
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -0.6,
+      1.8
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -0.1,
+      -1.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.1,
+      -0.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.0,
+      0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-aft-0.7",
+   "strength": 0.7,
+   "layer": "shield",
+   "facing": "aft",
+   "params": {
+    "amp": 8.4,
+    "dur_ms": 346
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -8.4
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -2.5,
+      6.9
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -0.4,
+      -5.0
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.5,
+      -1.3
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -0.5,
+      0.8
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.4,
+      1.2
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.1
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield-aft-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "aft",
+   "params": {
+    "amp": 12.0,
+    "dur_ms": 430
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -12.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -3.7,
+      10.1
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -0.6,
+      -7.6
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.9,
+      -2.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -1.0,
+      1.6
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.8,
+      2.8
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.3,
+      0.9
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-port-0.2",
+   "strength": 0.2,
+   "layer": "hull",
+   "facing": "port",
+   "params": {
+    "amp": 4.32,
+    "dur_ms": 220
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      4.3,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -3.2,
+      -1.2
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      2.1,
+      -0.2
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.4,
+      0.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -0.1,
+      -0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-port-0.7",
+   "strength": 0.7,
+   "layer": "hull",
+   "facing": "port",
+   "params": {
+    "amp": 15.12,
+    "dur_ms": 395
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      15.1,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -12.6,
+      -4.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      9.3,
+      -0.8
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      2.6,
+      1.1
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -1.8,
+      -1.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -3.0,
+      0.9
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -0.7,
+      0.3
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-port-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "port",
+   "params": {
+    "amp": 21.6,
+    "dur_ms": 500
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      21.6,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -18.5,
+      -6.8
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      14.2,
+      -1.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      4.3,
+      1.8
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -3.3,
+      -2.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -6.3,
+      1.9
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -2.8,
+      1.1
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.3,
+      0.3
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-starboard-0.2",
+   "strength": 0.2,
+   "layer": "hull",
+   "facing": "starboard",
+   "params": {
+    "amp": 4.32,
+    "dur_ms": 220
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -4.3,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      3.2,
+      1.2
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -2.1,
+      0.2
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.4,
+      -0.2
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-starboard-0.7",
+   "strength": 0.7,
+   "layer": "hull",
+   "facing": "starboard",
+   "params": {
+    "amp": 15.12,
+    "dur_ms": 395
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -15.1,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      12.6,
+      4.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -9.3,
+      0.8
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -2.6,
+      -1.1
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      1.8,
+      1.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      3.0,
+      -0.9
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.7,
+      -0.3
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-starboard-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "starboard",
+   "params": {
+    "amp": 21.6,
+    "dur_ms": 500
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      -21.6,
+      0.0
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      18.5,
+      6.8
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -14.2,
+      1.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -4.3,
+      -1.8
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      3.3,
+      2.0
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      6.3,
+      -1.9
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      2.8,
+      -1.1
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      -0.3,
+      -0.3
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-fore-0.2",
+   "strength": 0.2,
+   "layer": "hull",
+   "facing": "fore",
+   "params": {
+    "amp": 4.32,
+    "dur_ms": 220
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      4.3
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      1.2,
+      -3.2
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      0.2,
+      2.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -0.2,
+      0.4
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-fore-0.7",
+   "strength": 0.7,
+   "layer": "hull",
+   "facing": "fore",
+   "params": {
+    "amp": 15.12,
+    "dur_ms": 395
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      15.1
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      4.6,
+      -12.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      0.8,
+      9.3
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -1.1,
+      2.6
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      1.1,
+      -1.8
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -0.9,
+      -3.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -0.3,
+      -0.7
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-fore-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "fore",
+   "params": {
+    "amp": 21.6,
+    "dur_ms": 500
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      21.6
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      6.8,
+      -18.5
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      1.1,
+      14.2
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      -1.8,
+      4.3
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      2.0,
+      -3.3
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      -1.9,
+      -6.3
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      -1.1,
+      -2.8
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      -0.3,
+      0.3
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-aft-0.2",
+   "strength": 0.2,
+   "layer": "hull",
+   "facing": "aft",
+   "params": {
+    "amp": 4.32,
+    "dur_ms": 220
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -4.3
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -1.2,
+      3.2
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -0.2,
+      -2.1
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      0.2,
+      -0.4
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -0.1,
+      0.1
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-aft-0.7",
+   "strength": 0.7,
+   "layer": "hull",
+   "facing": "aft",
+   "params": {
+    "amp": 15.12,
+    "dur_ms": 395
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -15.1
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -4.6,
+      12.6
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -0.8,
+      -9.3
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      1.1,
+      -2.6
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -1.1,
+      1.8
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      0.9,
+      3.0
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      0.3,
+      0.7
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hull-aft-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "aft",
+   "params": {
+    "amp": 21.6,
+    "dur_ms": 500
+   },
+   "samples": [
+    {
+     "t": 0,
+     "expect": [
+      0.0,
+      -21.6
+     ]
+    },
+    {
+     "t": 25,
+     "expect": [
+      -6.8,
+      18.5
+     ]
+    },
+    {
+     "t": 50,
+     "expect": [
+      -1.1,
+      -14.2
+     ]
+    },
+    {
+     "t": 100,
+     "expect": [
+      1.8,
+      -4.3
+     ]
+    },
+    {
+     "t": 150,
+     "expect": [
+      -2.0,
+      3.3
+     ]
+    },
+    {
+     "t": 200,
+     "expect": [
+      1.9,
+      6.3
+     ]
+    },
+    {
+     "t": 300,
+     "expect": [
+      1.1,
+      2.8
+     ]
+    },
+    {
+     "t": 400,
+     "expect": [
+      0.3,
+      -0.3
+     ]
+    },
+    {
+     "t": 499,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "t": 500,
+     "expect": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  }
+ ],
+ "modifiers": [
+  {
+   "name": "calm-is-weaker",
+   "args": {
+    "strength": 1.0,
+    "layer": "hull",
+    "facing": "port",
+    "calm": true
+   },
+   "t": 20,
+   "expect": [
+    -6.3,
+    -2.3
+   ]
+  },
+  {
+   "name": "reduced-motion-is-still",
+   "args": {
+    "strength": 1.0,
+    "layer": "hull",
+    "facing": "port",
+    "reduced": true
+   },
+   "t": 20,
+   "expect": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "theme-scale",
+   "args": {
+    "strength": 0.5,
+    "layer": "shield",
+    "facing": "fore",
+    "scale": 1.4
+   },
+   "t": 0,
+   "expect": [
+    0.0,
+    8.4
+   ]
+  },
+  {
+   "name": "amplitude-is-capped",
+   "args": {
+    "strength": 1.0,
+    "layer": "hull",
+    "facing": "port",
+    "scale": 2.0
+   },
+   "t": 0,
+   "expect": [
+    36.0,
+    0.0
+   ]
+  }
+ ],
+ "cell": [
+  {
+   "name": "shield-port-0.1",
+   "strength": 0.1,
+   "layer": "shield",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-port-0.1-calm",
+   "strength": 0.1,
+   "layer": "shield",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-port-0.5",
+   "strength": 0.5,
+   "layer": "shield",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-port-0.5-calm",
+   "strength": 0.5,
+   "layer": "shield",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-port-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-port-1.0-calm",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-0.1",
+   "strength": 0.1,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-0.1-calm",
+   "strength": 0.1,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-0.5",
+   "strength": 0.5,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-0.5-calm",
+   "strength": 0.5,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-1.0",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "shield-fore-1.0-calm",
+   "strength": 1.0,
+   "layer": "shield",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-0.1",
+   "strength": 0.1,
+   "layer": "hull",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-0.1-calm",
+   "strength": 0.1,
+   "layer": "hull",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-0.5",
+   "strength": 0.5,
+   "layer": "hull",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-0.5-calm",
+   "strength": 0.5,
+   "layer": "hull",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "port",
+   "calm": false,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-port-1.0-calm",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "port",
+   "calm": true,
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-0.1",
+   "strength": 0.1,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-0.1-calm",
+   "strength": 0.1,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-0.5",
+   "strength": 0.5,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-0.5-calm",
+   "strength": 0.5,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-1.0",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": false,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "hull-fore-1.0-calm",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "fore",
+   "calm": true,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "reduced-motion-is-still",
+   "strength": 1.0,
+   "layer": "hull",
+   "facing": "port",
+   "calm": false,
+   "reduced": true,
+   "expect": []
+  }
+ ],
+ "schedule": [
+  {
+   "name": "rapid-fire",
+   "hits": [
+    {
+     "t": 0,
+     "strength": 0.3
+    },
+    {
+     "t": 150,
+     "strength": 0.4
+    },
+    {
+     "t": 200,
+     "strength": 0.8
+    },
+    {
+     "t": 320,
+     "strength": 0.3
+    },
+    {
+     "t": 500,
+     "strength": 0.3
+    },
+    {
+     "t": 900,
+     "strength": 0.3
+    }
+   ],
+   "expect": [
+    0,
+    2,
+    4
+   ]
+  },
+  {
+   "name": "a-continuous-stream-gives-three-per-second",
+   "hits": [
+    {
+     "t": 0,
+     "strength": 0.3
+    },
+    {
+     "t": 100,
+     "strength": 0.3
+    },
+    {
+     "t": 200,
+     "strength": 0.3
+    },
+    {
+     "t": 300,
+     "strength": 0.3
+    },
+    {
+     "t": 400,
+     "strength": 0.3
+    },
+    {
+     "t": 500,
+     "strength": 0.3
+    },
+    {
+     "t": 600,
+     "strength": 0.3
+    },
+    {
+     "t": 700,
+     "strength": 0.3
+    },
+    {
+     "t": 800,
+     "strength": 0.3
+    },
+    {
+     "t": 900,
+     "strength": 0.3
+    },
+    {
+     "t": 1000,
+     "strength": 0.3
+    },
+    {
+     "t": 1100,
+     "strength": 0.3
+    },
+    {
+     "t": 1200,
+     "strength": 0.3
+    },
+    {
+     "t": 1300,
+     "strength": 0.3
+    },
+    {
+     "t": 1400,
+     "strength": 0.3
+    },
+    {
+     "t": 1500,
+     "strength": 0.3
+    },
+    {
+     "t": 1600,
+     "strength": 0.3
+    },
+    {
+     "t": 1700,
+     "strength": 0.3
+    },
+    {
+     "t": 1800,
+     "strength": 0.3
+    },
+    {
+     "t": 1900,
+     "strength": 0.3
+    }
+   ],
+   "expect": [
+    0,
+    3,
+    6,
+    10,
+    13,
+    16
+   ]
+  },
+  {
+   "name": "spaced-hits-all-shake",
+   "hits": [
+    {
+     "t": 0,
+     "strength": 0.5
+    },
+    {
+     "t": 400,
+     "strength": 0.5
+    },
+    {
+     "t": 800,
+     "strength": 0.5
+    },
+    {
+     "t": 1200,
+     "strength": 0.5
+    },
+    {
+     "t": 1600,
+     "strength": 0.5
+    }
+   ],
+   "expect": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ ],
+ "reference_themes": {
+  "tng": 1.0,
+  "soft": 0.6,
+  "ops": 1.0,
+  "tos": 1.2,
+  "klingon": 1.4,
+  "romulan": 0.9,
+  "ferengi": 0.8,
+  "frontier": 1.3
+ }
+}

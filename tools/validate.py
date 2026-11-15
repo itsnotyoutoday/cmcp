@@ -1200,6 +1200,91 @@ def run_conformance():
                 fail("alert-pulse: %s%s alert_pulse differs" % (tid_, suf_))
             else:
                 ok()
+    # alert-ambient.json (6.17)
+    amj = load(os.path.join(cdir, "alert-ambient.json"))
+    for c_ in amj["enabled"]:
+        if ref.ambient_enabled(c_["player"], c_["theme"]) != c_["expect"]:
+            fail("alert-ambient: enabled %r" % c_)
+        else:
+            ok()
+    for c_ in amj["cases"]:
+        got = ref.ambient_look(c_["alert"], c_["theme"], c_["player"], c_["recolour"], "#ff7a3a", None)
+        if got != c_["expect"]:
+            fail("alert-ambient:%s" % c_["name"])
+        elif c_["alert"] == "green" and (got["edge"] or got["hue"] or got["roles"]):
+            fail("alert-ambient:%s: green shows nothing" % c_["name"])
+        elif got["hue"] and c_["recolour"] == "full" and c_["alert"] == "red":
+            fail("alert-ambient:%s: no hue where full recolour already tinted a red alert" % c_["name"])
+        else:
+            ok()
+    for c_ in amj["pulse"]:
+        if ref.ambient_look("red", {"scope": "frame+hue", "strength": 0.3}, None, "edge", "#ff7a3a", None, c_["level"]) != c_["expect"]:
+            fail("alert-ambient: pulse level %s" % c_["level"])
+        else:
+            ok()
+    for c_ in amj["tint"]:
+        if ref.tint(c_["bg"], c_["colour"], c_["amount"]) != c_["expect"]:
+            fail("alert-ambient: tint")
+        else:
+            ok()
+    for tid_, ta_ in amj["reference_themes"].items():
+        for suf_ in ("", ".gpu", ".cell"):
+            th_ = load(os.path.join(ROOT, "examples", "themes", tid_ + suf_ + ".json"))
+            if th_.get("alert_ambient") != ta_:
+                fail("alert-ambient: %s%s alert_ambient differs" % (tid_, suf_))
+            else:
+                ok()
+    # hit-shake.json (6.18)
+    hsj = load(os.path.join(cdir, "hit-shake.json"))
+    k_ = hsj["constants"]
+    if (k_["amp_px"], k_["hull_factor"], k_["amp_max_px"], tuple(k_["ms"]), k_["hz"], k_["calm_amp"], k_["cooldown_ms"], k_["max_per_s"]) != (ref.SHAKE_AMP_PX, ref.SHAKE_HULL_FACTOR, ref.SHAKE_AMP_MAX_PX, ref.SHAKE_MS, ref.SHAKE_HZ, ref.SHAKE_CALM_AMP, ref.SHAKE_COOLDOWN_MS, ref.SHAKE_MAX_PER_S):
+        fail("hit-shake: constants")
+    for c_ in hsj["strength"]:
+        if ref.hit_strength(c_["data"], c_["hull_max"]) != c_["expect"]:
+            fail("hit-shake: strength %r" % c_)
+        else:
+            ok()
+    for c_ in hsj["layer"]:
+        if ref.hit_layer(c_["data"]) != c_["expect"]:
+            fail("hit-shake: layer %r" % c_)
+    for c_ in hsj["enabled"]:
+        if ref.shake_enabled(c_["player"], c_["theme"]) != c_["expect"]:
+            fail("hit-shake: enabled %r" % c_)
+        else:
+            ok()
+    for c_ in hsj["gpu"]:
+        if ref.shake_params(c_["strength"], c_["layer"]) != c_["params"] or not (150 <= c_["params"]["dur_ms"] <= 500) or c_["params"]["amp"] > 36:
+            fail("hit-shake:%s params" % c_["name"])
+        for sm_ in c_["samples"]:
+            if ref.shake_offset(sm_["t"], c_["strength"], c_["layer"], c_["facing"]) != sm_["expect"]:
+                fail("hit-shake:%s t=%d" % (c_["name"], sm_["t"]))
+            else:
+                ok()
+        if c_["samples"][-1]["expect"] != [0.0, 0.0]:
+            fail("hit-shake:%s must be still at 500 ms" % c_["name"])
+    for c_ in hsj["modifiers"]:
+        if ref.shake_offset(c_["t"], **c_["args"]) != c_["expect"]:
+            fail("hit-shake modifier:%s" % c_["name"])
+        else:
+            ok()
+    for c_ in hsj["cell"]:
+        got = ref.cell_shake(c_["strength"], c_["layer"], c_["facing"], c_["calm"], c_.get("reduced", False))
+        if got != c_["expect"] or (got and not 2 <= len(got) <= 4) or any(abs(x) + abs(y) != 1 for x, y in got):
+            fail("hit-shake cell:%s" % c_["name"])
+        else:
+            ok()
+    for c_ in hsj["schedule"]:
+        if ref.shake_schedule(c_["hits"]) != c_["expect"]:
+            fail("hit-shake schedule:%s" % c_["name"])
+        else:
+            ok()
+    for tid_, sc_ in hsj["reference_themes"].items():
+        for suf_ in ("", ".gpu", ".cell"):
+            th_ = load(os.path.join(ROOT, "examples", "themes", tid_ + suf_ + ".json"))
+            if th_.get("hit_shake") != {"enabled": True, "scale": sc_}:
+                fail("hit-shake: %s%s hit_shake differs" % (tid_, suf_))
+            else:
+                ok()
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

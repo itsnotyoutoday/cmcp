@@ -336,6 +336,46 @@
       "default": "full",
       "description": "how the theme recolours on alert (19.3): full = the whole palette switches to the red set; edge = only the frame edge/border, the alert pill (role r) and the title accent (role x); off = never. Yellow alert is edge-style in every theme. The player setting alert_recolour (theme|full|edge|off) overrides it."
     },
+    "alert_ambient": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.6,
+          "default": 0.3
+        },
+        "scope": {
+          "enum": [
+            "frame",
+            "frame+hue",
+            "off"
+          ],
+          "default": "frame"
+        }
+      },
+      "description": "ship-wide alert ambience (6.17): on EVERY screen aboard (console, room, dock, away) a ship in yellow or red alert shows the alert on the frame (edge, pill, roles r and x); frame+hue also tints the frame background toward the alert colour by strength (yellow half). The player setting alert_ambient (theme|on|off) overrides it."
+    },
+    "hit_shake": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 2.0,
+          "default": 1.0
+        }
+      },
+      "description": "the display shakes on a Cobra.Event hit (6.18): gpu a decaying shake, cell a 1-cell jitter; scale multiplies the gpu amplitude. The player setting hit_shake (theme|on|off) overrides it."
+    },
     "alert_pulse": {
       "type": "object",
       "properties": {

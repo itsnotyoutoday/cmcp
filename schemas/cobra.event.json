@@ -36,5 +36,57 @@
   },
   "required": [
     "type"
-  ]
+  ],
+  "if": {
+    "properties": {
+      "type": {
+        "const": "hit"
+      }
+    },
+    "required": [
+      "type"
+    ]
+  },
+  "then": {
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "cid": {
+            "oneOf": [
+              {
+                "const": "self"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "who was hit: 'self' (the player's ship: the only hit that shakes the display) or a contact id"
+          },
+          "shield": {
+            "type": "boolean",
+            "description": "true: the shields absorbed it; false or absent: a hull hit"
+          },
+          "facing": {
+            "enum": [
+              "fore",
+              "aft",
+              "port",
+              "starboard",
+              "dorsal",
+              "ventral"
+            ]
+          },
+          "strength": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+          },
+          "damage": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "description": "a hit (6.18): strength 0..1, or damage (normalised against 10% of the hull maximum, 1000 if unknown)"
+      }
+    }
+  }
 }

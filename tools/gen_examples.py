@@ -707,6 +707,7 @@ msg("Cobra.Reply", "stale-ship", {"id": 23, "ok": False, "err": "stale_ship", "h
 msg("Cobra.Event", "red-alert", {"type": "alert", "level": "red", "text": "Red alert!", "t": 1794674000000})
 msg("Cobra.Event", "fire-phaser", {"type": "fire", "data": {"kind": "phaser", "from": "self", "to": 17, "mount": "Fore_Phaser_1"}, "t": 1794674004000})
 msg("Cobra.Event", "hit-shield", {"type": "hit", "data": {"cid": "self", "shield": True, "facing": "port", "strength": 0.7}, "t": 1794674004100})
+msg("Cobra.Event", "hit-hull", {"type": "hit", "data": {"cid": "self", "shield": False, "facing": "starboard", "damage": 180}, "t": 1794674004600})
 msg("Cobra.Event", "destroyed", {"type": "destroyed", "data": {"cid": 17}, "t": 1794674009000})
 msg("Cobra.Pack.Get", "std", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA})
 msg("Cobra.Pack.Data", "part1", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA, "part": 1, "parts": 3, "data": "eyJmb3JtYXQiOjEs"})

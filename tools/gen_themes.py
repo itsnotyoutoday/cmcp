@@ -408,6 +408,12 @@ PULSE = {"tng": {"enabled": True, "period_ms": 1000, "depth": 0.35, "yellow": "g
          "ops": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}, "tos": {"enabled": True, "period_ms": 800, "depth": 0.45, "yellow": "gentle"},
          "klingon": {"enabled": True, "period_ms": 800, "depth": 0.5, "yellow": "gentle"}, "romulan": {"enabled": True, "period_ms": 1400, "depth": 0.3, "yellow": "gentle"},
          "ferengi": {"enabled": True, "period_ms": 1200, "depth": 0.3, "yellow": "gentle"}, "frontier": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}}
+# ship-wide alert ambience (every screen aboard) and the hit shake, per theme
+AMBIENT = {"tng": {"enabled": True, "strength": 0.25, "scope": "frame+hue"}, "soft": {"enabled": True, "strength": 0.2, "scope": "frame"}, "ops": {"enabled": True, "strength": 0.3, "scope": "frame+hue"},
+           "tos": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}, "klingon": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}, "romulan": {"enabled": True, "strength": 0.2, "scope": "frame"},
+           "ferengi": {"enabled": True, "strength": 0.2, "scope": "frame"}, "frontier": {"enabled": True, "strength": 0.3, "scope": "frame+hue"}}
+SHAKE = {"tng": {"enabled": True, "scale": 1.0}, "soft": {"enabled": True, "scale": 0.6}, "ops": {"enabled": True, "scale": 1.0}, "tos": {"enabled": True, "scale": 1.2},
+         "klingon": {"enabled": True, "scale": 1.4}, "romulan": {"enabled": True, "scale": 0.9}, "ferengi": {"enabled": True, "scale": 0.8}, "frontier": {"enabled": True, "scale": 1.3}}
 ALERT_POS = {"tng": (20, 640, 190, 60, 30), "soft": (30, 570, 180, 48, 6), "ops": (30, 388, 190, 36, 3), "klingon": (30, 790, 160, 50, 0), "romulan": (36, 650, 170, 50, 3),
              "tos": (1380, 30, 190, 50, 14), "ferengi": (40, 476, 180, 44, 22), "frontier": (26, 540, 190, 52, 3)}
 
@@ -430,6 +436,8 @@ def finish(t):
     t["type"] = {"mono": 16}
     t["alert_recolour"] = RECOLOUR[tid]
     t["alert_pulse"] = PULSE[tid]
+    t["alert_ambient"] = AMBIENT[tid]
+    t["hit_shake"] = SHAKE[tid]
     x, y, w, h, r = ALERT_POS[tid]
     t["alert_control"] = {"x": x, "y": y, "w": w, "h": h, "r": r, "size": 22, "role": "r", "align": "center", "style": "pill", "label": "ALERT {alert|upper}", "color": "@bg"}
     cell = GC.CELLS[tid]()

@@ -233,6 +233,7 @@ CTXDEF = obj({
     "screen": c("screen_id"), "title": S,
     "priority": {"type": "integer", "minimum": 0, "maximum": 200, "description": "default by kind: console 100, event 80, away 60, room 50, dock 40"},
     "subscribe": arr(c("subspec")), "commands": arr(c("cmdname")), "readonly": B, "manned_by": S,
+    "ambient": {"type": "boolean", "default": True, "description": "false: the client does not show the ship-wide alert ambience (6.17) on this context's screen (for example an away scene on a planet where the ship's alert is not relevant)"},
     "ttl_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "the client removes this context by itself after this many seconds"},
     "theme": S}, ["key", "ctx", "kind", "id", "screen"])
 add("cobra.context", obj({
@@ -272,7 +273,14 @@ add("cobra.reply", obj({
     "Cobra.Reply: the answer to one Cobra.Cmd", "Cobra.Reply", "s2c", "command")
 add("cobra.event", obj({
     "type": enum("alert", "hit", "fire", "destroyed", "docked", "undocked", "comm", "notice", "denied"),
-    "level": enum("green", "yellow", "red"), "text": S, "data": {"type": "object"}, "t": c("ts")}, ["type"]),
+    "level": enum("green", "yellow", "red"), "text": S, "data": {"type": "object"}, "t": c("ts")}, ["type"],
+    extra={"if": {"properties": {"type": {"const": "hit"}}, "required": ["type"]},
+           "then": {"properties": {"data": obj({
+               "cid": {"oneOf": [{"const": "self"}, {"type": "integer"}], "description": "who was hit: 'self' (the player's ship: the only hit that shakes the display) or a contact id"},
+               "shield": {"type": "boolean", "description": "true: the shields absorbed it; false or absent: a hull hit"},
+               "facing": enum("fore", "aft", "port", "starboard", "dorsal", "ventral"),
+               "strength": c("unit"), "damage": {"type": "number", "minimum": 0}},
+               desc="a hit (6.18): strength 0..1, or damage (normalised against 10% of the hull maximum, 1000 if unknown)")}}}),
     "Cobra.Event: a one-off happening (not state)", "Cobra.Event", "s2c", "data")
 
 add("cobra.pack.get", obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"]),
@@ -818,6 +826,11 @@ add("theme-pack", obj({
     "sharp": B, "bloom": c("unit"),
     "pal": obj({"normal": PALSET, "red": PALSET, "yellow": PALSET}, ["normal", "red"]),
     "alert_recolour": {"enum": ["full", "edge", "off"], "default": "full", "description": "how the theme recolours on alert (19.3): full = the whole palette switches to the red set; edge = only the frame edge/border, the alert pill (role r) and the title accent (role x); off = never. Yellow alert is edge-style in every theme. The player setting alert_recolour (theme|full|edge|off) overrides it."},
+    "alert_ambient": obj({"enabled": {"type": "boolean", "default": True}, "strength": {"type": "number", "minimum": 0.05, "maximum": 0.6, "default": 0.3},
+                          "scope": {"enum": ["frame", "frame+hue", "off"], "default": "frame"}},
+                         desc="ship-wide alert ambience (6.17): on EVERY screen aboard (console, room, dock, away) a ship in yellow or red alert shows the alert on the frame (edge, pill, roles r and x); frame+hue also tints the frame background toward the alert colour by strength (yellow half). The player setting alert_ambient (theme|on|off) overrides it."),
+    "hit_shake": obj({"enabled": {"type": "boolean", "default": True}, "scale": {"type": "number", "minimum": 0.25, "maximum": 2.0, "default": 1.0}},
+                     desc="the display shakes on a Cobra.Event hit (6.18): gpu a decaying shake, cell a 1-cell jitter; scale multiplies the gpu amplitude. The player setting hit_shake (theme|on|off) overrides it."),
     "alert_pulse": obj({"enabled": {"type": "boolean", "default": True}, "period_ms": {"type": "integer", "minimum": 400, "maximum": 4000, "default": 1000},
                         "depth": {"type": "number", "minimum": 0.1, "maximum": 0.8, "default": 0.35}, "yellow": {"enum": ["gentle", "off"], "default": "gentle"}},
                        desc="red alert PULSES by default in every theme (19.3): the alert pill, the alert edge/frame and the roles r and x dim and brighten with this period (cell: at least 1000 ms, 50% duty) and depth; yellow is slower and gentler (or off); calm mode doubles the period; reduced motion is steady. The player setting alert_pulse (theme|on|off) overrides it."),

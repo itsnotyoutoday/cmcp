@@ -60,6 +60,10 @@ Games may add events; clients play only events some map names. Unknown events ar
 
 Rules: at most **16** simultaneous voices per client; when full the lowest priority (then oldest) is stopped, and an event below every playing voice's priority is dropped. A looped sound without a key is stopped by `Sound.Stop {event}`. A client MUST ignore `Sound.Play` when the player has audio off, and MUST NOT retain sounds across a ship change (16.3). Rate: a client MAY drop more than 20 `Sound.Play` per second.
 
+### 9.3.1 The alert sound is ship-wide (normative)
+
+While a ship is in **red** (or yellow) alert, **every player aboard hears it, in every room, context and console**, not only at a console: the server sends `Sound.Play {key:"alert", event:"red_alert", loop:true}` (or `event:"alert"` with `level`, 9.5) to every client aboard when the alert starts, replaces it on escalation (the same `key`), and ends it with `Sound.Stop {key:"alert"}` (the stage's `on_stop` is `alert_off`) when the alert is cleared. **Leaving the ship** (unboard, ship hop, epoch change, disconnect, 16.x) stops the alert sound locally at once, without waiting for a `Sound.Stop`; boarding a ship already in alert starts it (the server sends the `Sound.Play` to the arriving player). The visual side is 6.17.1.
+
 ## 9.4 Sound maps and sound packs (per ship)
 
 A **sound pack** (`schemas/sound-pack.json`) is a manifest plus audio files:
