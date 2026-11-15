@@ -184,6 +184,8 @@ def adapt_crew(e, pid):
                 old = t[1:t.index("  -  '")]
                 bd["text"] = "'%s" % names[sid].upper() + t[t.index("  -  '"):]
             if nd["widget"] == "label" and p.get("text") in ("CARGO BAY",): p["text"] = names[sid].upper()
+            if sid == "navigation":   # helm-controls supplies ENGAGE; drop the duplicate buttons
+                nd["children"] = [c for c in nd.get("children", []) if not (c["widget"] == "button" and ((c.get("on") or {}).get("click") or {}).get("cmd") == "nav.engage")]
             for c in nd.get("children", []): walk(c)
         walk(scr["root"])
         if e.get("flip"):
