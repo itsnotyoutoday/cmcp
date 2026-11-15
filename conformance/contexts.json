@@ -2068,6 +2068,471 @@
      }
     }
    ]
+  },
+  {
+   "name": "shiproom-is-below-a-dock-and-every-special-room",
+   "desc": "The generic ship-room context (key `room:shiproom`, kind room, priority 35 set by the server) is the screen when the player is aboard at no console and in a room with no special screen; a dock (40), a special room (50) and a console (100) all cover it and it returns when they go. It subscribes to nothing beyond Space.Ship.Status.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "boarded",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 1,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35,
+        "name": "Bridge"
+       }
+      }
+     ],
+     "expect": [
+      "push:room:shiproom",
+      "show:std.shiproom"
+     ],
+     "stack": [
+      "room:shiproom"
+     ],
+     "active": "std.shiproom"
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "docked",
+       "context": {
+        "key": "dock:main",
+        "ctx": 2,
+        "kind": "dock",
+        "id": "main",
+        "screen": "p/dock",
+        "subscribe": [
+         {
+          "pkg": "Space.Ops.Stat"
+         }
+        ],
+        "commands": []
+       }
+      }
+     ],
+     "expect": [
+      "push:dock:main",
+      "show:p/dock"
+     ],
+     "stack": [
+      "room:shiproom",
+      "dock:main"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 4,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "pop",
+       "reason": "left",
+       "key": "dock:main",
+       "ctx": 2
+      }
+     ],
+     "expect": [
+      "pop:dock:main",
+      "drop_state:Space.Ops.Stat",
+      "show:std.shiproom"
+     ],
+     "stack": [
+      "room:shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 5,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "entered",
+       "context": {
+        "key": "room:transporter",
+        "ctx": 3,
+        "kind": "room",
+        "id": "transporter",
+        "screen": "p/transporter",
+        "subscribe": [
+         {
+          "pkg": "Space.Transporter"
+         }
+        ],
+        "commands": []
+       }
+      }
+     ],
+     "expect": [
+      "push:room:transporter",
+      "show:p/transporter"
+     ],
+     "stack": [
+      "room:shiproom",
+      "room:transporter"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 6,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "pop",
+       "reason": "left",
+       "key": "room:transporter",
+       "ctx": 3
+      }
+     ],
+     "expect": [
+      "pop:room:transporter",
+      "drop_state:Space.Transporter",
+      "show:std.shiproom"
+     ],
+     "stack": [
+      "room:shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 7,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "navigation",
+        "name": "Navigation"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Nav"
+        }
+       ],
+       "commands": [],
+       "screen": "p/nav"
+      }
+     ],
+     "expect": [
+      "show:p/nav"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 8,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "drop_state:Space.Nav",
+      "show:std.shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 9,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "pop",
+       "reason": "left",
+       "key": "room:shiproom",
+       "ctx": 1
+      }
+     ],
+     "expect": [
+      "pop:room:shiproom",
+      "show:none"
+     ],
+     "stack": []
+    }
+   ]
+  },
+  {
+   "name": "shiproom-is-replaced-on-every-room-change",
+   "desc": "Walking through ordinary rooms re-pushes the SAME key `room:shiproom` with a higher ctx and the new room name: the screen stays and the name is the only change; a push with a lower ctx is stale.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "boarded",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 1,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35,
+        "name": "Bridge"
+       }
+      }
+     ],
+     "expect": [
+      "push:room:shiproom",
+      "show:std.shiproom"
+     ],
+     "stack": [
+      "room:shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "entered",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 2,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35,
+        "name": "Corridor 2"
+       }
+      }
+     ],
+     "expect": [
+      "push:room:shiproom",
+      "show:std.shiproom"
+     ],
+     "stack": [
+      "room:shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 4,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "entered",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 1,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35,
+        "name": "Bridge"
+       }
+      }
+     ],
+     "expect": [
+      "ignore_stale_push"
+     ],
+     "stack": [
+      "room:shiproom"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shiproom-ship-hop-clears-it",
+   "desc": "A ship hop (epoch change) clears every context including the ship room; the new ship's room:shiproom is pushed afresh.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "boarded",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 1,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35
+       }
+      }
+     ],
+     "expect": [
+      "push:room:shiproom",
+      "show:std.shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "s2",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 2,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ],
+     "stack": [],
+     "refcounts": {}
+    }
+   ]
   }
  ]
 }

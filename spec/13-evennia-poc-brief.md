@@ -53,6 +53,7 @@ Players **man** a console with `man <name>` (`operations`, `tactical`, `science`
 
 Files (suggested): `server/conf/inputfuncs.py` (the input functions of 12.1), `world/cmcp/` (`session.py` state machine, `packages.py` (document builders from sim objects), `console.py`, `commands.py` (dispatch to the same functions as typed commands), `assets.py` (pack and sound lists), `sim.py`/`ai.py`), `typeclasses/ships.py`, `commands/consoles.py`, `web/static/cmcp/v1/...` (8.9).
 Behaviour to implement: handshake (1.6, 2.x), `Cobra.Console` on man/unman/board/AI/taken, subscriptions with coalesced deltas and per-package `seq`, `Resync`, `Cobra.Cmd`/`Reply` with the order of 4.3, `Cobra.Event` (alert, hit, fire, destroyed), `Sound.Play/Stop` (13.7), packs (`Welcome.packs`, inline serving of small packs via `Cobra.Pack.*`, static files for the rest), the `ship`/`epoch` rules of chapter 16.
+**Ship rooms.** For every ship room that has no special screen the server sends the generic context `room:shiproom` (3.3.3: `kind: room`, `id: shiproom`, `screen: std.shiproom`, **`priority: 35`**, `name` = the room's name, no subscriptions): pushed on boarding, re-pushed with the new name each time the player enters an ordinary room, popped on leaving the ship; special rooms, consoles and docks cover it.
 Server-side tests (Python) reuse `conformance/*.json`.
 
 ## 13.7 Sounds

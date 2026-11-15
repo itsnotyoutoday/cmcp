@@ -104,6 +104,10 @@
     "Ship.Orders"
    ]
   },
+  "std.shiproom": {
+   "needs": [],
+   "context_only": true
+  },
   "std.transporter": {
    "needs": [
     "Crew.Away",
@@ -165,6 +169,10 @@
   },
   "security": {
    "own": "std.security",
+   "alternates": []
+  },
+  "shiproom": {
+   "own": "std.shiproom",
    "alternates": []
   }
  },
@@ -311,6 +319,14 @@
    "Space.Ops.Stat",
    "Space.Contacts",
    "Space.Transporter"
+  ],
+  "shiproom": [
+   "Space.Ship.Status",
+   "Ship.Orders",
+   "Ship.Target",
+   "Ship.Viewscreen",
+   "Ship.Log",
+   "Crew.Roster"
   ]
  },
  "implicit": {
@@ -382,7 +398,8 @@
    "Crew.Security",
    "Ship.Log",
    "Ship.Orders"
-  ]
+  ],
+  "shiproom": []
  },
  "console_order": [
   "command",
@@ -551,6 +568,17 @@
    "expect": [
     {
      "screen": "std.security",
+     "state": "own"
+    }
+   ]
+  },
+  {
+   "name": "menu-shiproom",
+   "console": "shiproom",
+   "contexts": [],
+   "expect": [
+    {
+     "screen": "std.shiproom",
      "state": "own"
     }
    ]
@@ -885,7 +913,8 @@
   "std.security": "SECURITY",
   "std.transporter": "TRANSPORT",
   "std.cargo": "CARGO",
-  "std.away": "AWAY"
+  "std.away": "AWAY",
+  "std.shiproom": "ROOM"
  },
  "directory": [
   {
@@ -959,22 +988,28 @@
      "hint": "man security to use"
     },
     {
+     "screen": "std.shiproom",
+     "label": "ROOM",
+     "available": false,
+     "hint": "shown in its own room"
+    },
+    {
      "screen": "std.transporter",
      "label": "TRANSPORT",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.cargo",
      "label": "CARGO",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.away",
      "label": "AWAY",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     }
    ],
    "expect_lines": [
@@ -989,9 +1024,10 @@
     "  COMMS     - man communications to use",
     "  MEDICAL   - man medical to use",
     "  SECURITY  - man security to use",
-    "  TRANSPORT - man command to use",
-    "  CARGO     - man command to use",
-    "  AWAY      - man command to use"
+    "  ROOM      - shown in its own room",
+    "  TRANSPORT - shown in its own room",
+    "  CARGO     - shown in its own room",
+    "  AWAY      - shown in its own room"
    ]
   },
   {
@@ -1062,22 +1098,28 @@
      "hint": "man security to use"
     },
     {
+     "screen": "std.shiproom",
+     "label": "ROOM",
+     "available": false,
+     "hint": "shown in its own room"
+    },
+    {
      "screen": "std.transporter",
      "label": "TRANSPORT",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.cargo",
      "label": "CARGO",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.away",
      "label": "AWAY",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     }
    ],
    "expect_lines": [
@@ -1092,9 +1134,10 @@
     "  COMMS     - man communications to use",
     "  MEDICAL   - man medical to use",
     "  SECURITY  - man security to use",
-    "  TRANSPORT - man command to use",
-    "  CARGO     - man command to use",
-    "  AWAY      - man command to use"
+    "  ROOM      - shown in its own room",
+    "  TRANSPORT - shown in its own room",
+    "  CARGO     - shown in its own room",
+    "  AWAY      - shown in its own room"
    ]
   },
   {
@@ -1159,22 +1202,28 @@
      "available": true
     },
     {
+     "screen": "std.shiproom",
+     "label": "ROOM",
+     "available": false,
+     "hint": "shown in its own room"
+    },
+    {
      "screen": "std.transporter",
      "label": "TRANSPORT",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.cargo",
      "label": "CARGO",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     },
     {
      "screen": "std.away",
      "label": "AWAY",
      "available": false,
-     "hint": "man command to use"
+     "hint": "shown in its own room"
     }
    ],
    "expect_lines": [
@@ -1189,9 +1238,10 @@
     "  COMMS     - available",
     "  MEDICAL   - available",
     "  SECURITY  - available",
-    "  TRANSPORT - man command to use",
-    "  CARGO     - man command to use",
-    "  AWAY      - man command to use"
+    "  ROOM      - shown in its own room",
+    "  TRANSPORT - shown in its own room",
+    "  CARGO     - shown in its own room",
+    "  AWAY      - shown in its own room"
    ]
   }
  ],

@@ -171,6 +171,8 @@ Every console has one **primary pack screen** (the reference pack `fspace-crew`:
 The **context screens** (3.3):
 
 @@room_map@@
+The **generic ship room** (`room:shiproom`, `std.shiproom`, 3.3.3, priority 35) is the screen of every ship room without a special screen, so the frame, alert, shake and notice effects exist everywhere aboard.
+
 The **empire packs MAY provide** screens for the four stations that have no real-game console (`command`, `communications`, `medical`, `security`); a pack that does not simply leaves the **built-in `std.*` screen** to be used for them. `std.helm` is the built-in name of the navigation console's screen (kept from the first edition). The 14 built-in screens are `std.operations`, `std.power`, `std.damage`, `std.sensors`, `std.tactical`, `std.helm`, `std.command`, `std.engineering`, `std.communications`, `std.medical`, `std.security`, `std.transporter`, `std.cargo`, `std.away`; each behaves like the pack screen of the same name in `examples/packs/fspace-crew` and `fspace-std`.
 
 - `ship.board`, `ship.ai`, `console.man` and `console.unman` are **server-side verbs** (typed `board`, `ai`, `man`, `unman`; catalogue entries with an empty `consoles` list: usable anywhere). They are handled by the game's own dispatcher, not by a console; a client may send them as `Cobra.Cmd` or the player types them.

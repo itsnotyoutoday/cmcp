@@ -102,7 +102,7 @@ Widgets are classified into the **slots** `picture` (viewscreen, portrait), `plo
 3. `slots["<slot>"]` when *n* = 0;
 4. otherwise **flow**: the client's own layout places it in the remaining `content` area.
 
-`arrange[...].order` optionally lists the flow order. A theme MUST arrange **all fourteen** built-in screens in both layouts (the validator checks it): in the **side** layout the widgets of a screen stack in **one column** (viewscreen on top, radar below it, the sensor information under that), the empires differing in the column's **order and emphasis**; in the stacked layout they spread over columns. All rects must lie inside the layout's `content.rect` (validator). Vectors: `themes.json: slots`.
+`arrange[...].order` optionally lists the flow order. A theme MUST arrange **all fifteen** built-in screens (`std.shiproom` included) in both layouts (the validator checks it): in the **side** layout the widgets of a screen stack in **one column** (viewscreen on top, radar below it, the sensor information under that), the empires differing in the column's **order and emphasis**; in the stacked layout they spread over columns. All rects must lie inside the layout's `content.rect` (validator). Vectors: `themes.json: slots`.
 
 ## 19.8 The `cell` rendition (gtf)
 
@@ -151,5 +151,5 @@ The reference renditions differ **in shape**, not only in palette: `tng` rounded
 
 - the seven built-in reference themes `tng soft ops klingon romulan tos ferengi` (version 1.0.0);
 - **`frontier`** (about 20 KiB, so every file travels **inline**): a custom test theme **no client embeds**, a rough independent-trader look for the marauder *SS Booty King*: dark steel, rust-orange, hazard stripes, riveted plates and utilitarian amber cells, both parts;
-- **`frontier-grand`** (about 170 KiB gpu file: over the 64 KiB inline limit, so it forces the **HTTPS path**, while its cell rendition is about 2.5 KiB and stays inline): the same look with a weathering layer (scratches, panel seams, rust blooms, 256 shapes, long paths) and arrangements for all fourteen built-in screens. It stays inside the 256 KiB / 256-shape limits; there is no need to exceed them to pass 128 KiB;
+- **`frontier-grand`** (about 170 KiB gpu file: over the 64 KiB inline limit, so it forces the **HTTPS path**, while its cell rendition is about 2.5 KiB and stays inline): the same look with a weathering layer (scratches, panel seams, rust blooms, 256 shapes, long paths) and arrangements for all fifteen built-in screens. It stays inside the 256 KiB / 256-shape limits; there is no need to exceed them to pass 128 KiB;
 - **`klingon` 1.0.1** (`klingon-1.0.1*.json`): the klingon reference with a visible, harmless difference (a "1.0.1 OVERRIDE TEST" label in the frame, `v1.0.1` in the cell frame) to prove override-by-version (announced instead of 1.0.0 in `index.json`).

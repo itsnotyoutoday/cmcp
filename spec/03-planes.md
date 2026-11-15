@@ -171,3 +171,19 @@ Schema `cobra.context.json`; examples `examples/messages/Cobra.Context--*.json`;
 ### 3.3.4 Relation to `Cobra.Console`
 
 A `Cobra.Console` message is processed exactly as: a **push** of the context `{key:"console", ctx: rev, kind:"console", priority: 100 (or the message's), screen, subscribe, commands, readonly}` when `console` is non-null (or the screen is read-only), or a **pop** of `console` when it is null; the ship/epoch rule, the `rev` rule and the actions are those of 3.1. The two messages can therefore be mixed on one connection (the reference model in `tools/cmcp_ref.py` handles both with the same stack).
+
+### 3.3.3 The generic ship room: `room:shiproom` (normative)
+
+Most rooms of a ship have no special screen (corridors, the bridge, quarters, the ready room), so a player walking around would see no CMCP screen and therefore no theme frame, alert pill, alert hue and pulse (6.17.1), hit shake (6.18) or notice row (6.16). The server therefore sends a **generic ship-room context for every ship room that has no special screen**:
+
+| | |
+|---|---|
+| key / kind / id | **`room:shiproom`** / `room` / `shiproom` |
+| `screen` | **`std.shiproom`** (the pack screen `<pack>/shiproom` where the ship's pack provides one) |
+| `name` | the **room's name** (shown in the screen's status line as `$ctx.name`) |
+| `priority` | **35**, set explicitly by the server: below a dock (40) and below every special room (50), console (100) |
+| `subscribe` / `commands` | none beyond `Space.Ship.Status` (always on) / none (verbs usable anywhere only) |
+| `ambient` | true (the ship-wide alert ambience, 6.17.1, applies) |
+
+**Server rule.** While the player is **aboard a ship**, the server pushes `room:shiproom` on boarding and **re-pushes it (the same key, a higher `ctx`, the new `name`) each time the player enters an ordinary room**; special rooms (sickbay, transporter, engineering, cargo, brig) push their own contexts at priority 50, which cover it, and **a console (100) and a dock (40) cover it too**; it is not popped when they go, so the screen returns under them. It is **popped when the player leaves the ship** (unboard, a ship hop clears the whole stack, 16.9). It is sent only to clients that announced `Hello.context` (a context-less client gets `Cobra.Console` only and no screen). A push with the same key and a **lower** `ctx` is stale (3.3.2 rule 4). Vectors `contexts.json: shiproom-*`.
+**Content (6.11).** Minimal: a **status strip** (ship name and class, the alert, hull and shields), the **room name**, and the **textport**; a small viewscreen is optional (a pack may add one, subscribing to what it needs). Its job is to carry the effects: the theme frame with the alert pill, the alert ambience and pulse, the hit shake and the notice row. **Consent and menu:** the built-in `std.shiproom` needs no consent (a pack screen follows `pack_consent`, 8.8); the screen menu of a player on the ship room lists just that screen (6.14) and the directory shows it as "shown in its own room".

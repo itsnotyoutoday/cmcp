@@ -19,6 +19,73 @@
     "color.alert": "#ff3030"
   },
   "screens": {
+    "shiproom": {
+      "title": "Ship room",
+      "suggest_theme": "tng",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "upper(@Space.Ship.Status:name) + '   ' + @Space.Ship.Status:class + '   -   ' + coalesce($ctx.name, 'ABOARD') + '   -   ' + upper(@Space.Ship.Status:alert) + ' ALERT'"
+            },
+            "layout": {
+              "size": 26
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "size": 30
+            },
+            "children": [
+              {
+                "widget": "bar",
+                "id": "hull",
+                "props": {
+                  "label": "Hull"
+                },
+                "bind": {
+                  "value": "pct(@Space.Ship.Status:hull.cur, @Space.Ship.Status:hull.max)",
+                  "max": "100"
+                }
+              },
+              {
+                "widget": "bar",
+                "id": "shields",
+                "props": {
+                  "label": "Shields"
+                },
+                "bind": {
+                  "value": "coalesce(@Space.Ship.Status:shields_pct, 0)",
+                  "max": "100"
+                }
+              }
+            ]
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "weight": 1
+            }
+          }
+        ]
+      }
+    },
     "command": {
       "title": "Command",
       "console": "command",

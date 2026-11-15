@@ -905,9 +905,9 @@
         "id": "fspace-crew",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "464cea18add8d902ac04c8a5348fce85fd901a2a3698e19edc72abad8e02333b",
-        "size": 228337,
-        "url": "https://game.example:4443/cmcp/v1/blob/464cea18add8d902ac04c8a5348fce85fd901a2a3698e19edc72abad8e02333b",
+        "sha256": "dbe76d32973fd5c4b25c32b5271bbf20233dd5331e0163f3b382feaca9ba1cb0",
+        "size": 230071,
+        "url": "https://game.example:4443/cmcp/v1/blob/dbe76d32973fd5c4b25c32b5271bbf20233dd5331e0163f3b382feaca9ba1cb0",
         "needs": {
           "proto": 1
         }

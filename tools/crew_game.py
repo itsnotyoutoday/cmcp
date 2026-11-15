@@ -255,9 +255,12 @@ SUBS = {
 }
 
 
+SHIPROOM_PRIORITY = 35                            # the `room:shiproom` context: below a dock (40) and every special room (50)
+
+
 def console_packages(console):
     """The packages a console may subscribe to (shared ones included; Space.Ship.Status is always on)."""
-    out = ["Space.Ship.Status"] + SHARED + SUBS[console]
+    out = ["Space.Ship.Status"] + SHARED + ([] if console == "shiproom" else SUBS[console])
     seen, res = set(), []
     for p in out:
         if p not in seen:
@@ -351,7 +354,7 @@ CONSOLE_SCREENS = {
     "security": {"pack": "fspace-crew/security", "std": "std.security", "alternates": []},
 }
 # the built-in screens every client with a renderer implements (2.3.1): the six of the first edition plus the crew game's
-STD_SCREENS = ["std.operations", "std.power", "std.damage", "std.sensors", "std.tactical", "std.helm",
+STD_SCREENS = ["std.shiproom", "std.operations", "std.power", "std.damage", "std.sensors", "std.tactical", "std.helm",
                "std.command", "std.engineering", "std.communications", "std.medical", "std.security", "std.transporter", "std.cargo", "std.away"]
 ROOM_SCREEN_STD = {"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering", "cargo": "std.cargo", "brig": "std.security"}
 
@@ -363,7 +366,7 @@ STD_SOURCE = {
     "std.sensors": "fspace-crew/science", "std.tactical": "fspace-crew/tactical", "std.helm": "fspace-crew/navigation",
     "std.command": "fspace-crew/command", "std.engineering": "fspace-crew/engineering", "std.communications": "fspace-crew/communications",
     "std.medical": "fspace-crew/medical", "std.security": "fspace-crew/security",
-    "std.transporter": "fspace-crew/transporter", "std.cargo": "fspace-crew/cargo", "std.away": "fspace-crew/away",
+    "std.shiproom": "fspace-crew/shiproom", "std.transporter": "fspace-crew/transporter", "std.cargo": "fspace-crew/cargo", "std.away": "fspace-crew/away",
 }
-CONTEXT_ONLY = ["std.transporter", "std.cargo", "std.away"]      # listed only while their context is active (3.3)
+CONTEXT_ONLY = ["std.shiproom", "std.transporter", "std.cargo", "std.away"]      # listed only while their context is active (3.3)
 CONSOLE_ORDER = ["command", "navigation", "tactical", "operations", "engineering", "science", "communications", "medical", "security"]

@@ -2017,10 +2017,10 @@ def screen_needs(tree):
 def _screen_state(console, sid, meta, mapping, permitted, contexts):
     m = mapping[console]
     have = set(permitted[console])
-    if meta.get("context_only"):
-        return "context" if sid in contexts else None
     if sid == m["own"]:
         return "own"
+    if meta.get("context_only"):
+        return "context" if sid in contexts else None
     if not set(meta["needs"]) <= have:
         return None
     return "alternate" if sid in m["alternates"] else "viewable"
@@ -2052,7 +2052,10 @@ def screen_directory(console, mapping, catalogue, permitted, console_order, labe
         if sid in avail:
             rows.append({"screen": sid, "label": labels[sid], "available": True})
             continue
-        who = next((c for c, mm in mapping.items() if mm["own"] == sid), None) or next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
+        if meta.get("context_only"):
+            rows.append({"screen": sid, "label": labels[sid], "available": False, "hint": "shown in its own room"})
+            continue
+        who = next((c for c, mm in mapping.items() if mm["own"] == sid and c in console_order), None) or next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
         rows.append({"screen": sid, "label": labels[sid], "available": False, "hint": ("man %s to use" % who) if who else "not available"})
     return rows
 

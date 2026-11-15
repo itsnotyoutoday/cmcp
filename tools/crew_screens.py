@@ -502,7 +502,14 @@ away = screen("Away Team", "security", "tos", col([
     n("textport", id="text", layout={"size": 140}),
 ]))
 
-SCREENS = {"command": command, "navigation": navigation, "tactical": tactical, "operations": operations, "engineering": engineering, "science": science,
+shiproom = {"title": "Ship room", "suggest_theme": "tng", "root": col([
+    n("label", bind={"text": "upper(%s:name) + '   ' + %s:class + '   -   ' + coalesce($ctx.name, 'ABOARD') + '   -   ' + upper(%s:alert) + ' ALERT'" % (SYS, SYS, SYS)}, layout={"size": 26}),
+    row([n("bar", id="hull", props={"label": "Hull"}, bind={"value": "pct(%s:hull.cur, %s:hull.max)" % (SYS, SYS), "max": "100"}),
+         n("bar", id="shields", props={"label": "Shields"}, bind={"value": "coalesce(%s:shields_pct, 0)" % SYS, "max": "100"})], size=30),
+    n("textport", id="text", layout={"weight": 1}),
+])}
+
+SCREENS = {"shiproom": shiproom, "command": command, "navigation": navigation, "tactical": tactical, "operations": operations, "engineering": engineering, "science": science,
            "communications": communications, "medical": medical, "security": security, "transporter": transporter, "cargo": cargo, "away": away}
 
 TOKENS = {"color.bg": "#06080c", "color.panel": "#0e1218", "color.text": "#e8e0d0", "color.dim": "#7a8a9a", "color.accent": "#ff9900", "color.accent2": "#33ccff",

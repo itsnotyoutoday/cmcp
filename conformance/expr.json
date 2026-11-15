@@ -627,6 +627,29 @@
    }
   },
   {
+   "name": "ctx-local-the-active-context",
+   "expr": "coalesce($ctx.name, 'ABOARD')",
+   "value": "Bridge",
+   "scopes": {
+    "ctx": {
+     "key": "room:shiproom",
+     "kind": "room",
+     "name": "Bridge"
+    }
+   }
+  },
+  {
+   "name": "ctx-local-without-a-name",
+   "expr": "coalesce($ctx.name, 'ABOARD')",
+   "value": "ABOARD",
+   "scopes": {
+    "ctx": {
+     "key": "room:shiproom",
+     "kind": "room"
+    }
+   }
+  },
+  {
    "name": "compare-null-false",
    "expr": "@Space.Tractor:lock > 1",
    "value": false,

@@ -522,7 +522,7 @@ def check_theme(t, label, size):
 
 
 GLYPHS = load(os.path.join(ROOT, "conformance", "cell-glyphs.json"))
-STD_SCREENS_ALL = {"std." + n for n in "operations power damage sensors tactical helm command engineering communications medical security transporter cargo away".split()}
+STD_SCREENS_ALL = {"std." + n for n in "shiproom operations power damage sensors tactical helm command engineering communications medical security transporter cargo away".split()}
 TDIR = os.path.join(ROOT, "examples", "themes")
 THEME_SET = ["tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi", "frontier", "frontier-grand", "klingon-1.0.1"]
 thost = load(os.path.join(TDIR, "hosting.json"))["files"]
@@ -983,7 +983,7 @@ def run_conformance():
             ok()
         listed = {r_["screen"] for r_ in rows_ if r_["available"]}
         menu_ = {e["screen"] for e in ref.available_screens(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], c_["contexts"])}
-        if listed != menu_ or any(not r_["available"] and not r_["hint"].startswith("man ") and r_["hint"] != "not available" for r_ in rows_):
+        if listed != menu_ or any(not r_["available"] and not r_["hint"].startswith("man ") and r_["hint"] not in ("not available", "shown in its own room") for r_ in rows_):
             fail("screens:directory:%s disagrees with the menu" % c_["name"])
     for c_ in sj["menu_rows"]:
         mn_ = ref.available_screens(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], [])

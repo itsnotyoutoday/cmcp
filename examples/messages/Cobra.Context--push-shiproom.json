@@ -1,0 +1,24 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 12,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "push",
+    "reason": "entered",
+    "context": {
+      "key": "room:shiproom",
+      "ctx": 9,
+      "kind": "room",
+      "id": "shiproom",
+      "name": "Corridor 2",
+      "screen": "std.shiproom",
+      "title": "Corridor 2",
+      "priority": 35,
+      "subscribe": [],
+      "commands": []
+    }
+  }
+}

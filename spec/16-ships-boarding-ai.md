@@ -60,5 +60,6 @@ A scripted session per client: connect, `man opera` (Federation-like ship, epoch
 ## 16.9 Contexts, crews and the stack across ship changes
 
 - **The context stack is per ship and per connection.** Boarding another ship (16.3) clears the whole stack and every package before the new ship's first `Cobra.Console`/`Cobra.Context` applies; the new ship's server state (rooms the player is in, consoles they man) is announced afresh with increasing serials (3.3.2 rule 7).
+- **The generic ship room** (`room:shiproom`, 3.3.3) belongs to the ship the player is aboard: boarding pushes it for the new ship (after the stack is cleared), unboarding or a hop removes it with the rest of the stack.
 - **Crews are per ship.** `Crew.Roster`, `Ship.Orders`, `Ship.Log`, `Ship.Target`, `Ship.Viewscreen` and the other `Ship.*`/`Crew.*` documents describe the ship the player is aboard; after a hop they restart at `seq` 1 with the new epoch. Boarding a ship whose roles are all AI-held puts the player in the role they man (18.5); orders given on the previous ship are gone with it.
 - **AI mode of a whole ship** (`ship.ai`, 16.4) is separate from the **AI crew** of a role (18.5): a ship on AI is flown entirely by the game; a ship with AI crew is flown by players with AI filling empty stations.

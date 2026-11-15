@@ -815,6 +815,8 @@ msg("Cobra.Console", "handoff-to-player", {
 
 # the context stack
 TR = G.ROOMS["transporter"]
+msg("Cobra.Context", "push-shiproom", {"rev": 12, "ship": {"id": "ss-booty-king", "epoch": EPOCH}, "op": "push", "reason": "entered",
+    "context": {"key": "room:shiproom", "ctx": 9, "kind": "room", "id": "shiproom", "name": "Corridor 2", "screen": "std.shiproom", "title": "Corridor 2", "priority": 35, "subscribe": [], "commands": []}})
 msg("Cobra.Context", "push-transporter-room", {
     "rev": 13, "ship": SHIPID, "op": "push", "reason": "entered",
     "context": {"key": "room:transporter", "ctx": 3, "kind": "room", "id": "transporter", "name": TR["name"], "screen": TR["screen"], "priority": 50,

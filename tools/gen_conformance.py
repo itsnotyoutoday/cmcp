@@ -142,6 +142,8 @@ ex("get-key", "get(@Space.Power:groups, 6)", {"name": "Warp", "pct": 55}, D)
 ex("get-with-scope", "get(get(@Space.Power:groups, $ui.group), 'name')", "Warp", D, {"ui": {"group": "6"}})
 ex("path-numeric-segment", "@Space.Power:groups.6.pct", 55, D)
 ex("local-scope", "$row.cur / $row.max", 0.5, scopes={"row": {"cur": 50.0, "max": 100.0}})
+ex("ctx-local-the-active-context", "coalesce($ctx.name, 'ABOARD')", "Bridge", scopes={"ctx": {"key": "room:shiproom", "kind": "room", "name": "Bridge"}})
+ex("ctx-local-without-a-name", "coalesce($ctx.name, 'ABOARD')", "ABOARD", scopes={"ctx": {"key": "room:shiproom", "kind": "room"}})
 ex("compare-null-false", "@Space.Tractor:lock > 1", False, D)
 ex("null-equals-null", "null == @Space.Tractor:lock", True, D)
 ex("not-has", "!has(@Space.Tractor:lock)", True, D)
@@ -661,6 +663,26 @@ sc("commands-follow-the-active-context", "Commands are offered by the active (to
      "can_send": {"transporter.energize": True, "dmg.assign": False}},
     {"msg": con(3, cid="engineering", screen="p/e", commands=["dmg.assign"]), "expect": ["show:p/e"], "can_send": {"dmg.assign": True, "transporter.energize": False}},
     {"msg": con(4), "expect": ["show:p/t"], "can_send": {"transporter.energize": True, "dmg.assign": False}}], CTXS)
+SRM = 35
+sc("shiproom-is-below-a-dock-and-every-special-room", "The generic ship-room context (key `room:shiproom`, kind room, priority 35 set by the server) is the screen when the player is aboard at no console and in a room with no special screen; a dock (40), a special room (50) and a console (100) all cover it and it returns when they go. It subscribes to nothing beyond Space.Ship.Status.", [
+    START,
+    {"msg": op(2, "push", reason="boarded", context=dict(cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM), name="Bridge")), "expect": ["push:room:shiproom", "show:std.shiproom"], "stack": ["room:shiproom"], "active": "std.shiproom"},
+    {"msg": op(3, "push", reason="docked", context=cx("dock:main", 2, kind="dock", screen="p/dock", subs=["Space.Ops.Stat"])), "expect": ["push:dock:main", "show:p/dock"], "stack": ["room:shiproom", "dock:main"]},
+    {"msg": op(4, "pop", reason="left", key="dock:main", ctx=2), "expect": ["pop:dock:main", "drop_state:Space.Ops.Stat", "show:std.shiproom"], "stack": ["room:shiproom"]},
+    {"msg": op(5, "push", reason="entered", context=cx("room:transporter", 3, screen="p/transporter", subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/transporter"], "stack": ["room:shiproom", "room:transporter"]},
+    {"msg": op(6, "pop", reason="left", key="room:transporter", ctx=3), "expect": ["pop:room:transporter", "drop_state:Space.Transporter", "show:std.shiproom"], "stack": ["room:shiproom"]},
+    {"msg": con(7, cid="navigation", screen="p/nav", subs=["Space.Nav"]), "expect": ["show:p/nav"]},
+    {"msg": con(8), "expect": ["drop_state:Space.Nav", "show:std.shiproom"]},
+    {"msg": op(9, "pop", reason="left", key="room:shiproom", ctx=1), "expect": ["pop:room:shiproom", "show:none"], "stack": []}], CTXS)
+sc("shiproom-is-replaced-on-every-room-change", "Walking through ordinary rooms re-pushes the SAME key `room:shiproom` with a higher ctx and the new room name: the screen stays and the name is the only change; a push with a lower ctx is stale.", [
+    START,
+    {"msg": op(2, "push", reason="boarded", context=dict(cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM), name="Bridge")), "expect": ["push:room:shiproom", "show:std.shiproom"], "stack": ["room:shiproom"]},
+    {"msg": op(3, "push", reason="entered", context=dict(cx("room:shiproom", 2, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM), name="Corridor 2")), "expect": ["push:room:shiproom", "show:std.shiproom"], "stack": ["room:shiproom"]},
+    {"msg": op(4, "push", reason="entered", context=dict(cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM), name="Bridge")), "expect": ["ignore_stale_push"], "stack": ["room:shiproom"]}], CTXS)
+sc("shiproom-ship-hop-clears-it", "A ship hop (epoch change) clears every context including the ship room; the new ship's room:shiproom is pushed afresh.", [
+    START,
+    {"msg": op(2, "push", reason="boarded", context=cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM)), "expect": ["push:room:shiproom", "show:std.shiproom"]},
+    {"msg": con(3, shipid="s2", epoch=2), "expect": ["reset_ship", "show:none"], "stack": [], "refcounts": {}}], CTXS)
 dump("contexts.json", {"description": "The context stack (spec/03.3). Steps feed a client model: 'msg' is a Cobra.Console/Cobra.Context/data message, 'advance' moves the clock (ttl_s), 'subscribe'/'unsubscribe' are the client's explicit subscriptions, 'disconnect' ends the connection. 'expect' is the exact list of actions; optional 'stack' (keys in push order), 'active' (the active screen id), 'refcounts' (packages and how many holders), 'state' (merged documents) and 'can_send' are checked after the step.",
                        "scenarios": CTXS})
 
@@ -1302,15 +1324,17 @@ for _sid, _src in _G.STD_SOURCE.items():
     if _sid in _G.CONTEXT_ONLY:
         _CAT[_sid]["context_only"] = True
 _MAP = {c: {"own": m_["std"], "alternates": [a for a in m_["alternates"] if a.startswith("std.")]} for c, m_ in _G.CONSOLE_SCREENS.items()}
-_PERM = {c: _G.console_packages(c) for c in _G.CONSOLE_ORDER}
+_MAP["shiproom"] = {"own": "std.shiproom", "alternates": []}   # the pseudo-console of the room:shiproom context: aboard, at no console, in a room with no special screen
+_PERM = {c: _G.console_packages(c) for c in _G.CONSOLE_ORDER + ["shiproom"]}
 _menus = []
 for _c in _G.CONSOLE_ORDER:
     _menus.append({"name": "menu-" + _c, "console": _c, "contexts": [], "expect": _ref.available_screens(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])})
+_menus.append({"name": "menu-shiproom", "console": "shiproom", "contexts": [], "expect": _ref.available_screens("shiproom", _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])})
 _menus.append({"name": "menu-operations-in-the-transporter-room", "console": "operations", "contexts": ["std.transporter"],
                "expect": _ref.available_screens("operations", _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, ["std.transporter"])})
 _NEEDS = {k: v["needs"] for k, v in _CAT.items()}
 # the implicit subscription set of a manned console is what its OWN screen reads (Cobra.Console.subscribe); the console MAY subscribe to more
-_IMPL = {c: sorted(set(_NEEDS[_MAP[c]["own"]])) for c in _G.CONSOLE_ORDER}
+_IMPL = {c: sorted(set(_NEEDS[_MAP[c]["own"]])) for c in _G.CONSOLE_ORDER + ["shiproom"]}
 
 
 def _menu(console, contexts=()):
@@ -1355,7 +1379,7 @@ dump("screens.json", {
     "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the screen menu per console: ONLY the screens available to it (own, alternates, other viewable screens, context screens while their context is active); screens it cannot use are not listed at all, and the menu never lists a pack id or any non-screen entry. `directory`: what `/cmcp screens` and the `consoles` text command print on request: ALL screens, with `man <console> to use` for the unavailable ones. `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
     "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "implicit": _IMPL, "console_order": _G.CONSOLE_ORDER,
     "menus": _menus, "switching": SW,
-    "labels": dict(_CGLAB := {k: v for k, v in __import__("gen_cells").NAV_NAMES} | {"std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY"}),
+    "labels": dict(_CGLAB := {k: v for k, v in __import__("gen_cells").NAV_NAMES} | {"std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY", "std.shiproom": "ROOM"}),
     "directory": [{"name": "directory-" + _c, "console": _c, "contexts": [], "expect_rows": _ref.screen_directory(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, _CGLAB),
                    "expect_lines": _ref.directory_lines(_ref.screen_directory(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, _CGLAB))} for _c in ("navigation", "operations", "command")],
     "menu_rows": [{"name": "operations-menu-highlight-on-the-third", "console": "operations", "current": "std.operations", "cursor": 2, "expect": _ref.menu_rows(_menu("operations"), 2, "std.operations")},
