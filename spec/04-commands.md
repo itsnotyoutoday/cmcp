@@ -17,8 +17,9 @@ A command is a click turned into a request. It is **not** a way to type arbitrar
 | `id` | integer 1..4 294 967 295 chosen by the client, unique among its outstanding and recent commands (a counter is fine) |
 | `cmd` | verb name, `^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*)+$` (`dmg.assign`) |
 | `args` | object; keys and types as in the verb's spec |
+| `text` | optional, `auto` (default) or `none`: for a **read-only verb with a `result_doc`** (4.3.1) `none` asks the server to deliver the result as a data document **without** printing the typed text; ignored for every other verb |
 | `epoch` | the ship epoch the client believes it is on; the server answers `stale_ship` on mismatch (so a click racing a boarding never acts on the wrong ship) |
-| reply `ok` | `true` if the server accepted and ran it; `false` otherwise, with `err` (a code from 4.4), optional `hint` (text for the player) and `hint_cmd` (a typed command that fixes it, e.g. `man opera`, `ai off`), optional `result` object |
+| reply `ok` | `true` if the server accepted and ran it; `false` otherwise, with `err` (a code from 4.4), optional `hint` (text for the player) and `hint_cmd` (a typed command that fixes it, e.g. `man opera`, `ai off`), optional `result` object, optional `text` (`printed` or `suppressed`: what the server did with the verb's typed text output, 4.3.1) |
 
 ## 4.2 The catalogue advertised in Welcome
 
@@ -49,11 +50,33 @@ For each `Cobra.Cmd` the server MUST proceed in this order and answer with the f
 7. the player is permitted (flags, roles), else `not_permitted`;
 8. arguments valid per the spec, else `bad_args` (`hint` names the first bad argument);
 9. rate limit not exceeded, else `rate_limited`;
-10. **execute through the same code path as the typed command** (same permission checks, same side effects, same text output to the player), then reply `ok:true` or the game's failure as `ok:false` with the closest code and the game's message in `hint`.
+10. **execute through the same code path as the typed command** (same permission checks, same side effects, same text output to the player, except as 4.3.1 says for `text: none`), then reply `ok:true` or the game's failure as `ok:false` with the closest code and the game's message in `hint`.
 
 The server MUST reply to every `Cobra.Cmd` with exactly one `Cobra.Reply` (or `Cobra.Error` in steps 1 and 2) within 5 seconds; if execution is still pending it replies `busy`. A client treats 10 seconds without a reply as failure and shows "no answer".
 
 **Same path as typing.** The game's usual text output of the command (for example the lines `dmg assign` prints) goes to the player's text stream exactly as if typed. CMCP data then updates the screens through the normal data pushes; a reply does not carry the new state (a `result` object MAY carry small facts such as an assigned team id).
+
+### 4.3.1 Results as data: `text` and `result_doc`
+
+A CMCP screen should not make the player read a scan out of the game text. Every **read-only** verb whose result is a document names it in the catalogue as **`result_doc`** (`{pkg, mode?, kind?, key?}`):
+
+| Verb | `result_doc` | Typed form |
+|---|---|---|
+| `scan.srs` | `Space.Contacts` (`mode: srs`; `range_m`) | `srs` |
+| `scan.lrs` | `Space.Longrange` (`mode: lrs`, a keyed long-range contact map, 5.4) | `lrs` |
+| `scan.passive` | `Space.Scan.Report` (`kind: passive`, `key: cid`) | `passive <cid>` |
+| `scan.internal` | `Space.Scan.Report` (`kind: internal`, `key: cid`) | `internal <cid>` |
+| `scan.dock` | `Space.Scan.Report` (`kind: dock`, `key: cid`) | `dockscan <cid>` |
+| `scan.transporter` | `Space.Scan.Report` (`kind: transporter`, `key: cid`) | `tscan <cid>` |
+
+Rules (vectors `conformance/results.json`):
+
+1. **`text: none`** on a verb that is read-only **and** has a `result_doc`: the server runs the verb through the same code path but **does not print** its typed text output; it sends the result **document** (a `full` snapshot of the package, or the `Space.Scan.Report` event) and the `Cobra.Reply` with `text: "suppressed"`. The document is sent whether or not the client is subscribed to the package where the package is an event (`Space.Scan.Report`); a state package (`Space.Contacts`, `Space.Longrange`) reaches the client that subscribed to it (the screen that shows it subscribes, 6.14).
+2. **`text: auto`** (the default) and every other verb: the typed text is printed exactly as before; a mutating verb always keeps its text and its client-side echo (4.5). `text: none` on such a verb is **ignored** (`text: "printed"`).
+3. A **typed** command (the player typing `srs`) is unaffected: it prints text as ever; a server MAY also push the document.
+4. A server that never implements `text: none` is still correct: the document is sent and the text is printed too.
+
+A `cmd` action in a pack carries the same field (`{"cmd":"scan.lrs","text":"none"}`, 6.9).
 
 ## 4.4 Error codes
 

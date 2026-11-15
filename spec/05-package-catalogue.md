@@ -38,6 +38,7 @@ The server should compute these documents from the engine's own state (the space
 | `Space.Shields` | | | ✔ | | 1 s | designed (18); engineering and command read it too |
 | `Space.Fuel` | ✔ | | | ✔ | 5 s | designed (18); not on the dev ship |
 | `Space.Comms` | | ✔ | | | on change | designed (18) |
+| `Space.Longrange` | ✔ | ✔ | | | on request | designed (4.3.1): the `lrs` result |
 | `Space.Scan.Report` | ✔ | ✔ | | | event | live-verified (`passive`) |
 
 This table is the **four-console game of the live CobraMUSH dev ship**. The role-based crew game adds five consoles (`command`, `engineering`, `communications`, `medical`, `security`) and the packages `Ship.*`, `Crew.*`, `Comms.*`, `Mission.*`, `Space.Map`, `Space.Analysis`, `Space.Transporter`; their subscription matrix is in 18.6 and `schemas/index.json`. A console may subscribe only to its column; `Cobra.Subscribe` for anything else is rejected with `not_subscribable`. A game may widen the table; `Welcome.consoles` and `Cobra.Console.subscribe` are authoritative.
@@ -119,7 +120,13 @@ When set: `destination {"room":"#123","name":"Cargo Bay"}`, `lock {"cid":17,"nam
 ```json
 {"contacts":{"3":{"cid":3,"name":"Vulcan","bearing":{"az":333,"mark":22},"rel":{"az":271,"mark":-27},"distance_m":394044000.0,"distance_text":"394044km","facing":"lP:la"}}}
 ```
-`bearing` is the absolute bearing, `rel` the bearing relative to the ship's heading. `facing` is the raw string the game prints (`lP:la`); its meaning (shield/aspect flags) is not documented (Q3), so clients show it verbatim. Optional: `speed_mps`, `type`, `class`, `iff` (`friend|hostile|neutral|unknown`, set by `contact.tag`, 18), `heading {az,mark,roll}` and `size_m` (for the viewscreen's view selection, 7.7). To delete a contact send `{"contacts":{"15":null}}`.
+The document may also carry `mode: "srs"` and `range_m` (the sensor range of the scan that produced it: the `scan.srs` `result_doc`, 4.3.1). `bearing` is the absolute bearing, `rel` the bearing relative to the ship's heading. `facing` is the raw string the game prints (`lP:la`); its meaning (shield/aspect flags) is not documented (Q3), so clients show it verbatim. Optional: `speed_mps`, `type`, `class`, `iff` (`friend|hostile|neutral|unknown`, set by `contact.tag`, 18), `heading {az,mark,roll}` and `size_m` (for the viewscreen's view selection, 7.7). To delete a contact send `{"contacts":{"15":null}}`.
+
+### `Space.Longrange` (designed; the `lrs` result, 4.3.1)
+```json
+{"mode":"lrs","range_m":2.0e9,"taken_at":1763158203000,"contacts":{"2":{"lrid":2,"bearing":{"az":204.5,"mark":-8.0},"distance_m":9.4e8,"distance_text":"940 Mm","signature":"starbase","type":"station","iff":"friend"}}}
+```
+A keyed map of what a long-range scan can tell (`lrid`, `bearing`, `distance_m`, optional `distance_text`, `name`, `signature`, `type`, `iff`, `empire`), replaced as a whole by every `lrs` (a `full` snapshot; no deltas are needed). It is a separate package from `Space.Contacts` because long-range returns are not the live contacts (no cid, no tracking): a client never mixes them into the radar. Console access: operations, science, command.
 
 ### `Space.Ship.Status` (live-verified fields, composed)
 `name`, `class`, `alert` (`green|yellow|red`, from the room's "Alert Status: Green Alert"), `hull {cur,max}`, optional `shields_pct`, `core_pct`, `power_pct`, `lock`.
@@ -137,7 +144,7 @@ Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|co
 `tanks` keyed by fuel type with `cur`, `max`, `unit`; `channels` keyed by number with `name`, `freq`, `active`, plus `transmitting`.
 
 ### `Space.Scan.Report` (event; report format observed live)
-(A passive scan report in exactly this layout appeared in the live session; the command that produced it was not recorded, and the typed form `passive <contact>` is confirmed by the game's own Operations help, which also lists `internal` and `dockscan`.) `ship`, `epoch`, `cid`, `kind` (`passive|internal|dock|land|life|tactical|transporter`), `transponder_id`, `position`, `fields` (object of the report's labelled values: heading, speed, angular size/velocity, visibility, power output, radius, type, class, other), and `text` (the report's lines as printed). The structured `fields` are optional; `text` lets any client show the report.
+(A passive scan report in exactly this layout appeared in the live session; the command that produced it was not recorded, and the typed form `passive <contact>` is confirmed by the game's own Operations help, which also lists `internal` and `dockscan`.) `ship`, `epoch`, `cid`, `kind` (`passive|internal|dock|land|life|tactical|transporter`), `transponder_id`, `position`, `fields` (object of the report's labelled values: heading, speed, angular size/velocity, visibility, power output, radius, type, class, other), and `text` (the report's lines as printed). The structured `fields` are optional; `text` lets any client show the report. **Client-side document.** Being an event package it has no state of its own, so a client keeps the **latest report per `(kind, cid)`** and exposes it to bindings as the document `{<kind>: {<cid>: report}}` (`@Space.Scan.Report:passive` is the map of passive reports by cid; `get(@Space.Scan.Report:passive, $ui.cid)` the selected contact's). It is the `result_doc` of the passive, internal, dock and transporter scans (4.3.1).
 
 ## 5.5 Console to screen mapping
 

@@ -34,6 +34,11 @@ Nothing here was decided silently. Each item says what is open, what the specifi
 | **Q26** | **Theme-pack arrangements at the new default** (6.13.1): `balanced` is about 35% of the height (315 of 900 px), so the reference packs give the widgets a 1340 × 399 strip above it; `compact` (182 px) is the Lua themes' own `PORT_C` height, which every SquatClient theme shares (read from `lcars.lua`), so all seven packs carry the same `port.compact`. Dense `ops`/`tng` arrangements deserve a visual check at `balanced`. | visual sign-off by the SquatClient owner | SquatClient |
 | **Q27** | **Theme-pack fonts are names only** (no font data in the pack); a client without the font uses its default. A pack-delivered font would need a separate, hashed, licence-annotated asset kind. | deferred | owner |
 | **Q28** | `$t.*` theme locals (19.4) are a closed set mapped by the client from `Space.Ship.Status` / `Space.Ship.Power`; a theme wanting more data needs the reserved scripted tier (19.1). | accepted | clients |
+| **Q29** | **`alert.set` consoles** widened from the captain to command, tactical, navigation and operations (6.15); the live game's alert command and its permission are unverified. | owner / CobraMUSH | server |
+| **Q30** | **`Space.Longrange`** is a new package for the `lrs` result (the package name rule forbids `LongRange`); the live `lrs` output format has not been captured, so its fields are designed. | capture `lrs` live | CobraMUSH |
+| **Q31** | **`Cobra.Cmd.text: none`** requires the server to run a verb without printing its text (4.3.1); in CobraMUSH that means a per-call output switch, in Evennia the command class must honour it. | server work | Evennia, CobraMUSH |
+| **Q32** | **Side-layout widths:** `port.max_cols` converts to gpu pixels with a 0.6 em monospace advance and `type.mono` 16; a client with a different mono font may measure and round differently (the geometry vectors use the nominal metric). | clients measure | SquatClient |
+| **Q33** | **Elbow and corner glyphs** (cell) assume a terminal font with the quadrant, box-drawing and geometric-shape blocks (`◢ ◣ ◤ ◥ ▚ ▞` and the quadrants); some fonts draw them at ambiguous width. A client may substitute (`pill.ascii`). | gtf checks on real terminals | gtf |
 
 ## 15.2 What could not be verified (honest list)
 
