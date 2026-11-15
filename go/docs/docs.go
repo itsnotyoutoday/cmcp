@@ -382,6 +382,32 @@ type TreatiesDoc struct {
 	Treaties map[string]Treaty `json:"treaties"`
 }
 
+// Offer is a mission offered to the crew (accept or decline with mission.accept / mission.decline).
+type Offer struct {
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Briefing   string `json:"briefing,omitempty"`
+	Giver      string `json:"giver,omitempty"`
+	Reward     string `json:"reward,omitempty"`
+	Difficulty int    `json:"difficulty,omitempty"`
+	ExpiresT   int64  `json:"expires_t,omitempty"`
+}
+
+// OffersDoc is Mission.Offers.
+type OffersDoc struct {
+	Offers map[string]Offer `json:"offers"`
+}
+
+// Sorted returns the offers ordered by id.
+func (d *OffersDoc) Sorted() []Offer {
+	out := make([]Offer, 0, len(d.Offers))
+	for _, o := range d.Offers {
+		out = append(out, o)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
 // ---------------------------------------------------------------------------- Mission.Objectives, Space.Map, Space.Analysis
 
 // MissionInfo is the running mission.
@@ -575,6 +601,9 @@ func Treaties(d map[string]any) (*TreatiesDoc, error) { return get[TreatiesDoc](
 func Objectives(d map[string]any) (*ObjectivesDoc, error) {
 	return get[ObjectivesDoc](d, "Mission.Objectives")
 }
+
+// Offers returns Mission.Offers.
+func Offers(d map[string]any) (*OffersDoc, error) { return get[OffersDoc](d, "Mission.Offers") }
 
 // Map returns Space.Map.
 func Map(d map[string]any) (*MapDoc, error) { return get[MapDoc](d, "Space.Map") }

@@ -203,6 +203,7 @@ type CommandSpec struct {
 	Mutating bool               `json:"mutating"`
 	Class    string             `json:"class,omitempty"` // action (default) | continuous
 	Text     string             `json:"text"`
+	TextAlt  []string           `json:"text_alt,omitempty"` // other typed forms of the same verb (spec 4.2)
 	Args     map[string]ArgSpec `json:"args"`
 	RatePerS float64            `json:"rate_per_s,omitempty"`
 	Status   string             `json:"status,omitempty"`

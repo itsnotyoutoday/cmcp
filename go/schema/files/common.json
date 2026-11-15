@@ -215,6 +215,13 @@
           "type": "string",
           "description": "the equivalent typed command with {arg} placeholders; shown to the player"
         },
+        "text_alt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "other typed forms of the same verb"
+        },
         "args": {
           "type": "object",
           "additionalProperties": {

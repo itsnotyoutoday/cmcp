@@ -877,13 +877,41 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	return Ticket{ID: id, Cmd: name, Mutating: spec.Mutating && !spec.Continuous(), Echo: EchoText(spec, norm)}, nil
 }
 
-// EchoText fills the verb's `text` template with the arguments: "dmg assign {team}={system}".
+// EchoText fills the verb's typed form with the arguments: "dmg assign {team}={system}". A verb
+// with alternate forms (text_alt) uses the first form, primary first, whose placeholders are all
+// supplied: repair.priority with {system, level} echoes "priority <system> <level>", with
+// {systems: [...]} it echoes the alternate "priority a b".
 func EchoText(spec msg.CommandSpec, args map[string]any) string {
-	s := spec.Text
+	forms := append([]string{spec.Text}, spec.TextAlt...)
+	chosen := forms[0]
+	for _, f := range forms {
+		if allPlaceholders(f, args) {
+			chosen = f
+			break
+		}
+	}
+	s := chosen
 	for k, v := range args {
 		s = strings.ReplaceAll(s, "{"+k+"}", fmtArg(v))
 	}
-	return s
+	return strings.TrimSpace(s)
+}
+
+func allPlaceholders(form string, args map[string]any) bool {
+	for {
+		i := strings.IndexByte(form, '{')
+		if i < 0 {
+			return true
+		}
+		j := strings.IndexByte(form[i:], '}')
+		if j < 0 {
+			return true
+		}
+		if _, ok := args[form[i+1:i+j]]; !ok {
+			return false
+		}
+		form = form[i+j+1:]
+	}
 }
 
 func fmtArg(v any) string {
@@ -900,6 +928,12 @@ func fmtArg(v any) string {
 		return "false"
 	case int:
 		return fmt.Sprint(x)
+	case []any:
+		parts := make([]string, len(x))
+		for i, e := range x {
+			parts[i] = fmtArg(e)
+		}
+		return strings.Join(parts, " ")
 	}
 	return fmt.Sprint(v)
 }

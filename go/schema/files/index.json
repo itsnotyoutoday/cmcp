@@ -339,6 +339,15 @@
         "science"
       ]
     },
+    "Mission.Offers": {
+      "schema": "mission.offers.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "communications"
+      ]
+    },
     "Space.Map": {
       "schema": "space.map.json",
       "direction": "s2c",

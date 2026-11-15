@@ -20,7 +20,7 @@ var targets = map[string]func() any{
 	"Crew.Away": func() any { return new(AwayDoc) }, "Comms.Hails": func() any { return new(HailsDoc) },
 	"Comms.Treaties": func() any { return new(TreatiesDoc) }, "Mission.Objectives": func() any { return new(ObjectivesDoc) },
 	"Space.Map": func() any { return new(MapDoc) }, "Space.Analysis": func() any { return new(AnalysisDoc) },
-	"Space.Transporter": func() any { return new(TransporterDoc) },
+	"Space.Transporter": func() any { return new(TransporterDoc) }, "Mission.Offers": func() any { return new(OffersDoc) },
 }
 
 func subset(got, want any) bool {

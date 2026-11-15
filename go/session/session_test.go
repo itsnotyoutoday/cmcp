@@ -831,3 +831,27 @@ func TestAttachReplayAndCombineCaps(t *testing.T) {
 		t.Errorf("no peers: %+v", none)
 	}
 }
+
+func TestTextAltEchoAndRepairPriority(t *testing.T) {
+	one, five := 1.0, 5.0
+	spec := msg.CommandSpec{Name: "repair.priority", Consoles: []string{"engineering"}, Mutating: true, Text: "priority {system} {level}", TextAlt: []string{"priority {systems}"},
+		Args: map[string]msg.ArgSpec{"system": {Type: "string", MaxLen: 64, Required: new(bool)}, "level": {Type: "int", Min: &one, Max: &five, Required: new(bool)},
+			"systems": {Type: "list", Items: &msg.ArgSpec{Type: "string", MaxLen: 64}, MaxItems: 8, Required: new(bool)}}}
+	if got := EchoText(spec, map[string]any{"system": "Port_Nacelle", "level": int64(2)}); got != "priority Port_Nacelle 2" {
+		t.Error(got)
+	}
+	if got := EchoText(spec, map[string]any{"systems": []any{"Hull", "Port_Nacelle"}}); got != "priority Hull Port_Nacelle" {
+		t.Error(got)
+	}
+	for _, args := range []map[string]any{{"system": "Hull", "level": 3.0}, {"systems": []any{"a", "b"}}, {}} {
+		if _, err := ValidateArgs(spec, args, nil); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	if _, err := ValidateArgs(spec, map[string]any{"level": 9.0}, nil); err == nil {
+		t.Error("level 9 accepted")
+	}
+	if _, err := ValidateArgs(spec, map[string]any{"systems": make([]any, 9)}, nil); err == nil {
+		t.Error("9 systems accepted")
+	}
+}
