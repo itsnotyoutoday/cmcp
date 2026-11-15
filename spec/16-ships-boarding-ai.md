@@ -15,7 +15,7 @@ The player is aboard one **ship** at a time. Games with several playable ships (
 
 `Cobra.Console.ship` carries `theme` (suggested look) and `pack` (`{id, version, sha256}` of the ship's layout pack) and may carry `packs[]` (full pack entries the client may not know yet). The layout pack names its sound pack (`sound_pack`, 9.4). So each ship/empire has its own screens, its own suggested theme, and its own sounds.
 
-**Screens versus themes stay separate** (6.6): the server names the **screen** (`fspace-klingon/tactical`); the player's local theme decides the look. The suggestion (`ship.theme`, `console.theme`, the screen's `suggest_theme`) is used only if the player's setting **"use the ship's theme"** is on (default off); the player's explicit theme choice always wins otherwise. The same selection yields the **era** for sounds (9.8): explicit era, else the ship's theme through the era index when the setting is on, else the default era.
+**Screens versus themes stay separate** (6.6): the server names the **screen** (`fspace-klingon/tactical`); the player's local theme decides the look. The suggestion (`console.theme`, `ship.theme`, the screen's `suggest_theme`, the layout pack's `theme` hint) is followed by default (player setting **`theme_mode`** = `ship`, so each empire's ship looks and feels different); a player who prefers one look sets `fixed` and their own `theme` is used. The same selection yields the **era** for sounds (9.8): explicit era, else the era of the theme in effect through the era index, else the default era.
 
 ## 16.3 Boarding another ship
 
@@ -55,7 +55,7 @@ On a new connection, `Welcome` then `Cobra.Console` (reason `resume`) describe t
 
 ## 16.8 The four-ship hop (acceptance scenario)
 
-A scripted session per client: connect, `man opera` (Federation-like ship, epoch 1) → click-assign a damage team → `board bortas` (Klingon-like, epoch 2: Klingon pack/sounds/theme suggestion, old state gone, a late old-ship message dropped) → `board valdore` (epoch 3) → `board daimon` (epoch 4) → `board booty` (epoch 5: back on the first ship, its first-ship messages of epoch 1 dropped) with `ship.ai on` while the Klingon screen is open at one point. The test checks, at each hop: the screen shown (built-in first, then the pack's), the theme chosen under both settings of "use the ship's theme", the era chosen, that stale messages changed nothing, that no commands were sent during AI, and that the text pane and input bar worked throughout.
+A scripted session per client: connect, `man opera` (Federation-like ship, epoch 1) → click-assign a damage team → `board bortas` (Klingon-like, epoch 2: Klingon pack/sounds/theme suggestion, old state gone, a late old-ship message dropped) → `board valdore` (epoch 3) → `board daimon` (epoch 4) → `board booty` (epoch 5: back on the first ship, its first-ship messages of epoch 1 dropped) with `ship.ai on` while the Klingon screen is open at one point. The test checks, at each hop: the screen shown (built-in first, then the pack's), the theme chosen under both `theme_mode` values (`ship` and `fixed`), the era chosen, that stale messages changed nothing, that no commands were sent during AI, and that the text pane and input bar worked throughout.
 
 ## 16.9 Contexts, crews and the stack across ship changes
 

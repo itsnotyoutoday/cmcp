@@ -1300,55 +1300,156 @@
    "expect": "ok"
   }
  ],
+ "available_note": "`available` is the set of theme ids the client has built in or can fetch as an announced theme pack; `plain` is always usable.",
  "selection": [
   {
-   "name": "explicit-choice-wins",
-   "choice": "tos",
-   "use_ship_theme": true,
+   "name": "ship-mode-follows-the-console-theme",
+   "mode": "ship",
+   "player": "tos",
    "console": "klingon",
    "ship": "romulan",
    "suggest": "soft",
-   "default": "tng",
-   "expect": "tos"
+   "pack": "ops",
+   "available": [
+    "tng",
+    "tos",
+    "klingon",
+    "romulan",
+    "soft",
+    "ops"
+   ],
+   "expect": "klingon"
   },
   {
-   "name": "ship-theme-off-ignores-suggestions",
-   "choice": null,
-   "use_ship_theme": false,
-   "console": "klingon",
-   "ship": "romulan",
-   "suggest": "soft",
-   "default": "tng",
-   "expect": "tng"
-  },
-  {
-   "name": "console-then-ship-then-screen",
-   "choice": null,
-   "use_ship_theme": true,
+   "name": "ship-mode-then-the-ships-theme",
+   "mode": "ship",
+   "player": "tos",
    "console": null,
    "ship": "romulan",
    "suggest": "soft",
-   "default": "tng",
+   "pack": null,
+   "available": [
+    "tng",
+    "tos",
+    "romulan",
+    "soft"
+   ],
    "expect": "romulan"
   },
   {
-   "name": "screen-suggestion-last",
-   "choice": null,
-   "use_ship_theme": true,
+   "name": "ship-mode-then-the-screen-suggestion",
+   "mode": "ship",
+   "player": "tos",
    "console": null,
    "ship": null,
    "suggest": "soft",
-   "default": "tng",
+   "pack": "ops",
+   "available": [
+    "tng",
+    "tos",
+    "soft",
+    "ops"
+   ],
    "expect": "soft"
   },
   {
-   "name": "nothing-suggested-uses-default",
-   "choice": null,
-   "use_ship_theme": true,
+   "name": "ship-mode-then-the-pack-hint",
+   "mode": "ship",
+   "player": "tos",
    "console": null,
    "ship": null,
    "suggest": null,
-   "default": "tng",
+   "pack": "ops",
+   "available": [
+    "tng",
+    "tos",
+    "ops"
+   ],
+   "expect": "ops"
+  },
+  {
+   "name": "ship-mode-skips-an-unavailable-suggestion",
+   "mode": "ship",
+   "player": "tos",
+   "console": "andorian",
+   "ship": "romulan",
+   "suggest": null,
+   "pack": null,
+   "available": [
+    "tng",
+    "tos",
+    "romulan"
+   ],
+   "expect": "romulan"
+  },
+  {
+   "name": "ship-mode-nothing-suggested-uses-the-players-theme",
+   "mode": "ship",
+   "player": "tos",
+   "console": null,
+   "ship": null,
+   "suggest": null,
+   "pack": null,
+   "available": [
+    "tng",
+    "tos"
+   ],
+   "expect": "tos"
+  },
+  {
+   "name": "ship-mode-nothing-usable-uses-tng",
+   "mode": "ship",
+   "player": "andorian",
+   "console": "x",
+   "ship": null,
+   "suggest": null,
+   "pack": null,
+   "available": [
+    "tng"
+   ],
+   "expect": "tng"
+  },
+  {
+   "name": "ship-mode-without-tng-uses-plain",
+   "mode": "ship",
+   "player": null,
+   "console": "x",
+   "ship": null,
+   "suggest": null,
+   "pack": null,
+   "available": [],
+   "expect": "plain"
+  },
+  {
+   "name": "fixed-mode-ignores-every-suggestion",
+   "mode": "fixed",
+   "player": "tos",
+   "console": "klingon",
+   "ship": "romulan",
+   "suggest": "soft",
+   "pack": "ops",
+   "available": [
+    "tng",
+    "tos",
+    "klingon",
+    "romulan",
+    "soft",
+    "ops"
+   ],
+   "expect": "tos"
+  },
+  {
+   "name": "fixed-mode-unavailable-choice-falls-to-tng",
+   "mode": "fixed",
+   "player": "andorian",
+   "console": "klingon",
+   "ship": null,
+   "suggest": null,
+   "pack": null,
+   "available": [
+    "tng",
+    "klingon"
+   ],
    "expect": "tng"
   }
  ],

@@ -1143,12 +1143,14 @@ def resolve_sound(event: str, params: Dict[str, Any], era_map: Optional[Dict[str
     return ("bell",) if caps.get("bell") and event in BELL_EVENTS else ("silence",)
 
 
-def select_era(player_era: Optional[str], use_ship_theme: bool, ship_theme: Optional[str], theme_to_era: Dict[str, str], default: str) -> str:
-    """The player's explicit era wins; otherwise, when 'use the ship's theme' is on, the ship's theme maps to an era; otherwise the default."""
+def select_era(player_era: Optional[str], theme_mode: str, ship_theme: Optional[str], player_theme: Optional[str], theme_to_era: Dict[str, str], default: str) -> str:
+    """The player's explicit era wins; otherwise the era of the theme in effect (the ship's suggested theme in `ship` mode, the
+    player's own theme in `fixed` mode) through the era index; otherwise the default era."""
     if player_era:
         return player_era
-    if use_ship_theme and ship_theme and ship_theme in theme_to_era:
-        return theme_to_era[ship_theme]
+    theme = ship_theme if (theme_mode == "ship" and ship_theme) else player_theme
+    if theme and theme in theme_to_era:
+        return theme_to_era[theme]
     return default
 
 
@@ -1619,15 +1621,21 @@ def resolve_slot(theme, screen, widget, n):
     return g.get(cls) if n == 0 else None
 
 
-def select_theme(player_choice, use_ship_theme, console_theme, ship_theme, suggest_theme, default):
-    """6.6 precedence: explicit choice, then (only if the setting is on) console, ship, screen suggestion, then default."""
-    if player_choice:
-        return player_choice
-    if use_ship_theme:
-        for t in (console_theme, ship_theme, suggest_theme):
-            if t:
+def select_theme(theme_mode, player_theme, console_theme, ship_theme, suggest_theme, pack_theme, available, default="tng"):
+    """6.6 precedence. `theme_mode` is `ship` (DEFAULT) or `fixed`; `player_theme` is the player's own console theme setting;
+    `available` is the set of theme ids the client has or can fetch (a built-in, or an announced theme pack).
+    fixed: the player's theme. ship: the first AVAILABLE of the console's theme, the ship's, the screen's suggest_theme and the
+    layout pack's theme hint; else the player's theme, else `default` (tng), else `plain`. A choice that is not available is skipped."""
+    def usable(t):
+        return bool(t) and t in available
+    if theme_mode == "ship":
+        for t in (console_theme, ship_theme, suggest_theme, pack_theme):
+            if usable(t):
                 return t
-    return default
+    for t in (player_theme, default):
+        if usable(t):
+            return t
+    return "plain"
 
 
 def resolve_theme(want, packs, builtin):

@@ -451,11 +451,11 @@ sr("guard-no-match", "No option's guard matches the parameter value: silence.", 
 dump("sound-resolution.json", {"description": "Sound resolution order (spec/09): local file named by the active era map, then the pack's sample, then the pack's recipe, then the terminal bell (clients that can ring it), then silence. Applied per event, so a partly filled local folder works. 'expect' is the result as JSON: [source, name] or ['staged', [per-stage results]].",
                                "vectors": SR,
                                "era_selection": [
-                                   {"name": "player-override-wins", "player_era": "tos", "use_ship_theme": True, "ship_theme": "klingon", "expect": "tos"},
-                                   {"name": "ship-theme-used-when-enabled", "player_era": None, "use_ship_theme": True, "ship_theme": "klingon", "expect": "klingon"},
-                                   {"name": "ship-theme-ignored-when-disabled", "player_era": None, "use_ship_theme": False, "ship_theme": "klingon", "expect": "tng"},
-                                   {"name": "unknown-theme-uses-default", "player_era": None, "use_ship_theme": True, "ship_theme": "mystery", "expect": "tng"},
-                                   {"name": "alias-theme", "player_era": None, "use_ship_theme": True, "ship_theme": "ops", "expect": "tng"}]})
+                                   {"name": "player-override-wins", "player_era": "tos", "theme_mode": "ship", "ship_theme": "klingon", "player_theme": "tng", "expect": "tos"},
+                                   {"name": "ship-theme-used-in-ship-mode", "player_era": None, "theme_mode": "ship", "ship_theme": "klingon", "player_theme": "tng", "expect": "klingon"},
+                                   {"name": "fixed-mode-uses-the-players-theme", "player_era": None, "theme_mode": "fixed", "ship_theme": "klingon", "player_theme": "tos", "expect": "tos"},
+                                   {"name": "unknown-theme-uses-default", "player_era": None, "theme_mode": "ship", "ship_theme": "mystery", "player_theme": "mystery2", "expect": "tng"},
+                                   {"name": "alias-theme", "player_era": None, "theme_mode": "ship", "ship_theme": "ops", "player_theme": "klingon", "expect": "tng"}]})
 import base64 as _b64
 RS = []
 
@@ -948,12 +948,18 @@ THEMES = {
         {"name": "motion-outside-the-closed-set", "ops": [{"op": "append", "path": "frame", "value": {"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "motion": {"kind": "spin", "dur": 1}}}], "expect": "schema"},
         {"name": "effect-outside-the-closed-set", "ops": [{"op": "set", "path": "effects", "value": {"lensflare": 1}}], "expect": "schema"},
         {"name": "code-is-not-a-field", "ops": [{"op": "set", "path": "script", "value": "return 1"}], "expect": "ok"}],
+    "available_note": "`available` is the set of theme ids the client has built in or can fetch as an announced theme pack; `plain` is always usable.",
     "selection": [
-        {"name": "explicit-choice-wins", "choice": "tos", "use_ship_theme": True, "console": "klingon", "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "tos"},
-        {"name": "ship-theme-off-ignores-suggestions", "choice": None, "use_ship_theme": False, "console": "klingon", "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "tng"},
-        {"name": "console-then-ship-then-screen", "choice": None, "use_ship_theme": True, "console": None, "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "romulan"},
-        {"name": "screen-suggestion-last", "choice": None, "use_ship_theme": True, "console": None, "ship": None, "suggest": "soft", "default": "tng", "expect": "soft"},
-        {"name": "nothing-suggested-uses-default", "choice": None, "use_ship_theme": True, "console": None, "ship": None, "suggest": None, "default": "tng", "expect": "tng"}],
+        {"name": "ship-mode-follows-the-console-theme", "mode": "ship", "player": "tos", "console": "klingon", "ship": "romulan", "suggest": "soft", "pack": "ops", "available": ["tng", "tos", "klingon", "romulan", "soft", "ops"], "expect": "klingon"},
+        {"name": "ship-mode-then-the-ships-theme", "mode": "ship", "player": "tos", "console": None, "ship": "romulan", "suggest": "soft", "pack": None, "available": ["tng", "tos", "romulan", "soft"], "expect": "romulan"},
+        {"name": "ship-mode-then-the-screen-suggestion", "mode": "ship", "player": "tos", "console": None, "ship": None, "suggest": "soft", "pack": "ops", "available": ["tng", "tos", "soft", "ops"], "expect": "soft"},
+        {"name": "ship-mode-then-the-pack-hint", "mode": "ship", "player": "tos", "console": None, "ship": None, "suggest": None, "pack": "ops", "available": ["tng", "tos", "ops"], "expect": "ops"},
+        {"name": "ship-mode-skips-an-unavailable-suggestion", "mode": "ship", "player": "tos", "console": "andorian", "ship": "romulan", "suggest": None, "pack": None, "available": ["tng", "tos", "romulan"], "expect": "romulan"},
+        {"name": "ship-mode-nothing-suggested-uses-the-players-theme", "mode": "ship", "player": "tos", "console": None, "ship": None, "suggest": None, "pack": None, "available": ["tng", "tos"], "expect": "tos"},
+        {"name": "ship-mode-nothing-usable-uses-tng", "mode": "ship", "player": "andorian", "console": "x", "ship": None, "suggest": None, "pack": None, "available": ["tng"], "expect": "tng"},
+        {"name": "ship-mode-without-tng-uses-plain", "mode": "ship", "player": None, "console": "x", "ship": None, "suggest": None, "pack": None, "available": [], "expect": "plain"},
+        {"name": "fixed-mode-ignores-every-suggestion", "mode": "fixed", "player": "tos", "console": "klingon", "ship": "romulan", "suggest": "soft", "pack": "ops", "available": ["tng", "tos", "klingon", "romulan", "soft", "ops"], "expect": "tos"},
+        {"name": "fixed-mode-unavailable-choice-falls-to-tng", "mode": "fixed", "player": "andorian", "console": "klingon", "ship": None, "suggest": None, "pack": None, "available": ["tng", "klingon"], "expect": "tng"}],
     "builtin": ["tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi", "plain"],
     "fallback": [
         {"name": "valid-pack-is-used", "want": "klingon", "packs": {"klingon": "ok"}, "expect": ["klingon", "pack"]},

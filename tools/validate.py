@@ -689,7 +689,7 @@ def run_conformance():
             ok()
     for v in sr["era_selection"]:
         idx = load(os.path.join(ROOT, "examples", "era-maps", "index.json"))
-        got = ref.select_era(v.get("player_era"), v["use_ship_theme"], v.get("ship_theme"), idx["theme_to_era"], idx["default"])
+        got = ref.select_era(v.get("player_era"), v["theme_mode"], v.get("ship_theme"), v.get("player_theme"), idx["theme_to_era"], idx["default"])
         if got != v["expect"]:
             fail("era-selection:%s got %r expected %r" % (v["name"], got, v["expect"]))
         else:
@@ -890,7 +890,7 @@ def run_conformance():
         else:
             ok()
     for c in tv["selection"]:
-        if ref.select_theme(c["choice"], c["use_ship_theme"], c["console"], c["ship"], c["suggest"], c["default"]) != c["expect"]:
+        if ref.select_theme(c["mode"], c["player"], c["console"], c["ship"], c["suggest"], c["pack"], set(c["available"]) | {"plain"}) != c["expect"]:
             fail("themes:selection:%s" % c["name"])
         else:
             ok()

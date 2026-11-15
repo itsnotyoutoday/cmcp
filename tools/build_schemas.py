@@ -199,7 +199,7 @@ SHIPREF = obj({
     "id": c("id"), "name": S, "class": S, "empire": c("ident"),
     "epoch": {"type": "integer", "minimum": 1, "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to"},
     "ai": {"type": "boolean", "description": "true while the ship is under AI control"},
-    "theme": {"type": "string", "description": "the ship's suggested theme; the player's own choice wins unless they set 'use the ship's theme'"},
+    "theme": {"type": "string", "description": "the ship's suggested theme; followed by default (the player's setting theme_mode is ship), ignored when the player sets theme_mode fixed"},
     "pack": obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"],
                 "the layout pack for this ship; must also be listed in packs[] or already announced in Cobra.Welcome"),
     "packs": arr(c("packref"), description="pack entries not yet announced (the client may need to fetch them)")},
@@ -211,7 +211,7 @@ add("cobra.console", obj({
                              "ai": {"type": "boolean", "description": "true: the AI crew holds this console; a player may take it with console.man"}}, ["id", "name"])),
     "readonly": {"type": "boolean", "description": "true: show the screen but do not offer commands (ship on AI, console manned by someone else)"},
     "reason": enum("manned", "unmanned", "boarded", "ai_on", "ai_off", "taken", "resume", "pack_changed", "handoff"),
-    "screen": c("screen_id"), "title": S, "theme": {"type": "string", "description": "a suggestion; overrides the ship's theme for this console only"},
+    "screen": c("screen_id"), "title": S, "theme": {"type": "string", "description": "a suggestion; overrides the ship's theme for this console only; followed in theme_mode ship, ignored in fixed"},
     "subscribe": arr(c("subspec"), description="packages the server will push while this console is active (implicit subscription)"),
     "commands": arr(c("cmdname"), description="commands accepted while this console is active")},
     ["rev", "ship", "console"]), "Cobra.Console: the active ship or console changed (plane b)", "Cobra.Console", "s2c", "console")

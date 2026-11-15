@@ -89,3 +89,14 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 5. `cmcp/audio` against `sound-resolution.json`, `recipe-params.json`; sounds from `assets/sounds/`.
 6. `cmcp/fetch` and the `cmcp-host` tool against `faults.json`.
 7. CobraMUSH hooks last, against the same transcripts.
+
+## 12.5 Player settings (the list a client implements)
+
+| Setting | Values | Default | Where specified |
+|---|---|---|---|
+| `theme_mode` | `ship` \| `fixed` | **`ship`** | 6.6, 19.9: follow the ship's suggested theme, or use the player's own |
+| `theme` | a theme id | `tng` (`plain` in gtf) | 6.6: the player's console theme; used in `fixed` mode and as the `ship`-mode fallback |
+| `textport_default` | `compact` \| `balanced` \| `large` | `balanced` | 6.13.1 |
+| `start_collapsed` | bool | off | 6.13.1: begin with the CMCP screen hidden |
+| `era`, sound folder, `bell`, volume | | see 9.8, 10 | chapters 9 and 10 |
+| per-pack consent | ask once per pack | ask | chapter 10 |

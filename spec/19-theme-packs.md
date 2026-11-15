@@ -97,8 +97,8 @@ A client in the `cell` class MUST draw a theme only through this rendition; a gp
 
 ## 19.9 Selection and how layout packs reference a theme
 
-- The theme a client uses is chosen by **6.6**: the player's explicit choice; then, **only if the setting "use the ship's theme" is on**, `Console.theme`, `Console.ship.theme`, the screen's `suggest_theme`; then the client's default. A theme id names either a built-in theme or an announced theme pack (`Welcome.packs`, `kind: "theme"`, same `id`). The setting defaults to off, and a client MUST NOT change theme or fetch a theme pack because of a suggestion unless it is on or the player chose it.
-- A **layout pack** MAY carry `theme: {id, version?}`: the theme it was designed for. It has the **same standing as `suggest_theme`** (a hint, subject to the rules above), and gives the server a way to say "this theme pack goes with this layout pack". It never forces anything.
+- The theme a client uses is chosen by **6.6**: with the player setting **`theme_mode`** = **`ship`** (the default) the first usable suggestion (`Console.theme`, `Console.ship.theme`, the screen's `suggest_theme`, the layout pack's `theme` hint), else the player's own `theme`, else `tng`, else `plain`; with `fixed` the player's own `theme`. A theme id names either a built-in theme or an announced theme pack (`Welcome.packs`, `kind: "theme"`, same `id`); a suggested pack counts as usable when the client can fetch it, and it is fetched (under the usual consent) only when it is the theme that wins the selection. In `fixed` mode a client MUST NOT change theme or fetch a theme pack because of a suggestion.
+- A **layout pack** MAY carry `theme: {id, version?}`: the theme it was designed for. It has the **same standing as `suggest_theme`** (a suggestion, last in the `ship`-mode order, ignored in `fixed` mode), and gives the server a way to say "this theme pack goes with this layout pack". It never forces anything.
 - A pack that replaces a built-in id (`tng`) is allowed: when selected and valid it is used instead of the built-in; when not, the built-in stands.
 
 ## 19.10 Fallback and limits

@@ -100,11 +100,10 @@ Fallbacks apply only to **optional** widgets (`joystick`, `scope`, `lights`) and
 
 - The server names the **screen**: `Cobra.Console.screen` is `std.operations` or `<pack id>/<screen id>`.
 - The **look** is the client's **theme** (`tng`, `soft`, `ops`, `romulan`, `klingon`, `tos`, `ferengi` in SquatClient; `plain` in gtf). The theme maps widgets to drawing code and defines token values.
-- The server MAY suggest a theme: `Console.ship.theme` (the ship's) and `Console.theme` / the screen's `suggest_theme` (this console's). The precedence for the theme a client uses:
-  1. the player's explicit theme choice for this game or globally;
-  2. if the player's setting **"use the ship's theme"** is on: `Console.theme`, then `Console.ship.theme`, then the screen's `suggest_theme`;
-  3. the client's default theme.
-  The setting defaults to **off** (the player's own choice wins); a client MUST NOT change the theme because of a suggestion unless the setting is on.
+- The server MAY suggest a theme: `Console.theme` / the screen's `suggest_theme` (this console's), `Console.ship.theme` (the ship's), and a layout pack's `theme` hint (19.9). Each empire's ship is meant to **look and feel different by default**, so a client follows these suggestions unless the player opts out. The player setting **`theme_mode`** is **`ship`** (the **default**) or **`fixed`**, and the player's own theme is the **`theme`** setting (the console theme; default `tng`, `plain` in gtf). The theme a client uses:
+  1. **`ship` mode** (default): the first suggestion the client can use, in the order `Console.theme`, `Console.ship.theme`, the screen's `suggest_theme`, the layout pack's `theme` hint, where "can use" means the client **has the theme built in or can fetch it** as an announced theme pack (19.1); a suggestion it cannot use is skipped. If none is usable: the player's own `theme`; else `tng`; else `plain`.
+  2. **`fixed` mode**: the player's own `theme`; if that is not available, `tng`, else `plain`. Suggestions are ignored.
+  A player who prefers one look everywhere sets `fixed`. Vectors `themes.json: selection`.
 - A theme may also be **deployed over the protocol** as a theme pack (`kind: "theme"`, chapter 19): data only, hashed, cached and consented like any pack, with the fallback chain pack → built-in of the same id → `plain`.
 - Sounds follow the same rule for the **era** (9.8): the era is chosen like the theme.
 

@@ -74,4 +74,4 @@ The squatter MUST: rewrite command ids (2.7); apply each peer's role (viewer: no
 
 ## 10.7 Safe defaults
 
-New installs: remote packs **ask once per pack**; "use the ship's theme" **off**; sounds **on** at moderate volume with the `ui` category lowest; terminal bell **off**; local sound folder **empty** and era **tng**; no outbound fetch from anywhere except the announced origin; the developer flags `dev_allow_loopback_http` and `dev_trust_loopback_selfsigned` **off** (and absent from release builds).
+New installs: remote packs **ask once per pack**; `theme_mode` **`ship`** (suggested themes are followed; a player who prefers one look sets `fixed`; a suggested theme pack is fetched only under the usual per-pack consent); sounds **on** at moderate volume with the `ui` category lowest; terminal bell **off**; local sound folder **empty** and era **tng**; no outbound fetch from anywhere except the announced origin; the developer flags `dev_allow_loopback_http` and `dev_trust_loopback_selfsigned` **off** (and absent from release builds).

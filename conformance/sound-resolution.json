@@ -373,36 +373,41 @@
   {
    "name": "player-override-wins",
    "player_era": "tos",
-   "use_ship_theme": true,
+   "theme_mode": "ship",
    "ship_theme": "klingon",
+   "player_theme": "tng",
    "expect": "tos"
   },
   {
-   "name": "ship-theme-used-when-enabled",
+   "name": "ship-theme-used-in-ship-mode",
    "player_era": null,
-   "use_ship_theme": true,
+   "theme_mode": "ship",
    "ship_theme": "klingon",
+   "player_theme": "tng",
    "expect": "klingon"
   },
   {
-   "name": "ship-theme-ignored-when-disabled",
+   "name": "fixed-mode-uses-the-players-theme",
    "player_era": null,
-   "use_ship_theme": false,
+   "theme_mode": "fixed",
    "ship_theme": "klingon",
-   "expect": "tng"
+   "player_theme": "tos",
+   "expect": "tos"
   },
   {
    "name": "unknown-theme-uses-default",
    "player_era": null,
-   "use_ship_theme": true,
+   "theme_mode": "ship",
    "ship_theme": "mystery",
+   "player_theme": "mystery2",
    "expect": "tng"
   },
   {
    "name": "alias-theme",
    "player_era": null,
-   "use_ship_theme": true,
+   "theme_mode": "ship",
    "ship_theme": "ops",
+   "player_theme": "klingon",
    "expect": "tng"
   }
  ]
