@@ -128,8 +128,8 @@ func TestMalformedFramesEndCMCP(t *testing.T) {
 
 func TestCommandFlow(t *testing.T) {
 	c := ready(t, Config{Name: "t", Version: "1", Kind: "headless"})
-	if _, err := c.Command(t0, "hatch.toggle", nil); err != ErrNotAllowed {
-		t.Errorf("no console: %v", err)
+	if _, err := c.Command(t0, "hatch.toggle", nil); err != ErrNotAboard {
+		t.Errorf("no ship: %v", err)
 	}
 	recv(c, t0, msg.PkgConsole, console(1, "s", 1, "operations", []string{"dmg.assign", "hatch.toggle"}))
 	c.Drain()

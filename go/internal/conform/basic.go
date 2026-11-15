@@ -166,6 +166,7 @@ type step struct {
 	Stack       *[]string         `json:"stack"`
 	Active      *string           `json:"active"`
 	Refcounts   map[string]int    `json:"refcounts"`
+	Aboard      *bool             `json:"aboard"`
 }
 
 func runScenarios(root string, raw []byte, rep *Report) {
@@ -247,6 +248,9 @@ func runScenarios(root string, raw []byte, rep *Report) {
 			}
 			if st.Active != nil && m.ActiveScreen() != *st.Active {
 				failf(label, "active %q, want %q", m.ActiveScreen(), *st.Active)
+			}
+			if st.Aboard != nil && m.Aboard() != *st.Aboard {
+				failf(label, "aboard %v, want %v", m.Aboard(), *st.Aboard)
 			}
 			if st.Refcounts != nil {
 				got := m.Refcounts()

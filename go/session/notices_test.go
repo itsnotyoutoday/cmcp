@@ -40,6 +40,7 @@ func TestNoticeLifecycle(t *testing.T) {
 func TestPulseRestartsOnAlertChange(t *testing.T) {
 	c := NewClient(Config{Name: "t", Version: "1", Kind: "tui"})
 	c.SetPulse(&PulseConfig{Class: "cell", Tuning: pulse.Default(), Mode: "full"})
+	c.m.OnConsole(&msg.Console{Rev: 1, Ship: msg.ShipInfo{ID: "s", Epoch: 1}}, t0) // aboard
 	c.alert, c.alertSince = "red", t0
 	if st := c.Pulse(t0.Add(400e6)); !st.Active || st.Phase != "on" {
 		t.Fatal(st)
@@ -63,12 +64,13 @@ func TestHitShakeAndAmbient(t *testing.T) {
 	c := NewClient(Config{Name: "t", Version: "1", Kind: "tui"})
 	c.SetShake(&ShakeConfig{Class: "cell", Tuning: shake.Default()})
 	c.SetAmbient(&AmbientConfig{Tuning: ambient.Default(), RecolourMode: "edge", ThemeEdge: "#ff7a3a"})
+	c.m.OnConsole(&msg.Console{Rev: 1, Ship: msg.ShipInfo{ID: "s", Epoch: 1}}, t0) // aboard
 	c.alert, c.alertSince = "red", t0
 	if l := c.Ambient(t0); l.Edge != "#ff7a3a" {
 		t.Fatal(l)
 	}
 	f := false
-	c.m.OnContext(&msg.Context{Rev: 1, Ship: msg.ContextShip{ID: "s", Epoch: 1}, Op: "push", Context: &msg.ContextEntry{Key: "room:x", Kind: "room", ID: "x", Screen: "std.command", Ambient: &f}}, t0)
+	c.m.OnContext(&msg.Context{Rev: 2, Ship: msg.ContextShip{ID: "s", Epoch: 1}, Op: "push", Context: &msg.ContextEntry{Key: "room:x", Kind: "room", ID: "x", Screen: "std.command", Ambient: &f}}, t0)
 	if l := c.Ambient(t0); l.Edge != "" {
 		t.Fatal("context opted out", l)
 	}

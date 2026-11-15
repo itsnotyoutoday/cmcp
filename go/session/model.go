@@ -25,6 +25,9 @@ import (
 //
 // Model is not safe for concurrent use.
 type Model struct {
+	// retired maps a ship id to the epoch the player left it at: late messages naming it at that epoch or lower
+	// are ignored (spec 3.1.1).
+	retired map[string]int
 	ship    string
 	epoch   int
 	rev     int
@@ -57,7 +60,7 @@ type ctxItem struct {
 
 // NewModel returns an empty model.
 func NewModel() *Model {
-	return &Model{store: data.NewStore("", 0), explicit: map[string]msg.SubSpec{}, granted: map[string]msg.SubStatus{}, screenHold: map[string]bool{}, screenSent: map[string]bool{}}
+	return &Model{retired: map[string]int{}, store: data.NewStore("", 0), explicit: map[string]msg.SubSpec{}, granted: map[string]msg.SubStatus{}, screenHold: map[string]bool{}, screenSent: map[string]bool{}}
 }
 
 // Store exposes the data store (read-mostly).
@@ -67,6 +70,8 @@ func (m *Model) Store() *data.Store { return m.store }
 const (
 	ActIgnoreOldConsole = "ignore_old_console"
 	ActIgnoreOldContext = "ignore_old_context"
+	ActIgnoreRetired    = "ignore_retired_ship"
+	ActNoShip           = "no_ship"
 	ActIgnoreStalePush  = "ignore_stale_push"
 	ActIgnoreStalePop   = "ignore_stale_pop"
 	ActResetShip        = "reset_ship"
@@ -202,6 +207,11 @@ func subPkgs(items ...*ctxItem) []string {
 }
 
 func (m *Model) resetShip(id string, epoch int) {
+	if m.ship != "" && m.ship != NoShipID && m.ship != id {
+		if m.retired[m.ship] < m.epoch {
+			m.retired[m.ship] = m.epoch // leaving a ship for another retires it too
+		}
+	}
 	m.store.Reset(id, epoch)
 	m.explicit = map[string]msg.SubSpec{}
 	m.granted = map[string]msg.SubStatus{}
@@ -211,6 +221,18 @@ func (m *Model) resetShip(id string, epoch int) {
 	m.local, m.pinned = "", false
 	m.screenHold, m.screenSent = map[string]bool{}, map[string]bool{}
 	m.ship, m.epoch = id, epoch
+}
+
+// NoShipID is the ship id of the "no ship" sentinel Cobra.Console (spec 3.1.1); it is never a real ship.
+const NoShipID = "none"
+
+// Aboard is true only while the most recent Cobra.Console or Cobra.Context of this connection names a real ship
+// (id not "none"). A retained ship, ship id or Space.Ship.Status is never proof of being aboard.
+func (m *Model) Aboard() bool { return m.ship != "" && m.ship != NoShipID }
+
+func (m *Model) retiredShip(id string, epoch int) bool {
+	e, ok := m.retired[id]
+	return ok && id != NoShipID && epoch <= e
 }
 
 // Disconnect discards everything, including the rev counter (the server's counters restart on a
@@ -248,6 +270,25 @@ func (m *Model) OnConsole(c *msg.Console, now time.Time) []string {
 	m.rev = c.Rev
 	var acts []string
 	sh := c.Ship
+	if m.retiredShip(sh.ID, sh.Epoch) {
+		return []string{ActIgnoreRetired}
+	}
+	if sh.ID == NoShipID {
+		// 3.1.1: the "no ship" state: drop the ship model, every data document, all subscriptions (explicit too)
+		// and all contexts; remember the retired ship; draw no CMCP screen. A repeated sentinel changes nothing.
+		if m.Aboard() {
+			if e := m.retired[m.ship]; m.epoch > e || e == 0 {
+				m.retired[m.ship] = m.epoch
+			}
+		}
+		if m.ship != NoShipID || m.epoch != sh.Epoch || len(m.stack) > 0 || len(m.explicit) > 0 {
+			m.resetShip(NoShipID, sh.Epoch)
+			acts = append(acts, ActResetShip)
+		}
+		m.ai, m.shipInfo, m.have, m.reason = false, msg.ShipInfo{}, false, c.Reason
+		m.shown = ""
+		return append(acts, ActNoShip, ActShow+"none")
+	}
 	if sh.ID != m.ship || sh.Epoch != m.epoch {
 		m.resetShip(sh.ID, sh.Epoch)
 		acts = append(acts, ActResetShip)
@@ -294,6 +335,9 @@ func (m *Model) OnContext(c *msg.Context, now time.Time) []string {
 	}
 	m.rev = c.Rev
 	var acts []string
+	if m.retiredShip(c.Ship.ID, c.Ship.Epoch) {
+		return []string{ActIgnoreRetired}
+	}
 	if c.Ship.ID != m.ship || c.Ship.Epoch != m.epoch {
 		m.resetShip(c.Ship.ID, c.Ship.Epoch)
 		m.shipInfo = msg.ShipInfo{ID: c.Ship.ID, Epoch: c.Ship.Epoch}

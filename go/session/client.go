@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
 	"github.com/itsnotyoutoday/cmcp/go/data"
 	"github.com/itsnotyoutoday/cmcp/go/frame"
 	"github.com/itsnotyoutoday/cmcp/go/msg"
@@ -90,8 +91,11 @@ func (c Config) protos() []int {
 
 // Client errors returned by the user-action methods.
 var (
-	ErrNotReady       = errors.New("session: CMCP is not ready")
-	ErrUnknownVerb    = errors.New("session: verb is not in the server's catalogue")
+	ErrNotReady    = errors.New("session: CMCP is not ready")
+	ErrUnknownVerb = errors.New("session: verb is not in the server's catalogue")
+	// ErrNotAboard: with no ship (spec 3.1.1) a verb that needs a console, a room or a team fails with not_available and
+	// the hint NotAboardHint.
+	ErrNotAboard      = errors.New("session: not_available: " + NotAboardHint)
 	ErrNotAllowed     = errors.New("session: verb not allowed from the current console (or read-only)")
 	ErrThrottled      = errors.New("session: sending too fast; dropped")
 	ErrTooManySubs    = errors.New("session: too many subscriptions")
@@ -662,6 +666,7 @@ func (c *Client) applyActions(acts []string) {
 		case a == ActResetShip:
 			c.generation++
 			c.events, c.alert, c.scans = nil, "", nil
+			c.alertSince, c.fx.cur, c.fx.shownLook, c.shownPulse = time.Time{}, nil, ambient.Look{}, pulse.Steady
 			for id, p := range c.pend {
 				c.note(Note{Kind: NoteReply, Result: &CmdResult{ID: id, Cmd: p.cmd, Err: "stale"}})
 				delete(c.pend, id)
@@ -945,7 +950,12 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	if !ok {
 		return Ticket{}, ErrUnknownVerb
 	}
-	if !c.catalogComplete || !c.m.CanSend(name) {
+	if !c.m.Aboard() {
+		if len(spec.Consoles) > 0 {
+			return Ticket{}, ErrNotAboard
+		}
+		// a verb usable anywhere (board, ai, ...) still works with no ship
+	} else if !c.catalogComplete || !c.m.CanSend(name) {
 		return Ticket{}, ErrNotAllowed
 	}
 	norm, err := ValidateArgs(spec, args, CIDsFromContacts(c.m.Store().Doc(msg.PkgContacts)))
@@ -1080,6 +1090,7 @@ func (c *Client) UI() *UI {
 		Scans:   copyScans(c.scans),
 		Notice:  c.shownNotice,
 		Pulse:   c.shownPulse,
+		aboard:  c.m.Aboard(),
 		Ambient: c.fx.shownLook,
 	}
 	for _, p := range c.m.Store().Packages() {

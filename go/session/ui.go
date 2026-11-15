@@ -151,6 +151,8 @@ type UI struct {
 	// the last Tick/Notify time; Client.Notice(now) is exact.
 	Notice *notice.Notice
 
+	aboard bool
+
 	// Pulse is the red-alert pulse as of the last Tick (see SetPulse). For a cell client Tick marks the UI dirty on
 	// every phase flip; a gpu client calls Client.Pulse(now) per frame.
 	Pulse pulse.State
@@ -247,3 +249,11 @@ func (u *UI) CtxLocal() map[string]any {
 	}
 	return nil
 }
+
+// NotAboardHint is the hint of a verb refused because the player is on no ship (spec 3.1.1).
+const NotAboardHint = "You are not aboard a ship"
+
+// Aboard is true only while the most recent Cobra.Console or Cobra.Context names a real ship (id not "none"). A
+// retained ship, ship id or Space.Ship.Status is never proof of being aboard: the ship-room frame, the alert
+// ambience, the hit shake and the alert sound depend on this and nothing else.
+func (u *UI) Aboard() bool { return u != nil && u.aboard }

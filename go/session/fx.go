@@ -63,7 +63,7 @@ func (c *Client) SetShake(cfg *ShakeConfig) {
 
 func (c *Client) ambientAt(now time.Time) ambient.Look {
 	cfg := c.fx.amb
-	if cfg == nil {
+	if cfg == nil || !c.m.Aboard() {
 		return ambient.Look{}
 	}
 	if e := c.m.ActiveEntry(); e != nil && e.Ambient != nil && !*e.Ambient {
@@ -93,7 +93,7 @@ func ms(t time.Time) float64 { return float64(t.UnixNano()) / 1e6 }
 // onHit starts a shake for a `hit` event on the player's own ship (data.cid "self"), subject to the limiter.
 func (c *Client) onHit(now time.Time, ev *msg.Event) {
 	cfg := c.fx.shk
-	if cfg == nil || ev.Type != "hit" || !shake.Enabled(cfg.Player, cfg.Tuning) {
+	if cfg == nil || !c.m.Aboard() || ev.Type != "hit" || !shake.Enabled(cfg.Player, cfg.Tuning) {
 		return
 	}
 	if cid, _ := ev.Data["cid"].(string); cid != "self" {
@@ -127,7 +127,7 @@ func (c *Client) Shake(now time.Time) ShakeState {
 
 func (c *Client) shakeAt(now time.Time) ShakeState {
 	cfg, cur := c.fx.shk, c.fx.cur
-	if cfg == nil || cur == nil {
+	if cfg == nil || cur == nil || !c.m.Aboard() {
 		return ShakeState{Index: -1}
 	}
 	t := ms(now) - ms(cur.start)
@@ -169,4 +169,11 @@ func (c *Client) tickFx(now time.Time) bool {
 		}
 	}
 	return changed
+}
+
+// Aboard says whether the player is aboard a real ship (see UI.Aboard).
+func (c *Client) Aboard() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.m.Aboard()
 }
