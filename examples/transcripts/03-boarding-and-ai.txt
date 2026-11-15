@@ -1,0 +1,16 @@
+# Transcript 3: boarding another ship, then an AI takeover while a screen is open.
+
+      # player is manning Operations on ss-booty-king (epoch 1), data flowing with seq 41 ...
+      # the player types: board bortas
+S->C  Cobra.Console      {"rev":5,"ship":{"id":"kdf-bortas","name":"IKV Bortas","class":"Raider","empire":"klingon","epoch":2,"ai":false,"theme":"klingon","pack":{"id":"fspace
+      ff fa c9 43 6f 62 72 61 2e 43 6f 6e 73 6f 6c 65 20 7b 22 72 65 76 22 3a 35 2c 22 73 68 69 70 22 3a 7b 22 69 64 22 3a 22 6b 64 66 2d 62 6f 72 74 61 73 22 2c 22 6e 61 6d 65 22 3a 22 49 4b 56 20 42 6f 72 74 61 73 22 2c 22 63 6c 61 73 73 22 3a  ...
+      # client: ship id/epoch changed -> discard ALL old state, drop old subscriptions, show built-in theme while it fetches pack fspace-klingon
+S->C  Space.Weapons        full seq 1 epoch 2 (ship kdf-bortas); a late Space.Power seq 42 epoch 1 for ss-booty-king is DROPPED as stale
+      # an admin runs: ai on   (on the boarded ship)
+S->C  Cobra.Console      {"rev":6,"ship":{"id":"kdf-bortas","name":"IKV Bortas","class":"Raider","empire":"klingon","epoch":2,"ai":true,"theme":"klingon","pack":{"id":"fspace-
+      ff fa c9 43 6f 62 72 61 2e 43 6f 6e 73 6f 6c 65 20 7b 22 72 65 76 22 3a 36 2c 22 73 68 69 70 22 3a 7b 22 69 64 22 3a 22 6b 64 66 2d 62 6f 72 74 61 73 22 2c 22 6e 61 6d 65 22 3a 22 49 4b 56 20 42 6f 72 74 61 73 22 2c 22 63 6c 61 73 73 22 3a  ...
+      # the screen stays open, read-only; the player clicks FIRE anyway (should not be possible, but a click raced the message):
+C->S  Cobra.Cmd          {"id":31,"cmd":"weapon.fire","args":{"mount":"all"},"epoch":2}
+      ff fa c9 43 6f 62 72 61 2e 43 6d 64 20 7b 22 69 64 22 3a 33 31 2c 22 63 6d 64 22 3a 22 77 65 61 70 6f 6e 2e 66 69 72 65 22 2c 22 61 72 67 73 22 3a 7b 22 6d 6f 75 6e 74 22 3a 22 61 6c 6c 22 7d 2c 22 65 70 6f 63 68 22 3a 32 7d ff f0
+S->C  Cobra.Reply        {"id":31,"ok":false,"err":"ship_on_ai","hint":"This ship is under AI control. Take it back with: ai off","hint_cmd":"ai off"}
+      ff fa c9 43 6f 62 72 61 2e 52 65 70 6c 79 20 7b 22 69 64 22 3a 33 31 2c 22 6f 6b 22 3a 66 61 6c 73 65 2c 22 65 72 72 22 3a 22 73 68 69 70 5f 6f 6e 5f 61 69 22 2c 22 68 69 6e 74 22 3a 22 54 68 69 73 20 73 68 69 70 20 69 73 20 75 6e 64 65 72  ...

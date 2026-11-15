@@ -1,0 +1,11 @@
+{
+  "package": "Cobra.Cmd",
+  "payload": {
+    "id": 19,
+    "cmd": "tractor.lock",
+    "args": {
+      "cid": 17
+    },
+    "epoch": 1
+  }
+}

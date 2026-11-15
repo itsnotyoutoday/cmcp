@@ -1,0 +1,7 @@
+{
+  "package": "Cobra.Error",
+  "payload": {
+    "code": "not_ready",
+    "text": "send Cobra.Hello first"
+  }
+}

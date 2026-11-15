@@ -1,0 +1,11 @@
+{
+  "package": "Sound.Play",
+  "payload": {
+    "event": "shield_hit",
+    "params": {
+      "facing": "port",
+      "strength": 0.7,
+      "pan": -0.7
+    }
+  }
+}

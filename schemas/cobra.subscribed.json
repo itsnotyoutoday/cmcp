@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.subscribed.json",
+  "title": "Cobra.Subscribed: the active subscription set",
+  "type": "object",
+  "properties": {
+    "subs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pkg": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pkgname"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "err": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/errcode"
+          },
+          "rate_ms": {
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "console",
+              "client"
+            ]
+          }
+        },
+        "required": [
+          "pkg",
+          "ok"
+        ]
+      },
+      "description": "the complete active set after the change, with a failure entry for each rejected request"
+    }
+  },
+  "required": [
+    "subs"
+  ]
+}

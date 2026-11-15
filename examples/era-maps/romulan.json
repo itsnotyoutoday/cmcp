@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "id": "romulan",
+  "title": "Romulan-style",
+  "folder": "romulan",
+  "notes": "Contains no audio. Put your own recordings in <local sound folder>/romulan/ using these names; any file you leave out falls back to the pack's sound, then to a synthesised one. ",
+  "events": {
+    "red_alert": [
+      {
+        "stages": [
+          {
+            "at_s": 0,
+            "file": "romulan/red_alert.wav",
+            "loop": true
+          }
+        ],
+        "on_stop": {
+          "file": "romulan/alert_clear.wav"
+        }
+      }
+    ],
+    "yellow_alert": [
+      {
+        "file": "romulan/yellow_alert.wav",
+        "loop": true
+      }
+    ],
+    "alert_clear": [
+      {
+        "file": "romulan/alert_clear.wav"
+      }
+    ],
+    "phaser_fire": [
+      {
+        "files": [
+          "romulan/phaser_1.wav",
+          "romulan/phaser_2.wav"
+        ]
+      }
+    ],
+    "torpedo_launch": [
+      {
+        "file": "romulan/torpedo_launch.wav"
+      }
+    ],
+    "torpedo_hit": [
+      {
+        "file": "romulan/torpedo_hit.wav"
+      }
+    ],
+    "shield_hit": [
+      {
+        "file": "romulan/shield_hit.wav"
+      }
+    ],
+    "hull_hit": [
+      {
+        "files": [
+          "romulan/hull_hit_1.wav",
+          "romulan/hull_hit_2.wav"
+        ]
+      }
+    ],
+    "explosion": [
+      {
+        "file": "romulan/explosion.wav"
+      }
+    ],
+    "ship_destroyed": [
+      {
+        "file": "romulan/ship_destroyed.wav"
+      }
+    ],
+    "door_open": [
+      {
+        "file": "romulan/door_open.wav"
+      }
+    ],
+    "door_close": [
+      {
+        "file": "romulan/door_close.wav"
+      }
+    ],
+    "comm_beep": [
+      {
+        "file": "romulan/comm_beep.wav"
+      }
+    ],
+    "hail": [
+      {
+        "file": "romulan/hail.wav"
+      }
+    ],
+    "tractor_engage": [
+      {
+        "file": "romulan/tractor.wav"
+      }
+    ],
+    "warp_engage": [
+      {
+        "file": "romulan/warp_engage.wav"
+      }
+    ],
+    "warp_drop": [
+      {
+        "file": "romulan/warp_drop.wav"
+      }
+    ],
+    "engine_hum": [
+      {
+        "file": "romulan/engine_hum.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ]
+  }
+}

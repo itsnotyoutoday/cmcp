@@ -1,0 +1,9 @@
+{
+  "package": "Cobra.Reply",
+  "payload": {
+    "id": 23,
+    "ok": false,
+    "err": "stale_ship",
+    "hint": "You boarded another ship; the command was for the old one."
+  }
+}

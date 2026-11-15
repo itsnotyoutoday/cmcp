@@ -1,0 +1,14 @@
+{
+  "package": "Cobra.Subscribe",
+  "payload": {
+    "subs": [
+      {
+        "pkg": "Space.Nav",
+        "rate_ms": 500
+      },
+      {
+        "pkg": "Space.Fuel"
+      }
+    ]
+  }
+}

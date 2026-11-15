@@ -1,0 +1,15 @@
+{
+  "package": "Space.Tractor",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "lock": {
+        "cid": 17,
+        "name": "UFP40EA1"
+      }
+    }
+  }
+}

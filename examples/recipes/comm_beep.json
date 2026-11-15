@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "comm_beep",
+  "duration": 0.32,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1760
+      },
+      "amp": {
+        "peak": 0.3,
+        "a": 0.003,
+        "d": 0.04,
+        "s": 0.5,
+        "r": 0.05
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 2349
+      },
+      "amp": {
+        "peak": 0.3,
+        "a": 0.003,
+        "d": 0.04,
+        "s": 0.5,
+        "r": 0.08
+      },
+      "delay": 0.12
+    }
+  ],
+  "vary": {
+    "pitch_cents": [
+      -12,
+      12
+    ],
+    "gain_db": [
+      -1,
+      0
+    ],
+    "seed": "event"
+  }
+}

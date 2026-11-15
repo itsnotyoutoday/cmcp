@@ -1,0 +1,425 @@
+{
+  "package": "Cobra.Welcome",
+  "payload": {
+    "proto": 1,
+    "session": "s-7f3a91",
+    "server": {
+      "name": "Evennia",
+      "build": "poc-0.1"
+    },
+    "ship": {
+      "id": "ss-booty-king",
+      "name": "SS Booty King",
+      "class": "Marauder"
+    },
+    "packages": [
+      "Space.Damage.Stat",
+      "Space.Damage.Teams",
+      "Space.Power",
+      "Space.Power.Group",
+      "Space.Ops.Stat",
+      "Space.Tractor",
+      "Space.Contacts",
+      "Space.Ship.Status",
+      "Space.Nav",
+      "Space.Weapons",
+      "Space.Shields",
+      "Space.Fuel",
+      "Space.Comms",
+      "Space.Scan.Report"
+    ],
+    "commands": [
+      {
+        "name": "dmg.assign",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "dmg assign {team}={system}",
+        "status": "live-verified",
+        "args": {
+          "team": {
+            "type": "int",
+            "min": 1,
+            "max": 20
+          },
+          "system": {
+            "type": "string",
+            "maxlen": 64
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "power.set",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "power {target}={value}",
+        "status": "live-verified",
+        "args": {
+          "target": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+            "maxlen": 16
+          }
+        },
+        "rate_per_s": 4
+      },
+      {
+        "name": "eng.main",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "eng main {value}",
+        "status": "live-verified",
+        "args": {
+          "value": {
+            "type": "string",
+            "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+            "maxlen": 16
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "eng.aux",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "eng aux {value}",
+        "status": "live-verified",
+        "args": {
+          "value": {
+            "type": "string",
+            "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+            "maxlen": 16
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "hatch.toggle",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "hatch",
+        "status": "live-verified",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "dock.doors",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "dd {state}",
+        "status": "live-verified",
+        "args": {
+          "state": {
+            "type": "enum",
+            "values": [
+              "open",
+              "close"
+            ]
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "tractor.lock",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "tractor lock {cid}",
+        "status": "live-verified",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "tractor.engage",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "tractor engage",
+        "status": "live-verified",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "tractor.reset",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "tractor reset",
+        "status": "live-verified",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "scan.srs",
+        "consoles": [
+          "operations",
+          "science"
+        ],
+        "mutating": false,
+        "text": "srs",
+        "status": "live-verified",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "scan.lrs",
+        "consoles": [
+          "operations",
+          "science"
+        ],
+        "mutating": false,
+        "text": "lrs",
+        "status": "live-verified",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "scan.passive",
+        "consoles": [
+          "operations",
+          "science"
+        ],
+        "mutating": false,
+        "text": "passive {cid}",
+        "status": "live-verified",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "scan.internal",
+        "consoles": [
+          "operations",
+          "science"
+        ],
+        "mutating": false,
+        "text": "internal {cid}",
+        "status": "live-verified",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "scan.dock",
+        "consoles": [
+          "operations",
+          "science"
+        ],
+        "mutating": false,
+        "text": "dockscan {cid}",
+        "status": "live-verified",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "target.lock",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "lock {cid}",
+        "status": "component-model",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "weapon.fire",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "fire {mount}",
+        "status": "component-model",
+        "args": {
+          "mount": {
+            "type": "string",
+            "maxlen": 64
+          }
+        },
+        "rate_per_s": 3
+      },
+      {
+        "name": "weapon.torpedo",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "launch {tube}",
+        "status": "component-model",
+        "args": {
+          "tube": {
+            "type": "int",
+            "min": 1,
+            "max": 16
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "helm.stick",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "class": "continuous",
+        "text": "(helm stick)",
+        "status": "proposed",
+        "args": {
+          "yaw": {
+            "type": "number",
+            "min": -1,
+            "max": 1
+          },
+          "pitch": {
+            "type": "number",
+            "min": -1,
+            "max": 1
+          },
+          "throttle": {
+            "type": "number",
+            "min": 0,
+            "max": 1
+          }
+        },
+        "rate_per_s": 10
+      },
+      {
+        "name": "ship.board",
+        "consoles": [],
+        "mutating": true,
+        "text": "board {ship}",
+        "status": "proposed",
+        "args": {
+          "ship": {
+            "type": "string",
+            "maxlen": 64
+          }
+        },
+        "rate_per_s": 0.5
+      },
+      {
+        "name": "ship.ai",
+        "consoles": [],
+        "mutating": true,
+        "text": "ai {state}",
+        "status": "proposed",
+        "args": {
+          "state": {
+            "type": "enum",
+            "values": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "rate_per_s": 0.5
+      }
+    ],
+    "consoles": [
+      {
+        "id": "operations",
+        "name": "Operations Console",
+        "screens": [
+          "fspace-std/operations",
+          "fspace-std/power",
+          "fspace-std/damage"
+        ]
+      },
+      {
+        "id": "tactical",
+        "name": "Tactical Console",
+        "screens": [
+          "fspace-std/tactical"
+        ]
+      },
+      {
+        "id": "science",
+        "name": "Science Console",
+        "screens": [
+          "fspace-std/sensors"
+        ]
+      },
+      {
+        "id": "navigation",
+        "name": "Navigation Console",
+        "screens": [
+          "fspace-std/helm"
+        ]
+      }
+    ],
+    "limits": {
+      "max_subs": 24,
+      "cmd_rate_per_s": 10,
+      "max_msg": 16384,
+      "max_resync_per_s": 1
+    },
+    "assets": {
+      "origin": "https://game.example:4443",
+      "index": "/cmcp/v1/index.json"
+    },
+    "packs": [
+      {
+        "id": "fspace-std",
+        "kind": "layout",
+        "version": "1.0.0",
+        "sha256": "fa256b74eeaf9e78c0c9e6533da92841bb0c4a9190d2501fb79d643c31023d98",
+        "size": 39127,
+        "inline": true,
+        "url": "https://game.example:4443/cmcp/v1/blob/fa256b74eeaf9e78c0c9e6533da92841bb0c4a9190d2501fb79d643c31023d98",
+        "needs": {
+          "proto": 1
+        }
+      },
+      {
+        "id": "fspace-sounds",
+        "kind": "sounds",
+        "version": "1.0.0",
+        "sha256": "dfe86b6156491819c1b88c94ebc27130d4ac213c5b2bbb5a0a5ac265b0a6a135",
+        "size": 16275,
+        "url": "https://game.example:4443/cmcp/v1/blob/dfe86b6156491819c1b88c94ebc27130d4ac213c5b2bbb5a0a5ac265b0a6a135"
+      }
+    ],
+    "features": [
+      "sound.recipes",
+      "ships",
+      "packs.inline"
+    ]
+  }
+}

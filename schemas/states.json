@@ -1,0 +1,808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/states.json",
+  "title": "CMCP package state documents",
+  "$defs": {
+    "damage_stat": {
+      "type": "object",
+      "properties": {
+        "hull": {
+          "type": "object",
+          "properties": {
+            "cur": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "cur",
+            "max"
+          ]
+        },
+        "systems": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "cur": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "cur",
+              "max"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_]{1,64}$"
+          }
+        }
+      },
+      "required": [
+        "hull",
+        "systems"
+      ],
+      "description": "Space.Damage.Stat. Names are exactly the game prints them (Port_Nacelle). Hull is the hull status line."
+    },
+    "damage_teams": {
+      "type": "object",
+      "properties": {
+        "teams": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "crew": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "assign": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "crew",
+              "assign"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,2}$"
+          }
+        },
+        "assignable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "system names dmg assign accepts; optional, the UI falls back to the Damage.Stat names"
+        }
+      },
+      "required": [
+        "teams"
+      ]
+    },
+    "power": {
+      "type": "object",
+      "properties": {
+        "pools": {
+          "type": "object",
+          "properties": {
+            "main_w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "aux_w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "battery_w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "total_w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            }
+          },
+          "required": [
+            "main_w",
+            "aux_w",
+            "battery_w",
+            "total_w"
+          ]
+        },
+        "components": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "pct": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+            }
+          },
+          "required": [
+            "w",
+            "pct"
+          ]
+        },
+        "repair": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "pct": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+            }
+          },
+          "required": [
+            "w",
+            "pct"
+          ]
+        },
+        "battery_charge": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+            },
+            "pct": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+            }
+          },
+          "required": [
+            "w",
+            "pct"
+          ]
+        },
+        "groups": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "pct": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+              },
+              "w": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+              }
+            },
+            "required": [
+              "name",
+              "pct",
+              "w"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]?$"
+          }
+        }
+      },
+      "required": [
+        "pools",
+        "groups"
+      ]
+    },
+    "power_group": {
+      "type": "object",
+      "properties": {
+        "groups": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "pct": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+              },
+              "w": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+              },
+              "components": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "share_pct": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+                    },
+                    "consumption_pct": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+                    },
+                    "powered_pct": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+                    },
+                    "priority": {
+                      "type": "string"
+                    },
+                    "requested_w": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+                    },
+                    "unit_w": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+                    }
+                  },
+                  "required": [
+                    "share_pct",
+                    "consumption_pct",
+                    "powered_pct",
+                    "priority",
+                    "requested_w",
+                    "unit_w"
+                  ]
+                },
+                "propertyNames": {
+                  "pattern": "^[A-Za-z0-9_]{1,64}$"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "pct",
+              "w",
+              "components"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]?$"
+          }
+        }
+      },
+      "required": [
+        "groups"
+      ]
+    },
+    "ops_stat": {
+      "type": "object",
+      "properties": {
+        "transponder": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            },
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "on"
+          ]
+        },
+        "vessel": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "class": {
+              "type": "string"
+            },
+            "mass": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "visibility_m": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "name",
+            "class"
+          ]
+        },
+        "hatch": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "can_land": {
+          "type": "boolean"
+        },
+        "can_launch": {
+          "type": "boolean"
+        },
+        "docking_doors": {
+          "enum": [
+            "not_present",
+            "open",
+            "closed"
+          ]
+        }
+      },
+      "required": [
+        "transponder",
+        "vessel",
+        "hatch",
+        "docking_doors"
+      ]
+    },
+    "tractor": {
+      "type": "object",
+      "properties": {
+        "power_pct": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+        },
+        "integrity_pct": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "room": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "room"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cid"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "engaged": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "integrity_pct",
+        "destination",
+        "lock",
+        "engaged"
+      ]
+    },
+    "contacts": {
+      "type": "object",
+      "properties": {
+        "contacts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "cid": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/intid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "speed_mps": {
+                "type": "number"
+              },
+              "bearing": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/bearing"
+              },
+              "rel": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/bearing"
+              },
+              "distance_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "distance_text": {
+                "type": "string"
+              },
+              "facing": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "iff": {
+                "enum": [
+                  "friend",
+                  "hostile",
+                  "neutral",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "cid",
+              "name",
+              "bearing",
+              "distance_m"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,8}$"
+          }
+        }
+      },
+      "required": [
+        "contacts"
+      ]
+    },
+    "ship_status": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "alert": {
+          "enum": [
+            "green",
+            "yellow",
+            "red"
+          ]
+        },
+        "hull": {
+          "type": "object",
+          "properties": {
+            "cur": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "cur",
+            "max"
+          ]
+        },
+        "shields_pct": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+        },
+        "core_pct": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+        },
+        "power_pct": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cid"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "alert",
+        "hull"
+      ]
+    },
+    "nav": {
+      "type": "object",
+      "properties": {
+        "speed_mps": {
+          "type": "number"
+        },
+        "bearing": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/bearing"
+        },
+        "heading": {
+          "type": "object",
+          "properties": {
+            "az": {
+              "type": "number"
+            },
+            "mark": {
+              "type": "number"
+            },
+            "roll": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "az",
+            "mark"
+          ]
+        },
+        "warp": {
+          "type": "object",
+          "properties": {
+            "factor": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        "position": {
+          "type": "object",
+          "properties": {
+            "quadrant": {
+              "type": "string"
+            },
+            "sector": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "system": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        }
+      },
+      "required": [
+        "speed_mps",
+        "bearing"
+      ]
+    },
+    "weapons": {
+      "type": "object",
+      "properties": {
+        "mounts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "ready",
+                  "charging",
+                  "firing",
+                  "offline",
+                  "cooldown"
+                ]
+              },
+              "charge_pct": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+              },
+              "arc": {
+                "type": "string"
+              },
+              "range_m": {
+                "type": "number"
+              },
+              "target_cid": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "type",
+              "state"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_]{1,64}$"
+          }
+        },
+        "tubes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "enum": [
+                  "empty",
+                  "loading",
+                  "loaded",
+                  "firing",
+                  "offline"
+                ]
+              },
+              "loaded": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]?$"
+          }
+        },
+        "stock": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_ ]{1,32}$"
+          }
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "cid"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mounts"
+      ]
+    },
+    "shields": {
+      "type": "object",
+      "properties": {
+        "up": {
+          "type": "boolean"
+        },
+        "facings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "pct": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+              },
+              "strength": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              }
+            },
+            "required": [
+              "pct"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^(fore|aft|port|starboard|dorsal|ventral)$"
+          }
+        },
+        "frequency": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "up",
+        "facings"
+      ]
+    },
+    "fuel": {
+      "type": "object",
+      "properties": {
+        "tanks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "cur": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cur",
+              "max"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_ ]{1,32}$"
+          }
+        }
+      },
+      "required": [
+        "tanks"
+      ]
+    },
+    "comms": {
+      "type": "object",
+      "properties": {
+        "channels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "freq": {
+                "type": "number"
+              },
+              "active": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[0-9]{1,3}$"
+          }
+        },
+        "transmitting": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "channels"
+      ]
+    }
+  }
+}

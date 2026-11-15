@@ -1,0 +1,12 @@
+{
+  "package": "Cobra.Server",
+  "payload": {
+    "proto": [
+      1
+    ],
+    "server": "CobraMUSH",
+    "game": "Frontier Space",
+    "build": "7.0.0",
+    "max": 65536
+  }
+}

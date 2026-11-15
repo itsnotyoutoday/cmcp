@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "id": "ferengi",
+  "title": "Ferengi-style",
+  "folder": "ferengi",
+  "notes": "Contains no audio. Put your own recordings in <local sound folder>/ferengi/ using these names; any file you leave out falls back to the pack's sound, then to a synthesised one. ",
+  "events": {
+    "red_alert": [
+      {
+        "stages": [
+          {
+            "at_s": 0,
+            "file": "ferengi/red_alert.wav",
+            "loop": true
+          }
+        ],
+        "on_stop": {
+          "file": "ferengi/alert_clear.wav"
+        }
+      }
+    ],
+    "yellow_alert": [
+      {
+        "file": "ferengi/yellow_alert.wav",
+        "loop": true
+      }
+    ],
+    "alert_clear": [
+      {
+        "file": "ferengi/alert_clear.wav"
+      }
+    ],
+    "phaser_fire": [
+      {
+        "files": [
+          "ferengi/phaser_1.wav",
+          "ferengi/phaser_2.wav"
+        ]
+      }
+    ],
+    "torpedo_launch": [
+      {
+        "file": "ferengi/torpedo_launch.wav"
+      }
+    ],
+    "torpedo_hit": [
+      {
+        "file": "ferengi/torpedo_hit.wav"
+      }
+    ],
+    "shield_hit": [
+      {
+        "file": "ferengi/shield_hit.wav"
+      }
+    ],
+    "hull_hit": [
+      {
+        "files": [
+          "ferengi/hull_hit_1.wav",
+          "ferengi/hull_hit_2.wav"
+        ]
+      }
+    ],
+    "explosion": [
+      {
+        "file": "ferengi/explosion.wav"
+      }
+    ],
+    "ship_destroyed": [
+      {
+        "file": "ferengi/ship_destroyed.wav"
+      }
+    ],
+    "door_open": [
+      {
+        "file": "ferengi/door_open.wav"
+      }
+    ],
+    "door_close": [
+      {
+        "file": "ferengi/door_close.wav"
+      }
+    ],
+    "comm_beep": [
+      {
+        "file": "ferengi/comm_beep.wav"
+      }
+    ],
+    "hail": [
+      {
+        "file": "ferengi/hail.wav"
+      }
+    ],
+    "tractor_engage": [
+      {
+        "file": "ferengi/tractor.wav"
+      }
+    ],
+    "warp_engage": [
+      {
+        "file": "ferengi/warp_engage.wav"
+      }
+    ],
+    "warp_drop": [
+      {
+        "file": "ferengi/warp_drop.wav"
+      }
+    ],
+    "engine_hum": [
+      {
+        "file": "ferengi/engine_hum.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ]
+  }
+}

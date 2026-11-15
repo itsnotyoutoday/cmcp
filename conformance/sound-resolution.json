@@ -1,0 +1,386 @@
+{
+ "description": "Sound resolution order (spec/09): local file named by the active era map, then the pack's sample, then the pack's recipe, then the terminal bell (clients that can ring it), then silence. Applied per event, so a partly filled local folder works. 'expect' is the result as JSON: [source, name] or ['staged', [per-stage results]].",
+ "vectors": [
+  {
+   "name": "local-wins",
+   "desc": "A file named by the active era map exists in the local folder: it wins over the pack and the recipe.",
+   "event": "phaser_fire",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "local",
+    "tng/phaser_1.wav"
+   ]
+  },
+  {
+   "name": "variant-first-existing",
+   "desc": "With several variants only the existing ones count; the first existing one is reported (clients MAY choose randomly among existing variants).",
+   "event": "hull_hit",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "local",
+    "tng/hull_hit_2.wav"
+   ]
+  },
+  {
+   "name": "partly-filled-follows-pack-preference",
+   "desc": "The folder has no torpedo_hit.wav: the pack decides, in the pack's own preference order (this pack lists the recipe before the sample).",
+   "event": "torpedo_hit",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "recipe",
+    "torpedo_hit"
+   ]
+  },
+  {
+   "name": "partly-filled-falls-back-to-recipe",
+   "desc": "No local shield_hit.wav and the pack has no sample for it, only a recipe: the recipe plays.",
+   "event": "shield_hit",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "recipe",
+    "shield_hit"
+   ]
+  },
+  {
+   "name": "empty-folder-uses-pack",
+   "desc": "An empty local folder behaves as if no era map were selected.",
+   "event": "phaser_fire",
+   "era": "tng",
+   "local_files": [],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "pack",
+    "phaser.ogg"
+   ]
+  },
+  {
+   "name": "no-era-no-pack-silence",
+   "desc": "Nothing local, no pack, no bell: silence.",
+   "event": "phaser_fire",
+   "era": null,
+   "local_files": [],
+   "pack": null,
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "silence"
+   ]
+  },
+  {
+   "name": "bell-fallback",
+   "desc": "A terminal client that cannot play audio but can ring the bell rings it.",
+   "event": "red_alert",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": false,
+    "formats": [],
+    "recipes": false,
+    "bell": true
+   },
+   "expect": [
+    "bell"
+   ]
+  },
+  {
+   "name": "cannot-play-silent",
+   "desc": "A client with no audio and no bell stays silent even if files exist.",
+   "event": "red_alert",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": false,
+    "formats": [],
+    "recipes": false,
+    "bell": false
+   },
+   "expect": [
+    "silence"
+   ]
+  },
+  {
+   "name": "recipes-off-skips-recipe",
+   "desc": "A client that can play samples but not recipes skips the recipe option and finds the next sample or goes silent.",
+   "event": "shield_hit",
+   "era": "tng",
+   "local_files": [],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": false,
+    "bell": false
+   },
+   "expect": [
+    "silence"
+   ]
+  },
+  {
+   "name": "era-lacks-event-falls-to-pack",
+   "desc": "The era map does not mention the event at all: the pack decides.",
+   "event": "comm_beep",
+   "era": "tng",
+   "local_files": [],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "recipe",
+    "comm_beep"
+   ]
+  },
+  {
+   "name": "staged-partly-local",
+   "desc": "Staged red alert: stage 1 file exists locally, stage 2 does not; stage 2 falls back to what the pack would play for the event (its first stage here).",
+   "event": "red_alert",
+   "era": "klingon",
+   "local_files": [
+    "klingon/red_alert_a.wav"
+   ],
+   "pack": "fspace-klingon-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "staged",
+    [
+     [
+      "local",
+      "klingon/red_alert_a.wav"
+     ],
+     [
+      "pack",
+      "kl_klaxon_a.ogg"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "staged-nothing-local",
+   "desc": "Staged option with none of its files present is skipped as if absent: the pack's own staged option (first stage) is used.",
+   "event": "red_alert",
+   "era": "klingon",
+   "local_files": [
+    "klingon/unrelated.wav"
+   ],
+   "pack": "fspace-klingon-sounds",
+   "params": {},
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "pack",
+    "kl_klaxon_a.ogg"
+   ]
+  },
+  {
+   "name": "guarded-option",
+   "desc": "The alert event has options guarded by the 'level' parameter; yellow selects the yellow sound.",
+   "event": "alert",
+   "era": null,
+   "local_files": [],
+   "pack": "fspace-klingon-sounds",
+   "params": {
+    "level": "yellow"
+   },
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "pack",
+    "kl_yellow.ogg"
+   ]
+  },
+  {
+   "name": "guard-no-match",
+   "desc": "No option's guard matches the parameter value: silence.",
+   "event": "alert",
+   "era": null,
+   "local_files": [],
+   "pack": "fspace-klingon-sounds",
+   "params": {
+    "level": "green"
+   },
+   "caps": {
+    "play": true,
+    "formats": [
+     "ogg",
+     "wav"
+    ],
+    "recipes": true,
+    "bell": false
+   },
+   "expect": [
+    "silence"
+   ]
+  }
+ ],
+ "era_selection": [
+  {
+   "name": "player-override-wins",
+   "player_era": "tos",
+   "use_ship_theme": true,
+   "ship_theme": "klingon",
+   "expect": "tos"
+  },
+  {
+   "name": "ship-theme-used-when-enabled",
+   "player_era": null,
+   "use_ship_theme": true,
+   "ship_theme": "klingon",
+   "expect": "klingon"
+  },
+  {
+   "name": "ship-theme-ignored-when-disabled",
+   "player_era": null,
+   "use_ship_theme": false,
+   "ship_theme": "klingon",
+   "expect": "tng"
+  },
+  {
+   "name": "unknown-theme-uses-default",
+   "player_era": null,
+   "use_ship_theme": true,
+   "ship_theme": "mystery",
+   "expect": "tng"
+  },
+  {
+   "name": "alias-theme",
+   "player_era": null,
+   "use_ship_theme": true,
+   "ship_theme": "ops",
+   "expect": "tng"
+  }
+ ]
+}

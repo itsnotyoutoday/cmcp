@@ -1,0 +1,596 @@
+{
+ "description": "Handshake traces (spec/01, spec/02). 'to' names the endpoint under test; each step feeds it a telnet event or a message and lists what it must send (package, and optionally a payload subset) and its state afterwards. Server states: off|offered|ready|closed. Client states: off|declared|hello_sent|ready|closed.",
+ "scenarios": [
+  {
+   "name": "server-normal",
+   "desc": "GMCP on, client declares Cobra 1, server offers, client says Hello, server answers Welcome.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Hello",
+     "payload": {
+      "client": "SquatClient",
+      "version": "0.0.3"
+     },
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server",
+       {
+        "proto": [
+         1
+        ]
+       }
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [
+      [
+       "Cobra.Welcome",
+       {
+        "proto": 1
+       }
+      ]
+     ],
+     "state": "ready"
+    }
+   ]
+  },
+  {
+   "name": "client-normal",
+   "desc": "The client's view of the same exchange.",
+   "steps": [
+    {
+     "to": "client",
+     "telnet": "will_gmcp",
+     "sends": [
+      [
+       "Core.Hello"
+      ],
+      [
+       "Core.Supports.Set",
+       [
+        "Cobra 1"
+       ]
+      ]
+     ],
+     "state": "declared"
+    },
+    {
+     "to": "client",
+     "pkg": "Cobra.Server",
+     "payload": {
+      "proto": [
+       1
+      ],
+      "server": "Evennia",
+      "max": 16384
+     },
+     "sends": [
+      [
+       "Cobra.Hello",
+       {
+        "proto": 1
+       }
+      ]
+     ],
+     "state": "hello_sent"
+    },
+    {
+     "to": "client",
+     "pkg": "Cobra.Welcome",
+     "payload": {
+      "proto": 1,
+      "session": "s1",
+      "packages": [],
+      "commands": []
+     },
+     "sends": [],
+     "state": "ready"
+    }
+   ]
+  },
+  {
+   "name": "stock-client-unaffected",
+   "desc": "A stock GMCP client declares other packages: the server stays OFF and sends nothing, even if the client misbehaves and sends Cobra.* anyway.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Char 1",
+      "Room 1",
+      "Comm 1"
+     ],
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Cmd",
+     "payload": {
+      "id": 1,
+      "cmd": "dmg.assign"
+     },
+     "sends": [],
+     "state": "off"
+    }
+   ]
+  },
+  {
+   "name": "client-says-dont",
+   "desc": "IAC DONT GMCP: CMCP is off for the connection.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "dont_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [],
+     "state": "off"
+    }
+   ]
+  },
+  {
+   "name": "no-gmcp-negotiation",
+   "desc": "The client never answers IAC WILL GMCP (silence): the server treats GMCP as off.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "timeout_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [],
+     "state": "off"
+    }
+   ]
+  },
+  {
+   "name": "no-common-version-server",
+   "desc": "Hello for a version the server does not speak: Bye, CMCP closed for the connection.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 2,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [
+      [
+       "Cobra.Bye",
+       {
+        "reason": "no_common_version"
+       }
+      ]
+     ],
+     "state": "closed"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [],
+     "state": "closed"
+    }
+   ]
+  },
+  {
+   "name": "no-common-version-client",
+   "desc": "The client speaks only proto 2: it answers Cobra.Server with Bye.",
+   "steps": [
+    {
+     "to": "client",
+     "telnet": "will_gmcp",
+     "sends": [
+      [
+       "Core.Hello"
+      ],
+      [
+       "Core.Supports.Set"
+      ]
+     ],
+     "state": "declared"
+    },
+    {
+     "to": "client",
+     "pkg": "Cobra.Server",
+     "payload": {
+      "proto": [
+       1
+      ]
+     },
+     "sends": [
+      [
+       "Cobra.Bye",
+       {
+        "reason": "no_common_version"
+       }
+      ]
+     ],
+     "state": "closed"
+    }
+   ],
+   "client_protos": [
+    2
+   ]
+  },
+  {
+   "name": "highest-common",
+   "desc": "Server speaks 1 and 2, client 1 to 3: proto 2 is chosen.",
+   "steps": [
+    {
+     "to": "client",
+     "telnet": "will_gmcp",
+     "sends": [
+      [
+       "Core.Hello"
+      ],
+      [
+       "Core.Supports.Set"
+      ]
+     ],
+     "state": "declared"
+    },
+    {
+     "to": "client",
+     "pkg": "Cobra.Server",
+     "payload": {
+      "proto": [
+       1,
+       2
+      ]
+     },
+     "sends": [
+      [
+       "Cobra.Hello",
+       {
+        "proto": 2
+       }
+      ]
+     ],
+     "state": "hello_sent"
+    }
+   ],
+   "client_protos": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "cmd-before-hello",
+   "desc": "A command arriving while only the offer has been made gets not_ready (and only then, never to an OFF connection).",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Cmd",
+     "payload": {
+      "id": 1,
+      "cmd": "dmg.assign"
+     },
+     "sends": [
+      [
+       "Cobra.Error",
+       {
+        "code": "not_ready"
+       }
+      ]
+     ],
+     "state": "offered"
+    }
+   ]
+  },
+  {
+   "name": "re-hello",
+   "desc": "A new Cobra.Hello while READY (a squatter peer attached): the server answers with a fresh Welcome and stays READY.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [
+      [
+       "Cobra.Welcome"
+      ]
+     ],
+     "state": "ready"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      },
+      "widgets": {
+       "radar": 1
+      }
+     },
+     "sends": [
+      [
+       "Cobra.Welcome"
+      ]
+     ],
+     "state": "ready"
+    }
+   ]
+  },
+  {
+   "name": "bye-then-silence",
+   "desc": "After Cobra.Bye nothing more is sent or accepted on this connection.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [
+      [
+       "Cobra.Welcome"
+      ]
+     ],
+     "state": "ready"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Bye",
+     "payload": {
+      "reason": "client_request"
+     },
+     "sends": [],
+     "state": "closed"
+    },
+    {
+     "to": "server",
+     "pkg": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "SquatClient",
+       "version": "0.0.3",
+       "kind": "gui"
+      }
+     },
+     "sends": [],
+     "state": "closed"
+    }
+   ]
+  },
+  {
+   "name": "supports-remove",
+   "desc": "Core.Supports.Remove [\"Cobra\"] turns CMCP off; a later Core.Supports.Set re-offers.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Remove",
+     "payload": [
+      "Cobra"
+     ],
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    }
+   ]
+  },
+  {
+   "name": "versionless-declaration",
+   "desc": "'Cobra' without a version is accepted as 'Cobra 1' by a v1 server.",
+   "steps": [
+    {
+     "to": "server",
+     "telnet": "do_gmcp",
+     "sends": [],
+     "state": "off"
+    },
+    {
+     "to": "server",
+     "pkg": "Core.Supports.Set",
+     "payload": [
+      "Cobra"
+     ],
+     "sends": [
+      [
+       "Cobra.Server"
+      ]
+     ],
+     "state": "offered"
+    }
+   ]
+  }
+ ]
+}

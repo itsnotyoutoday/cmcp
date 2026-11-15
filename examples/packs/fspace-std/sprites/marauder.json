@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "id": "marauder",
+  "kind": "ship",
+  "viewBox": [
+    200,
+    80
+  ],
+  "layers": [
+    {
+      "id": "hull",
+      "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z",
+      "fill": "@color.panel",
+      "stroke": {
+        "color": "@color.accent2",
+        "width": 1.5
+      }
+    },
+    {
+      "id": "pylon",
+      "d": "M 92 22 L 104 22 L 104 14 L 92 14 Z M 92 58 L 104 58 L 104 66 L 92 66 Z",
+      "fill": "@color.panel",
+      "stroke": {
+        "color": "@color.dim",
+        "width": 1
+      }
+    },
+    {
+      "id": "nacelle_p",
+      "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z",
+      "fill": "@color.ok",
+      "stroke": {
+        "color": "@color.accent2",
+        "width": 1.5
+      }
+    },
+    {
+      "id": "nacelle_s",
+      "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z",
+      "fill": "@color.ok",
+      "stroke": {
+        "color": "@color.accent2",
+        "width": 1.5
+      }
+    },
+    {
+      "id": "bridge",
+      "d": "M 150 34 L 164 38 L 164 42 L 150 46 Z",
+      "fill": "@color.accent",
+      "glow": {
+        "color": "@color.accent",
+        "radius": 3
+      }
+    }
+  ],
+  "zones": {
+    "hull": {
+      "layers": [
+        "hull",
+        "pylon",
+        "bridge"
+      ],
+      "integrity": "@Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+      "label": "Hull"
+    },
+    "port_nacelle": {
+      "layers": [
+        "nacelle_p"
+      ],
+      "integrity": "@Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+      "label": "Port nacelle"
+    },
+    "starboard_nacelle": {
+      "layers": [
+        "nacelle_s"
+      ],
+      "integrity": "@Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+      "label": "Starboard nacelle"
+    }
+  },
+  "anchors": {
+    "engine_p": {
+      "pos": [
+        66,
+        10
+      ],
+      "glow": "@Space.Power:groups.6.pct / 100",
+      "color": "@color.accent2"
+    },
+    "engine_s": {
+      "pos": [
+        66,
+        70
+      ],
+      "glow": "@Space.Power:groups.6.pct / 100",
+      "color": "@color.accent2"
+    }
+  },
+  "ansi": [
+    "      \u001b[36m▄▄▄▄▄▄▄▄▄▄\u001b[0m",
+    "  \u001b[36m▄▄▄\u001b[0m\u001b[37m▀▀▀▀▀▀▀▀▀▀▀▀\u001b[36m▄▄\u001b[0m",
+    " \u001b[37m▐████████████████▌\u001b[33m■\u001b[0m",
+    "  \u001b[36m▀▀▀\u001b[0m\u001b[37m▄▄▄▄▄▄▄▄▄▄▄▄\u001b[36m▀▀\u001b[0m",
+    "      \u001b[36m▀▀▀▀▀▀▀▀▀▀\u001b[0m"
+  ]
+}

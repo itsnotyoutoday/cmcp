@@ -1,0 +1,10 @@
+{
+  "package": "Sound.Play",
+  "payload": {
+    "key": "alert",
+    "event": "red_alert",
+    "loop": true,
+    "volume": 0.8,
+    "priority": 8
+  }
+}

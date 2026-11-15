@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.unsubscribe.json",
+  "title": "Cobra.Unsubscribe: stop some packages",
+  "type": "object",
+  "properties": {
+    "pkgs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pkgname"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "pkgs"
+  ]
+}

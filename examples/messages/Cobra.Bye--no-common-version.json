@@ -1,0 +1,7 @@
+{
+  "package": "Cobra.Bye",
+  "payload": {
+    "reason": "no_common_version",
+    "text": "server speaks proto 1 only"
+  }
+}

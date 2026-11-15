@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/era-map.json",
+  "title": "CMCP era sound map: event -> file names in the player's own local sound folder. Contains no audio.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+    },
+    "title": {
+      "type": "string"
+    },
+    "folder": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$",
+      "description": "conventional sub-folder of the local sound folder"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                  "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                    "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                  },
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "description": "variants; the client may pick any that exists"
+                },
+                "loop": {
+                  "type": "boolean"
+                },
+                "volume": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "file"
+                  ]
+                },
+                {
+                  "required": [
+                    "files"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "stages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                        "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                      },
+                      "files": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                          "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "description": "variants; the client may pick any that exists"
+                      },
+                      "at_s": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 3600
+                      },
+                      "loop": {
+                        "type": "boolean"
+                      },
+                      "volume": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "crossfade_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      }
+                    },
+                    "required": [
+                      "at_s"
+                    ],
+                    "anyOf": [
+                      {
+                        "required": [
+                          "file"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "files"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                },
+                "on_stop": {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                      "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\\.(wav|ogg|mp3|flac)$",
+                        "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"
+                      },
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "description": "variants; the client may pick any that exists"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "file"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "files"
+                      ]
+                    }
+                  ]
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "required": [
+                "stages"
+              ]
+            }
+          ]
+        },
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "events"
+  ]
+}

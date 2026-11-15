@@ -1,0 +1,43 @@
+{
+  "package": "Space.Scan.Report",
+  "payload": {
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "cid": 3,
+    "kind": "passive",
+    "transponder_id": "UFPVulcan",
+    "position": {
+      "quadrant": "Beta+",
+      "sector": [
+        1300,
+        0,
+        2
+      ],
+      "system": [
+        47312360764586.086,
+        47193927984920.625,
+        47230845394871.9
+      ]
+    },
+    "fields": {
+      "heading": "0.0/0.0",
+      "roll": 1.7,
+      "speed_mps": 0.0,
+      "angular_size": 0.943,
+      "angular_velocity": 0.0,
+      "visibility_m": 2319914.94,
+      "power_output": "0.9 tW",
+      "radius_km": 6593,
+      "type": "Planet",
+      "class": "M",
+      "other": "No unusual readings detected"
+    },
+    "text": [
+      "  Passive Scan Report",
+      "  Transponder ID: UFPVulcan",
+      "  Type: Planet",
+      "  Class: M"
+    ],
+    "t": 1794674003000
+  }
+}

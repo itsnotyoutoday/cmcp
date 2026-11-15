@@ -1,0 +1,149 @@
+{
+ "description": "Byte-exact GMCP frame vectors. 'hex' is the byte stream; 'expect' is what a decoder yields; 'encode' (when present) is the canonical encoding an encoder SHOULD produce for byte-for-byte comparison (compact JSON, UTF-8 unescaped, key order as given). 'max' is the body limit in bytes (default 16384).",
+ "vectors": [
+  {
+   "name": "server-offer",
+   "desc": "A normal frame. Body is the package name, one space, compact JSON.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 53 65 72 76 65 72 20 7b 22 70 72 6f 74 6f 22 3a 5b 31 5d 2c 22 73 65 72 76 65 72 22 3a 22 45 76 65 6e 6e 69 61 22 2c 22 6d 61 78 22 3a 31 36 33 38 34 7d ff f0",
+   "expect": [
+    {
+     "package": "Cobra.Server",
+     "payload": {
+      "proto": [
+       1
+      ],
+      "server": "Evennia",
+      "max": 16384
+     }
+    }
+   ],
+   "encode": {
+    "package": "Cobra.Server",
+    "payload": {
+     "proto": [
+      1
+     ],
+     "server": "Evennia",
+     "max": 16384
+    }
+   }
+  },
+  {
+   "name": "no-payload",
+   "desc": "A package with no payload: no space, no JSON.",
+   "hex": "ff fa c9 43 6f 72 65 2e 50 69 6e 67 ff f0",
+   "expect": [
+    {
+     "package": "Core.Ping",
+     "payload": null
+    }
+   ],
+   "encode": {
+    "package": "Core.Ping"
+   }
+  },
+  {
+   "name": "array-payload",
+   "desc": "The payload may be any JSON value; Core.Supports.Set carries an array.",
+   "hex": "ff fa c9 43 6f 72 65 2e 53 75 70 70 6f 72 74 73 2e 53 65 74 20 5b 22 43 6f 62 72 61 20 31 22 5d ff f0",
+   "expect": [
+    {
+     "package": "Core.Supports.Set",
+     "payload": [
+      "Cobra 1"
+     ]
+    }
+   ],
+   "encode": {
+    "package": "Core.Supports.Set",
+    "payload": [
+     "Cobra 1"
+    ]
+   }
+  },
+  {
+   "name": "utf8-f0-byte",
+   "desc": "The emoji is UTF-8 F0 9F 9A 80: byte F0 equals SE but is NOT preceded by IAC, so it is data. Decoders MUST look for the pair IAC SE.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 7b 22 74 79 70 65 22 3a 22 6e 6f 74 69 63 65 22 2c 22 74 65 78 74 22 3a 22 57 61 72 70 20 39 20 f0 9f 9a 80 20 65 6e 67 61 67 65 64 22 7d ff f0",
+   "expect": [
+    {
+     "package": "Cobra.Event",
+     "payload": {
+      "type": "notice",
+      "text": "Warp 9 🚀 engaged"
+     }
+    }
+   ],
+   "encode": {
+    "package": "Cobra.Event",
+    "payload": {
+     "type": "notice",
+     "text": "Warp 9 🚀 engaged"
+    }
+   }
+  },
+  {
+   "name": "two-frames-and-noise",
+   "desc": "Two frames with ordinary text and a telnet NOP between them: other traffic is ignored by the GMCP decoder.",
+   "hex": "68 65 6c 6c 6f 0d 0a ff fa c9 43 6f 62 72 61 2e 48 65 6c 6c 6f 20 7b 22 70 72 6f 74 6f 22 3a 31 2c 22 63 6c 69 65 6e 74 22 3a 7b 22 6e 61 6d 65 22 3a 22 78 22 2c 22 76 65 72 73 69 6f 6e 22 3a 22 31 22 2c 22 6b 69 6e 64 22 3a 22 67 75 69 22 7d 7d ff f0 ff f1 ff fa c9 43 6f 62 72 61 2e 42 79 65 20 7b 22 72 65 61 73 6f 6e 22 3a 22 63 6c 69 65 6e 74 5f 72 65 71 75 65 73 74 22 7d ff f0 74 61 69 6c",
+   "expect": [
+    {
+     "package": "Cobra.Hello",
+     "payload": {
+      "proto": 1,
+      "client": {
+       "name": "x",
+       "version": "1",
+       "kind": "gui"
+      }
+     }
+    },
+    {
+     "package": "Cobra.Bye",
+     "payload": {
+      "reason": "client_request"
+     }
+    }
+   ]
+  },
+  {
+   "name": "whitespace-only-payload",
+   "desc": "A trailing space with nothing after it is the same as no payload.",
+   "hex": "ff fa c9 43 6f 72 65 2e 50 69 6e 67 20 ff f0",
+   "expect": [
+    {
+     "package": "Core.Ping",
+     "payload": null
+    }
+   ]
+  },
+  {
+   "name": "scalar-payload",
+   "desc": "A bare JSON string is a valid payload.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 22 78 22 ff f0",
+   "expect": [
+    {
+     "package": "Cobra.Event",
+     "payload": "x"
+    }
+   ]
+  },
+  {
+   "name": "oversize-then-recover",
+   "desc": "Body longer than the negotiated max (64 here): one too_large error, then the next frame still decodes.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 7b 22 74 65 78 74 22 3a 22 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 22 7d ff f0 ff fa c9 43 6f 62 72 61 2e 42 79 65 20 7b 22 72 65 61 73 6f 6e 22 3a 22 63 6c 69 65 6e 74 5f 72 65 71 75 65 73 74 22 7d ff f0",
+   "expect": [
+    {
+     "error": "too_large"
+    },
+    {
+     "package": "Cobra.Bye",
+     "payload": {
+      "reason": "client_request"
+     }
+    }
+   ],
+   "max": 64
+  }
+ ]
+}

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.hello.json",
+  "title": "Cobra.Hello: the client chooses a version and states what it can do",
+  "type": "object",
+  "properties": {
+    "proto": {
+      "type": "integer"
+    },
+    "client": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "gui",
+            "tty",
+            "squatter",
+            "headless"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "kind"
+      ]
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 4096,
+      "maximum": 1048576,
+      "description": "largest GMCP body in bytes the client accepts from the server"
+    },
+    "render": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "webgl",
+            "cell",
+            "none"
+          ]
+        },
+        "color": {
+          "enum": [
+            "truecolor",
+            "256",
+            "16",
+            "mono"
+          ]
+        },
+        "fps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "widgets": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+      },
+      "description": "built-in screens the client implements without a pack (std.*)"
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "theme": {
+      "type": "string"
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "type": "boolean"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ogg",
+              "wav"
+            ]
+          }
+        },
+        "recipes": {
+          "type": "boolean"
+        },
+        "voices": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "play"
+      ]
+    },
+    "packs": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "inline": {
+          "type": "boolean"
+        },
+        "https": {
+          "type": "boolean"
+        },
+        "cache": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+              },
+              "version": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+              },
+              "sha256": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "sha256"
+            ]
+          }
+        }
+      }
+    },
+    "peers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "widgets": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+          }
+        }
+      },
+      "description": "squatter only: the attached UI clients"
+    }
+  },
+  "required": [
+    "proto",
+    "client"
+  ]
+}

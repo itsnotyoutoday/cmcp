@@ -1,0 +1,380 @@
+{
+  "format": 1,
+  "description": "The v1 widget vocabulary. props: name -> {type, required, doc}; events: what on{} may bind; fallback: the chain a client uses when it lacks the widget.",
+  "widgets": {
+    "textport": {
+      "props": {},
+      "events": [],
+      "doc": "The player's real text pane. Exactly one per screen; never covered; the client always draws it.",
+      "fallback": []
+    },
+    "label": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "style": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": []
+    },
+    "bar": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "max": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "label"
+      ]
+    },
+    "bar-list": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true,
+          "doc": "a map key -> {cur,max}; one bar per row"
+        },
+        "label": {
+          "type": "string"
+        },
+        "selectable": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ]
+    },
+    "list": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true
+        },
+        "columns": {
+          "type": "array"
+        },
+        "selectable": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": []
+    },
+    "table": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true
+        },
+        "columns": {
+          "type": "array",
+          "required": true
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ]
+    },
+    "gauge": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "max": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "bar"
+      ]
+    },
+    "graph": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "samples": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "bar"
+      ]
+    },
+    "lights": {
+      "props": {
+        "count": {
+          "type": "integer"
+        },
+        "tone": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "doc": "decorative status lights; clients MAY draw nothing",
+      "fallback": []
+    },
+    "button": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "tone": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "click"
+      ],
+      "fallback": []
+    },
+    "toggle": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "value": {
+          "type": "boolean",
+          "required": true
+        }
+      },
+      "events": [
+        "change"
+      ],
+      "fallback": [
+        "button"
+      ]
+    },
+    "slider": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "change"
+      ],
+      "output": "$value is the new number",
+      "fallback": [
+        "button"
+      ]
+    },
+    "joystick": {
+      "props": {
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "change",
+        "release"
+      ],
+      "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)",
+      "fallback": []
+    },
+    "radar": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "range_m": {
+          "type": "number"
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "contact-picker",
+        "table"
+      ]
+    },
+    "scope": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "radar",
+        "contact-picker"
+      ]
+    },
+    "schematic": {
+      "props": {
+        "sprite": {
+          "type": "string",
+          "required": true
+        },
+        "overlay": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "click"
+      ],
+      "output": "$value is the zone name that was clicked",
+      "fallback": [
+        "bar-list"
+      ],
+      "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone"
+    },
+    "viewscreen": {
+      "props": {
+        "contacts": {
+          "type": "object"
+        },
+        "backdrop": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "object"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "label"
+      ]
+    },
+    "contact-picker": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "table"
+      ]
+    },
+    "team-assigner": {
+      "props": {
+        "teams": {
+          "type": "object",
+          "required": true
+        },
+        "systems": {
+          "type": "array"
+        }
+      },
+      "events": [
+        "assign"
+      ],
+      "output": "$value is {team, system}",
+      "fallback": [
+        "table"
+      ]
+    },
+    "group-picker": {
+      "props": {
+        "groups": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the group id",
+      "fallback": [
+        "list"
+      ]
+    }
+  }
+}

@@ -1,0 +1,828 @@
+{
+  "format": 1,
+  "id": "fspace-sounds",
+  "version": "1.0.0",
+  "title": "Frontier Space sounds",
+  "license": "CC0-1.0",
+  "files": {
+    "red_alert.ogg": {
+      "sha256": "4c65af9d5398a5520d25faf0d0407ccd587e1cea92080f91394dd624abb5916d",
+      "size": 41000,
+      "format": "ogg",
+      "duration_ms": 1600,
+      "loop": true,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools",
+      "license": "CC0-1.0"
+    },
+    "phaser.ogg": {
+      "sha256": "d06626947ccb2371fccb26aad044200fe8a92fb26b964c0e98d1d73acf76dc93",
+      "size": 18000,
+      "format": "ogg",
+      "duration_ms": 700,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools",
+      "license": "CC0-1.0"
+    },
+    "torpedo_launch.ogg": {
+      "sha256": "2f542ccc26b96aa29cab36c36e771375312308624b206ec183b48c6041c34213",
+      "size": 30000,
+      "format": "ogg",
+      "duration_ms": 1400,
+      "channels": 2,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools",
+      "license": "CC0-1.0"
+    },
+    "torpedo_hit.ogg": {
+      "sha256": "7334be73955d09bb3c50f148e011a137158da29e2e8cfd4b76369b3f142013bb",
+      "size": 36000,
+      "format": "ogg",
+      "duration_ms": 1800,
+      "channels": 2,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools",
+      "license": "CC0-1.0"
+    }
+  },
+  "recipes": {
+    "red_alert": {
+      "format": 1,
+      "id": "red_alert",
+      "duration": 1.6,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 880,
+            "end": 620,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": 440,
+            "end": 310,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.15,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "detune_cents": 7,
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        }
+      ],
+      "master": {
+        "gain": 0.8
+      },
+      "vary": {
+        "pitch_cents": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    },
+    "phaser": {
+      "format": 1,
+      "id": "phaser",
+      "duration": 0.7,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": {
+              "param": "power",
+              "map": [
+                [
+                  0,
+                  900
+                ],
+                [
+                  1,
+                  1400
+                ]
+              ],
+              "default": 1100
+            },
+            "end": 260,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.35,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.5,
+            "r": 0.25
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "bandpass",
+            "cutoff": {
+              "start": 3000,
+              "end": 800,
+              "curve": "exp"
+            },
+            "q": 4
+          },
+          "amp": {
+            "peak": 0.12,
+            "a": 0.002,
+            "d": 0.08,
+            "s": 0.3,
+            "r": 0.2
+          }
+        }
+      ],
+      "master": {
+        "pan": {
+          "param": "pan",
+          "map": [
+            [
+              -1,
+              -0.8
+            ],
+            [
+              1,
+              0.8
+            ]
+          ],
+          "default": 0
+        }
+      },
+      "vary": {
+        "pitch_cents": [
+          -40,
+          40
+        ],
+        "time_pct": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "power": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "pan": {
+          "min": -1,
+          "max": 1,
+          "default": 0
+        }
+      }
+    },
+    "torpedo_launch": {
+      "format": 1,
+      "id": "torpedo_launch",
+      "duration": 1.4,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 90,
+            "end": 40,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.5,
+            "a": 0.01,
+            "d": 0.2,
+            "s": 0.4,
+            "r": 0.6
+          }
+        },
+        {
+          "type": "noise",
+          "color": "pink",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 2500,
+              "end": 300,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.01,
+            "d": 0.4,
+            "s": 0.2,
+            "r": 0.7
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 300,
+            "end": 1200,
+            "curve": "exp",
+            "time": 0.5
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.02,
+            "d": 0.2,
+            "s": 0.3,
+            "r": 0.5
+          },
+          "delay": 0.1
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -25,
+          25
+        ],
+        "time_pct": [
+          -6,
+          6
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      }
+    },
+    "torpedo_hit": {
+      "format": 1,
+      "id": "torpedo_hit",
+      "duration": 1.8,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": {
+                "param": "damage",
+                "map": [
+                  [
+                    0,
+                    900
+                  ],
+                  [
+                    1,
+                    3000
+                  ]
+                ],
+                "default": 1800
+              },
+              "end": 120,
+              "curve": "exp"
+            },
+            "q": 0.8
+          },
+          "amp": {
+            "peak": {
+              "param": "damage",
+              "map": [
+                [
+                  0,
+                  0.4
+                ],
+                [
+                  1,
+                  0.9
+                ]
+              ],
+              "default": 0.6
+            },
+            "a": 0.002,
+            "d": 0.3,
+            "s": 0.2,
+            "r": 1.0
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 70,
+            "end": 28,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.6,
+            "a": 0.002,
+            "d": 0.3,
+            "s": 0.3,
+            "r": 0.9
+          }
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -30,
+          30
+        ],
+        "time_pct": [
+          -5,
+          5
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "damage": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "shield_hit": {
+      "format": 1,
+      "id": "shield_hit",
+      "duration": 0.9,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": {
+              "param": "strength",
+              "map": [
+                [
+                  0,
+                  500
+                ],
+                [
+                  1,
+                  1100
+                ]
+              ],
+              "default": 800
+            },
+            "end": 180,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": {
+              "param": "strength",
+              "map": [
+                [
+                  0,
+                  0.15
+                ],
+                [
+                  1,
+                  0.45
+                ]
+              ],
+              "default": 0.3
+            },
+            "a": 0.002,
+            "d": 0.12,
+            "s": 0.2,
+            "r": 0.5
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "highpass",
+            "cutoff": {
+              "start": 4000,
+              "end": 1500,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.001,
+            "d": 0.05,
+            "s": 0.1,
+            "r": 0.3
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 30,
+            "depth": 0.7,
+            "wave": "triangle"
+          }
+        }
+      ],
+      "master": {
+        "pan": {
+          "param": "pan",
+          "map": [
+            [
+              -1,
+              -0.7
+            ],
+            [
+              1,
+              0.7
+            ]
+          ],
+          "default": 0
+        }
+      },
+      "vary": {
+        "pitch_cents": [
+          -30,
+          30
+        ],
+        "time_pct": [
+          -6,
+          6
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "strength": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "pan": {
+          "min": -1,
+          "max": 1,
+          "default": 0
+        }
+      }
+    },
+    "hull_hit": {
+      "format": 1,
+      "id": "hull_hit",
+      "duration": 1.1,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": {
+                "param": "damage",
+                "map": [
+                  [
+                    0,
+                    600
+                  ],
+                  [
+                    1,
+                    2400
+                  ]
+                ],
+                "default": 1200
+              },
+              "end": 100,
+              "curve": "exp"
+            },
+            "q": 1.2
+          },
+          "amp": {
+            "peak": {
+              "param": "damage",
+              "map": [
+                [
+                  0,
+                  0.3
+                ],
+                [
+                  1,
+                  0.8
+                ]
+              ],
+              "default": 0.5
+            },
+            "a": 0.001,
+            "d": 0.2,
+            "s": 0.2,
+            "r": 0.7
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 120,
+            "end": 45,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.001,
+            "d": 0.12,
+            "s": 0.1,
+            "r": 0.4
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 1800,
+            "end": 900,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.08,
+            "a": 0.001,
+            "d": 0.2,
+            "s": 0.1,
+            "r": 0.4
+          },
+          "delay": 0.05,
+          "lfo": {
+            "target": "freq",
+            "rate": 9,
+            "depth": 120,
+            "wave": "sine"
+          }
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -35,
+          35
+        ],
+        "time_pct": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "damage": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "explosion": {
+      "format": 1,
+      "id": "explosion",
+      "duration": 3.0,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 4000,
+              "end": 80,
+              "curve": "exp"
+            },
+            "q": 0.7
+          },
+          "amp": {
+            "peak": {
+              "param": "size",
+              "map": [
+                [
+                  0,
+                  0.5
+                ],
+                [
+                  1,
+                  1.0
+                ]
+              ],
+              "default": 0.8
+            },
+            "a": 0.003,
+            "d": 0.5,
+            "s": 0.3,
+            "r": 2.0
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 60,
+            "end": 22,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.8,
+            "a": 0.003,
+            "d": 0.5,
+            "s": 0.4,
+            "r": 1.8
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "bandpass",
+            "cutoff": {
+              "start": 1800,
+              "end": 300,
+              "curve": "exp"
+            },
+            "q": 0.9
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.002,
+            "d": 0.3,
+            "s": 0.1,
+            "r": 1.2
+          },
+          "delay": 0.02
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -50,
+          50
+        ],
+        "time_pct": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "size": {
+          "min": 0,
+          "max": 1,
+          "default": 0.8
+        }
+      }
+    },
+    "comm_beep": {
+      "format": 1,
+      "id": "comm_beep",
+      "duration": 0.32,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1760
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.003,
+            "d": 0.04,
+            "s": 0.5,
+            "r": 0.05
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 2349
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.003,
+            "d": 0.04,
+            "s": 0.5,
+            "r": 0.08
+          },
+          "delay": 0.12
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -12,
+          12
+        ],
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    }
+  },
+  "events": {
+    "red_alert": [
+      {
+        "recipe": "red_alert"
+      },
+      {
+        "sample": "red_alert.ogg"
+      }
+    ],
+    "phaser_fire": [
+      {
+        "sample": "phaser.ogg"
+      },
+      {
+        "recipe": "phaser"
+      }
+    ],
+    "torpedo_launch": [
+      {
+        "recipe": "torpedo_launch"
+      },
+      {
+        "sample": "torpedo_launch.ogg"
+      }
+    ],
+    "torpedo_hit": [
+      {
+        "recipe": "torpedo_hit"
+      },
+      {
+        "sample": "torpedo_hit.ogg"
+      }
+    ],
+    "shield_hit": [
+      {
+        "recipe": "shield_hit"
+      }
+    ],
+    "hull_hit": [
+      {
+        "recipe": "hull_hit"
+      }
+    ],
+    "explosion": [
+      {
+        "recipe": "explosion"
+      }
+    ],
+    "ship_destroyed": [
+      {
+        "recipe": "explosion"
+      }
+    ],
+    "comm_beep": [
+      {
+        "recipe": "comm_beep"
+      }
+    ]
+  }
+}

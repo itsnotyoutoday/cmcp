@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""Validate the whole repository: schemas, examples, packs, recipes, conformance vectors.
+
+    python3 tools/validate.py          (needs: pip install jsonschema referencing)
+
+Exit status 0 only when every check passes. Prints one line per failed check and a summary.
+"""
+import glob
+import hashlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cmcp_ref as ref  # noqa: E402
+
+try:
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+except ImportError:
+    sys.exit("install jsonschema >= 4.18 (pip install jsonschema referencing)")
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+fails, checks = [], 0
+
+
+def fail(msg):
+    fails.append(msg)
+    print("FAIL", msg)
+
+
+def ok():
+    global checks
+    checks += 1
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+# ----------------------------------------------------------------------------- schemas
+
+schemas = {}
+registry = Registry()
+for p in sorted(glob.glob(os.path.join(ROOT, "schemas", "*.json"))):
+    name = os.path.basename(p)
+    if name in ("index.json", "widgets.catalogue.json"):
+        continue
+    s = load(p)
+    schemas[name] = s
+    try:
+        Draft202012Validator.check_schema(s)
+        ok()
+    except Exception as e:  # noqa: BLE001
+        fail("schema %s is not valid draft 2020-12: %s" % (name, str(e)[:200]))
+    registry = registry.with_resource(s["$id"], Resource.from_contents(s, default_specification=DRAFT202012))
+index = load(os.path.join(ROOT, "schemas", "index.json"))
+catalogue = load(os.path.join(ROOT, "schemas", "widgets.catalogue.json"))["widgets"]
+
+
+def validator(schema_file):
+    return Draft202012Validator(schemas[schema_file], registry=registry)
+
+
+def check(schema_file, doc, label):
+    errs = sorted(validator(schema_file).iter_errors(doc), key=lambda e: list(e.path))
+    if errs:
+        e = errs[0]
+        fail("%s: %s (at /%s)" % (label, e.message[:160], "/".join(str(x) for x in e.path)))
+    else:
+        ok()
+
+
+# every package has a schema file; every schema file is reachable
+for pkg, meta in index["packages"].items():
+    if meta["schema"] not in schemas:
+        fail("index: package %s names missing schema %s" % (pkg, meta["schema"]))
+    else:
+        ok()
+
+# ----------------------------------------------------------------------------- examples/messages
+
+seen_pkgs = set()
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "messages", "*.json"))):
+    d = load(p)
+    pkg = d["package"]
+    seen_pkgs.add(pkg)
+    label = os.path.relpath(p, ROOT)
+    if pkg not in index["packages"]:
+        fail("%s: unknown package %s" % (label, pkg))
+        continue
+    check(index["packages"][pkg]["schema"], d["payload"], label)
+    # framing round trip
+    frame = ref.encode_frame(pkg, d["payload"])
+    back = ref.split_frames(frame, max_len=1048576)
+    if back != [{"package": pkg, "payload": d["payload"]}]:
+        fail("%s: frame round trip differs" % label)
+    elif len(frame) > 65536:
+        fail("%s: example frame larger than 64 KiB" % label)
+    else:
+        ok()
+for pkg in index["packages"]:
+    if pkg not in seen_pkgs:
+        fail("package %s has a schema but no example message" % pkg)
+
+# ----------------------------------------------------------------------------- packs, sprites, recipes, sound packs
+
+
+def check_expr(src, label):
+    try:
+        ref.parse_expr(src)
+        ok()
+    except ref.ExprError as e:
+        fail("%s: expression %r: %s" % (label, src[:80], e))
+
+
+def walk_action(a, label, cmds):
+    if "cmd" in a:
+        if a["cmd"] not in cmds:
+            fail("%s: action uses command %s that is not in the command catalogue" % (label, a["cmd"]))
+        for v in (a.get("args") or {}).values():
+            if isinstance(v, str) and v.startswith("="):
+                check_expr(v[1:], label + " args")
+    if isinstance(a.get("to"), str) and a["to"].startswith("="):
+        check_expr(a["to"][1:], label + " set")
+
+
+def walk_node(n, label, cmds):
+    w = n["widget"]
+    if w not in catalogue:
+        fail("%s: unknown widget %s" % (label, w))
+        return
+    spec = catalogue[w]
+    given = set((n.get("props") or {})) | set((n.get("bind") or {}))
+    for pname, pdef in spec["props"].items():
+        if pdef.get("required") and pname not in given and w != "label":
+            fail("%s: widget %s is missing required prop %s" % (label, w, pname))
+    for pname, expr in (n.get("bind") or {}).items():
+        check_expr(expr, "%s %s.bind.%s" % (label, w, pname))
+    if n.get("show_if"):
+        check_expr(n["show_if"], label + " show_if")
+    for ev, act in (n.get("on") or {}).items():
+        if ev not in spec["events"]:
+            fail("%s: widget %s has no event %s" % (label, w, ev))
+        for a in (act if isinstance(act, list) else [act]):
+            walk_action(a, label, cmds)
+    for fb in n.get("fallback", []):
+        if fb not in catalogue:
+            fail("%s: fallback names unknown widget %s" % (label, fb))
+    for ch in n.get("children", []):
+        walk_node(ch, label, cmds)
+
+
+cmds = {c["name"] for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))}
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "pack.json"))):
+    pk = load(p)
+    label = os.path.relpath(p, ROOT)
+    check("layout-pack.json", pk, label)
+    for sid, scr in pk["screens"].items():
+        textports = []
+
+        def count_tp(n):
+            if n["widget"] == "textport":
+                textports.append(1)
+            for ch in n.get("children", []):
+                count_tp(ch)
+
+        count_tp(scr["root"])
+        if len(textports) != 1:
+            fail("%s screen %s: must contain exactly one textport, has %d" % (label, sid, len(textports)))
+        else:
+            ok()
+        walk_node(scr["root"], "%s %s" % (label, sid), cmds)
+    for sid, sp in pk.get("sprites", {}).items():
+        for zname, z in sp.get("zones", {}).items():
+            if "integrity" in z:
+                check_expr(z["integrity"], "%s sprite %s zone %s" % (label, sid, zname))
+            for lid in z["layers"]:
+                if lid not in [l["id"] for l in sp.get("layers", [])]:
+                    fail("%s sprite %s zone %s: no layer %s" % (label, sid, zname, lid))
+        for aname, a in sp.get("anchors", {}).items():
+            if "glow" in a:
+                check_expr(a["glow"], "%s sprite %s anchor %s" % (label, sid, aname))
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sprites", "*.json"))):
+    check("sprite.json", load(p), os.path.relpath(p, ROOT))
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "recipes", "*.json"))):
+    check("sound-recipe.json", load(p), os.path.relpath(p, ROOT))
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sound-pack.json"))):
+    sp = load(p)
+    check("sound-pack.json", sp, os.path.relpath(p, ROOT))
+    for ev, opts in sp["events"].items():
+        for o in opts:
+            names = []
+            for st in o.get("stages", []):
+                names += [("sample", st.get("sample")), ("recipe", st.get("recipe"))]
+            names += [("sample", o.get("sample")), ("recipe", o.get("recipe"))]
+            if "on_stop" in o:
+                names += [("sample", o["on_stop"].get("sample")), ("recipe", o["on_stop"].get("recipe"))]
+            for kind, nm in names:
+                if nm is None:
+                    continue
+                if kind == "sample" and nm not in sp["files"]:
+                    fail("%s: event %s names sample %s that is not in files" % (p, ev, nm))
+                elif kind == "recipe" and nm not in sp.get("recipes", {}):
+                    fail("%s: event %s names recipe %s that is not in recipes" % (p, ev, nm))
+                else:
+                    ok()
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "era-maps", "*.json"))):
+    if os.path.basename(p) == "index.json":
+        continue
+    check("era-map.json", load(p), os.path.relpath(p, ROOT))
+const = load(os.path.join(ROOT, "examples", "constants.json"))
+packbytes = open(os.path.join(ROOT, "examples", "packs", "fspace-std", "pack.json"), "rb").read()
+if hashlib.sha256(packbytes).hexdigest() != const["pack_sha256"]:
+    fail("fspace-std pack.json hash no longer matches Cobra.Welcome (re-run tools/gen_examples.py)")
+else:
+    ok()
+w = load(os.path.join(ROOT, "examples", "messages", "Cobra.Welcome--std.json"))["payload"]
+if w["packs"][0]["sha256"] != hashlib.sha256(packbytes).hexdigest():
+    fail("Cobra.Welcome pack sha256 does not match fspace-std/pack.json")
+else:
+    ok()
+
+# ----------------------------------------------------------------------------- conformance
+
+
+def run_conformance():
+    cdir = os.path.join(ROOT, "conformance")
+    # frames.json: byte-exact vectors
+    for v in load(os.path.join(cdir, "frames.json"))["vectors"]:
+        raw = bytes.fromhex(v["hex"].replace(" ", ""))
+        label = "frames:" + v["name"]
+        maxlen = v.get("max", ref.DEFAULT_MAX)
+        got = ref.split_frames(raw, max_len=maxlen)
+        if got != v["expect"]:
+            fail("%s: decode gave %r, expected %r" % (label, got, v["expect"]))
+            continue
+        ok()
+        if "encode" in v:
+            enc = ref.encode_frame(v["encode"]["package"], v["encode"].get("payload"), "payload" in v["encode"])
+            if enc != raw:
+                fail("%s: canonical encoding differs: %s" % (label, enc.hex()))
+            else:
+                ok()
+    # expr.json
+    for v in load(os.path.join(cdir, "expr.json"))["vectors"]:
+        label = "expr:" + v["name"]
+        try:
+            got = ref.eval_expr(v["expr"], v.get("data", {}), v.get("scopes", {}))
+            if "error" in v:
+                fail("%s: expected parse error, got %r" % (label, got))
+            elif got != v["value"] or type(got) != type(v["value"]):
+                fail("%s: got %r (%s), expected %r" % (label, got, type(got).__name__, v["value"]))
+            else:
+                ok()
+        except ref.ExprError as e:
+            if "error" in v:
+                ok()
+            else:
+                fail("%s: unexpected parse error %s" % (label, e))
+    # seq.json and scenarios.json
+    for fname in ("seq.json", "scenarios.json"):
+        for sc in load(os.path.join(cdir, fname))["scenarios"]:
+            cm = ref.ClientModel()
+            for i, step in enumerate(sc["steps"]):
+                label = "%s:%s step %d" % (fname, sc["name"], i + 1)
+                if "msg" in step:
+                    pkg, payload = step["msg"]
+                    got = cm.on(pkg, payload)
+                    if got != step["expect"]:
+                        fail("%s: actions %r, expected %r" % (label, got, step["expect"]))
+                    else:
+                        ok()
+                if "state" in step:
+                    for k, val in step["state"].items():
+                        cur = cm.tr.state.get(k)
+                        if cur != val:
+                            fail("%s: state[%s] = %r, expected %r" % (label, k, cur, val))
+                        else:
+                            ok()
+                if "can_send" in step:
+                    for cmd, exp in step["can_send"].items():
+                        if cm.can_send(cmd) != exp:
+                            fail("%s: can_send(%s) should be %s" % (label, cmd, exp))
+                        else:
+                            ok()
+    # recipe parameter mapping
+    rec = {}
+    for p in glob.glob(os.path.join(ROOT, "examples", "recipes", "*.json")):
+        rec[os.path.basename(p)[:-5]] = load(p)
+    for v in load(os.path.join(cdir, "recipe-params.json"))["vectors"]:
+        label = "recipe:" + v["name"]
+        got = ref.resolve_value(v["value"], v.get("params", {}))
+        if abs(got - v["expect"]) > 1e-9:
+            fail("%s: got %r expected %r" % (label, got, v["expect"]))
+        else:
+            ok()
+    for v in load(os.path.join(cdir, "recipe-params.json")).get("recipe_cases", []):
+        label = "recipe-case:" + v["name"]
+        r = rec[v["recipe"]]
+        vo = r["voices"][v["voice"]]
+        node = vo
+        for part in v["path"]:
+            node = node[part]
+        got = ref.resolve_value(node, v.get("params", {}))
+        if abs(got - v["expect"]) > 1e-9:
+            fail("%s: got %r expected %r" % (label, got, v["expect"]))
+        else:
+            ok()
+    for v in load(os.path.join(cdir, "recipe-params.json")).get("vary_cases", []):
+        got = ref.draw_vary(v["vary"], v["seed"])
+        for k, val in v["expect"].items():
+            if abs(got[k] - val) > 1e-6:
+                fail("vary:%s %s got %r expected %r" % (v["name"], k, got[k], val))
+            else:
+                ok()
+    # handshake.json
+    for sc in load(os.path.join(cdir, "handshake.json"))["scenarios"]:
+        srv, cli = ref.ServerEndpoint(sc.get("server_protos")), ref.ClientEndpoint(sc.get("client_protos"))
+        for i, step in enumerate(sc["steps"]):
+            label = "handshake:%s step %d" % (sc["name"], i + 1)
+            who = srv if step["to"] == "server" else cli
+            if "telnet" in step:
+                out = who.telnet(step["telnet"])
+            else:
+                out = who.msg(step["pkg"], step.get("payload"))
+            exp = [tuple(x) for x in step.get("sends", [])]
+            got = [(p_, (pl or {}) if not isinstance(pl, list) else pl) for p_, pl in out]
+            if [e[0] for e in exp] != [g[0] for g in got]:
+                fail("%s: sent %r, expected %r" % (label, [g[0] for g in got], [e[0] for e in exp]))
+            else:
+                ok()
+            if "state" in step and who.state != step["state"]:
+                fail("%s: state %s, expected %s" % (label, who.state, step["state"]))
+            else:
+                ok()
+    # sound-resolution.json
+    sr = load(os.path.join(cdir, "sound-resolution.json"))
+    for v in sr["vectors"]:
+        era_map = load(os.path.join(ROOT, "examples", "era-maps", v["era"] + ".json")) if v.get("era") else None
+        packd = load(os.path.join(ROOT, "examples", "packs", v["pack"], "sound-pack.json")) if v.get("pack") else None
+        got = ref.resolve_sound(v["event"], v.get("params", {}), era_map, v.get("local_files", []), packd, v["caps"])
+        got = json.loads(json.dumps(got))
+        if got != v["expect"]:
+            fail("sound-resolution:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    for v in sr["era_selection"]:
+        idx = load(os.path.join(ROOT, "examples", "era-maps", "index.json"))
+        got = ref.select_era(v.get("player_era"), v["use_ship_theme"], v.get("ship_theme"), idx["theme_to_era"], idx["default"])
+        if got != v["expect"]:
+            fail("era-selection:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    # malformed.json (frame level)
+    for v in load(os.path.join(cdir, "malformed.json"))["vectors"]:
+        got = ref.split_frames(bytes.fromhex(v["hex"].replace(" ", "")), max_len=v.get("max", ref.DEFAULT_MAX))
+        errs = [g.get("error") for g in got]
+        if errs != v["expect_errors"]:
+            fail("malformed:%s got %r expected %r" % (v["name"], errs, v["expect_errors"]))
+        else:
+            ok()
+    # faults.json: structural (client behaviour is prose-tested by implementers)
+    fa = load(os.path.join(cdir, "faults.json"))
+    codes = {"drop_download", "keep_cached", "keep_playing", "no_consent_prompt", "log_only", "fallback_builtin"}
+    for v in fa["cases"]:
+        if not set(v["client_must"]) <= codes:
+            fail("faults:%s uses unknown client action" % v["name"])
+        else:
+            ok()
+
+
+if os.path.exists(os.path.join(ROOT, "conformance", "frames.json")):
+    run_conformance()
+else:
+    fail("conformance/ is missing: run tools/gen_conformance.py")
+
+print("\n%d checks, %d failed" % (checks, len(fails)))
+sys.exit(1 if fails else 0)

@@ -1,0 +1,16 @@
+{
+  "package": "Space.Damage.Stat",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "hull": {
+        "cur": 806.9
+      }
+    },
+    "t": 1794674002000,
+    "tick": 4413
+  }
+}

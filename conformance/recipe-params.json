@@ -1,0 +1,295 @@
+{
+ "description": "Recipe parameter mapping and variation (spec/09). Values are checked, audio is not. The 'vary' vector comes from the reference port of mulberry32 (see spec/09 for the algorithm); an implementation SHOULD confirm it against its own PRNG, and a mismatch is a conformance finding to report, not to silently fix.",
+ "vectors": [
+  {
+   "name": "literal",
+   "value": 3.5,
+   "params": {},
+   "expect": 3.5
+  },
+  {
+   "name": "midpoint",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ],
+    "default": 1100
+   },
+   "params": {
+    "damage": 0.5
+   },
+   "expect": 1150.0
+  },
+  {
+   "name": "clamp-low",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ],
+    "default": 1100
+   },
+   "params": {
+    "damage": -1
+   },
+   "expect": 900.0
+  },
+  {
+   "name": "clamp-high",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ],
+    "default": 1100
+   },
+   "params": {
+    "damage": 2
+   },
+   "expect": 1400.0
+  },
+  {
+   "name": "missing-uses-default",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ],
+    "default": 1100
+   },
+   "params": {},
+   "expect": 1100.0
+  },
+  {
+   "name": "missing-no-default-uses-first-y",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ]
+   },
+   "params": {},
+   "expect": 900.0
+  },
+  {
+   "name": "non-number-param-is-missing",
+   "value": {
+    "param": "damage",
+    "map": [
+     [
+      0,
+      900
+     ],
+     [
+      1,
+      1400
+     ]
+    ],
+    "default": 1100
+   },
+   "params": {
+    "damage": "high"
+   },
+   "expect": 1100.0
+  },
+  {
+   "name": "three-points",
+   "value": {
+    "param": "p",
+    "map": [
+     [
+      0,
+      0
+     ],
+     [
+      0.5,
+      10
+     ],
+     [
+      1,
+      100
+     ]
+    ]
+   },
+   "params": {
+    "p": 0.75
+   },
+   "expect": 55.0
+  },
+  {
+   "name": "exact-knot",
+   "value": {
+    "param": "p",
+    "map": [
+     [
+      0,
+      0
+     ],
+     [
+      0.5,
+      10
+     ],
+     [
+      1,
+      100
+     ]
+    ]
+   },
+   "params": {
+    "p": 0.5
+   },
+   "expect": 10.0
+  }
+ ],
+ "recipe_cases": [
+  {
+   "name": "phaser-power-max",
+   "recipe": "phaser",
+   "voice": 0,
+   "path": [
+    "freq",
+    "start"
+   ],
+   "params": {
+    "power": 1
+   },
+   "expect": 1400.0
+  },
+  {
+   "name": "phaser-power-default",
+   "recipe": "phaser",
+   "voice": 0,
+   "path": [
+    "freq",
+    "start"
+   ],
+   "params": {},
+   "expect": 1100.0
+  },
+  {
+   "name": "torpedo-hit-cutoff-full-damage",
+   "recipe": "torpedo_hit",
+   "voice": 0,
+   "path": [
+    "filter",
+    "cutoff",
+    "start"
+   ],
+   "params": {
+    "damage": 1
+   },
+   "expect": 3000.0
+  },
+  {
+   "name": "torpedo-hit-amp-no-damage",
+   "recipe": "torpedo_hit",
+   "voice": 0,
+   "path": [
+    "amp",
+    "peak"
+   ],
+   "params": {
+    "damage": 0
+   },
+   "expect": 0.4
+  },
+  {
+   "name": "shield-hit-quarter-strength",
+   "recipe": "shield_hit",
+   "voice": 0,
+   "path": [
+    "freq",
+    "start"
+   ],
+   "params": {
+    "strength": 0.25
+   },
+   "expect": 650.0
+  },
+  {
+   "name": "hull-hit-amp",
+   "recipe": "hull_hit",
+   "voice": 0,
+   "path": [
+    "amp",
+    "peak"
+   ],
+   "params": {
+    "damage": 0.35
+   },
+   "expect": 0.475
+  },
+  {
+   "name": "explosion-size-default",
+   "recipe": "explosion",
+   "voice": 0,
+   "path": [
+    "amp",
+    "peak"
+   ],
+   "params": {},
+   "expect": 0.8
+  }
+ ],
+ "vary_cases": [
+  {
+   "name": "seed-12345",
+   "seed": 12345,
+   "vary": {
+    "pitch_cents": [
+     -30,
+     30
+    ],
+    "time_pct": [
+     -10,
+     10
+    ],
+    "gain_db": [
+     -2,
+     0
+    ]
+   },
+   "expect": {
+    "pitch_cents": 28.78369606565684,
+    "time_pct": -3.864954710006714,
+    "gain_db": -1.03158915694803
+   }
+  }
+ ]
+}

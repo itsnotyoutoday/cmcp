@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.welcome.json",
+  "title": "Cobra.Welcome: the server's capabilities and the commands it will accept",
+  "type": "object",
+  "properties": {
+    "proto": {
+      "type": "integer"
+    },
+    "session": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        }
+      }
+    },
+    "ship": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pkgname"
+      },
+      "description": "data and event packages the server can send"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/commandspec"
+      }
+    },
+    "consoles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/console_id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "max_subs": {
+          "type": "integer"
+        },
+        "cmd_rate_per_s": {
+          "type": "number"
+        },
+        "max_msg": {
+          "type": "integer"
+        },
+        "max_resync_per_s": {
+          "type": "number"
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "pattern": "^https://[^/?#]+$"
+        },
+        "index": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      },
+      "required": [
+        "origin"
+      ]
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "proto",
+    "session",
+    "packages",
+    "commands"
+  ]
+}

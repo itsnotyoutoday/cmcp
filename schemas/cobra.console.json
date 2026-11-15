@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.console.json",
+  "title": "Cobra.Console: the active ship or console changed (plane b)",
+  "type": "object",
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "increases by one for every Cobra.Console the server sends on this connection"
+    },
+    "ship": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "empire": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to"
+        },
+        "ai": {
+          "type": "boolean",
+          "description": "true while the ship is under AI control"
+        },
+        "theme": {
+          "type": "string",
+          "description": "the ship's suggested theme; the player's own choice wins unless they set 'use the ship's theme'"
+        },
+        "pack": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+            },
+            "version": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+            },
+            "sha256": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "sha256"
+          ],
+          "description": "the layout pack for this ship; must also be listed in packs[] or already announced in Cobra.Welcome"
+        },
+        "packs": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+          },
+          "description": "pack entries not yet announced (the client may need to fetch them)"
+        }
+      },
+      "required": [
+        "id",
+        "epoch"
+      ]
+    },
+    "console": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/console_id"
+            },
+            "name": {
+              "type": "string"
+            },
+            "manned_by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "readonly": {
+      "type": "boolean",
+      "description": "true: show the screen but do not offer commands (ship on AI, console manned by someone else)"
+    },
+    "reason": {
+      "enum": [
+        "manned",
+        "unmanned",
+        "boarded",
+        "ai_on",
+        "ai_off",
+        "taken",
+        "resume",
+        "pack_changed"
+      ]
+    },
+    "screen": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+    },
+    "title": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string",
+      "description": "a suggestion; overrides the ship's theme for this console only"
+    },
+    "subscribe": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+      },
+      "description": "packages the server will push while this console is active (implicit subscription)"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+      },
+      "description": "commands accepted while this console is active"
+    }
+  },
+  "required": [
+    "rev",
+    "ship",
+    "console"
+  ]
+}

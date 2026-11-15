@@ -1,0 +1,558 @@
+#!/usr/bin/env python3
+"""Generate schemas/*.json from the compact definitions below.
+
+    python3 tools/build_schemas.py
+
+The generated files are committed; this script is the source of truth for them. All schemas use
+JSON Schema draft 2020-12 and leave additionalProperties open: receivers MUST ignore unknown keys
+(spec/11-evolution.md), so schemas describe what is required and typed, not what is forbidden.
+"""
+import json
+import os
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+OUT = os.path.join(ROOT, "schemas")
+BASE = "https://schemas.cmcp.invalid/"
+DRAFT = "https://json-schema.org/draft/2020-12/schema"
+
+
+def c(name):  # $ref into common.json
+    return {"$ref": BASE + "common.json#/$defs/" + name}
+
+
+def obj(props, req=(), desc=None, extra=None):
+    s = {"type": "object", "properties": props}
+    if req:
+        s["required"] = list(req)
+    if desc:
+        s["description"] = desc
+    if extra:
+        s.update(extra)
+    return s
+
+
+def arr(items, **kw):
+    s = {"type": "array", "items": items}
+    s.update(kw)
+    return s
+
+
+def mp(values, key_pattern=None):
+    s = {"type": "object", "additionalProperties": values}
+    if key_pattern:
+        s["propertyNames"] = {"pattern": key_pattern}
+    return s
+
+
+def enum(*vals):
+    return {"enum": list(vals)}
+
+
+S = {"type": "string"}
+I = {"type": "integer"}
+N = {"type": "number"}
+B = {"type": "boolean"}
+NULLABLE = lambda s: {"anyOf": [s, {"type": "null"}]}
+
+
+def schema(name, body, title, pkg=None, direction=None, plane=None):
+    body = dict(body)
+    out = {"$schema": DRAFT, "$id": BASE + name + ".json", "title": title}
+    out.update(body)
+    return out
+
+
+files = {}
+index = {"format": 1, "base": BASE, "packages": {}, "documents": {}}
+
+
+def add(name, body, title, pkg=None, direction=None, plane=None, gate=None, consoles=None):
+    files[name + ".json"] = schema(name, body, title)
+    if pkg:
+        index["packages"][pkg] = {"schema": name + ".json", "direction": direction, "plane": plane}
+        if consoles is not None:
+            index["packages"][pkg]["consoles"] = consoles
+
+
+# ----------------------------------------------------------------------------- common
+
+common_defs = {
+    "pkgname": {"type": "string", "pattern": r"^[A-Z][a-z0-9]*(\.[A-Z][a-z0-9]*)*$", "maxLength": 64},
+    "semver": {"type": "string", "pattern": r"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$"},
+    "sha256": {"type": "string", "pattern": r"^[0-9a-f]{64}$"},
+    "base64": {"type": "string", "pattern": r"^[A-Za-z0-9+/]*={0,2}$"},
+    "id": {"type": "string", "pattern": r"^[A-Za-z0-9_.-]{1,64}$"},
+    "ident": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"},
+    "intid": {"type": "integer", "minimum": 1},
+    "seq": {"type": "integer", "minimum": 1},
+    "pct": {"type": "number", "minimum": 0, "maximum": 100},
+    "unit": {"type": "number", "minimum": 0, "maximum": 1},
+    "watts": {"type": "number", "minimum": 0},
+    "ts": {"type": "integer", "minimum": 0, "description": "milliseconds since the Unix epoch"},
+    "color": {"type": "string", "pattern": r"^(#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?|@[a-z][a-z0-9_.]*)$",
+              "description": "#rrggbb[aa] or @token (a theme token name)"},
+    "bearing": obj({"az": {"type": "number", "minimum": 0, "maximum": 360}, "mark": {"type": "number", "minimum": -90, "maximum": 90}}, ["az", "mark"],
+                   "Azimuth and elevation (mark) in degrees, as the game prints them: 333+22 is az 333, mark +22"),
+    "cmdname": {"type": "string", "pattern": r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*)+$", "maxLength": 48},
+    "console_id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"},
+    "screen_id": {"type": "string", "pattern": r"^([a-z][a-z0-9_-]{0,31}/)?[a-z][a-z0-9_.-]{0,47}$",
+                  "description": "std.<name> for a built-in screen, or <packid>/<screen> for a pack screen"},
+    "errcode": enum("bad_request", "unknown_cmd", "not_available", "bad_args", "not_permitted", "not_ready", "rate_limited",
+                    "too_large", "no_such_package", "not_subscribable", "too_many_subs", "busy", "conflict", "not_connected",
+                    "unsupported_version", "not_found", "ship_on_ai", "console_taken", "stale_ship", "internal"),
+    "widgetmap": mp({"type": "integer", "minimum": 1}, r"^[a-z][a-z0-9-]{0,31}$"),
+    "argspec": obj({
+        "type": enum("int", "number", "string", "bool", "enum", "cid"),
+        "min": N, "max": N, "maxlen": {"type": "integer", "minimum": 1}, "values": arr(S, minItems=1),
+        "pattern": S, "required": {"type": "boolean", "default": True}, "doc": S}, ["type"]),
+    "commandspec": obj({
+        "name": {"$ref": "#/$defs/cmdname"},
+        "consoles": arr({"$ref": "#/$defs/console_id"}),
+        "mutating": B,
+        "class": enum("action", "continuous"),
+        "text": {"type": "string", "description": "the equivalent typed command with {arg} placeholders; shown to the player"},
+        "args": mp({"$ref": "#/$defs/argspec"}),
+        "rate_per_s": {"type": "number", "exclusiveMinimum": 0},
+        "status": enum("live-verified", "component-model", "proposed"),
+        "doc": S}, ["name", "consoles", "mutating", "text", "args"]),
+    "subspec": obj({"pkg": {"$ref": "#/$defs/pkgname"}, "rate_ms": {"type": "integer", "minimum": 100, "maximum": 60000},
+                    "args": {"type": "object"}}, ["pkg"]),
+    "signature": obj({"alg": enum("ed25519"), "key": {"$ref": "#/$defs/base64"}, "sig": {"$ref": "#/$defs/base64"}}, ["alg", "key", "sig"]),
+    "packref": obj({
+        "id": {"$ref": "#/$defs/id"}, "kind": enum("layout", "sounds", "art"), "version": {"$ref": "#/$defs/semver"},
+        "sha256": {"$ref": "#/$defs/sha256"}, "size": {"type": "integer", "minimum": 1},
+        "inline": B, "url": {"type": "string", "format": "uri"}, "sig": {"$ref": "#/$defs/signature"},
+        "needs": obj({"proto": I})}, ["id", "kind", "version", "sha256", "size"]),
+    "value": {"oneOf": [N, obj({
+        "param": {"$ref": "#/$defs/ident"},
+        "map": arr(arr(N, minItems=2, maxItems=2), minItems=2, maxItems=16),
+        "default": N}, ["param", "map"])],
+        "description": "A number, or a number computed from an event parameter by a piecewise-linear map (clamped at the ends)"},
+}
+files["common.json"] = {"$schema": DRAFT, "$id": BASE + "common.json", "title": "CMCP common definitions", "$defs": common_defs}
+# the defs reference each other with local pointers: make them resolve inside common.json (they already do)
+
+# ----------------------------------------------------------------------------- control plane
+
+add("cobra.server", obj({
+    "proto": arr(I, minItems=1), "server": S, "game": S, "build": S,
+    "max": {"type": "integer", "minimum": 4096, "maximum": 1048576, "description": "largest GMCP body in bytes the server accepts from the client"}},
+    ["proto", "server", "max"]), "Cobra.Server: the server offers CMCP", "Cobra.Server", "s2c", "control")
+
+add("cobra.hello", obj({
+    "proto": I,
+    "client": obj({"name": S, "version": S, "kind": enum("gui", "tty", "squatter", "headless")}, ["name", "version", "kind"]),
+    "max": {"type": "integer", "minimum": 4096, "maximum": 1048576, "description": "largest GMCP body in bytes the client accepts from the server"},
+    "render": obj({"kind": enum("webgl", "cell", "none"), "color": enum("truecolor", "256", "16", "mono"), "fps": I}, ["kind"]),
+    "widgets": c("widgetmap"),
+    "screens": arr(c("screen_id"), description="built-in screens the client implements without a pack (std.*)"),
+    "themes": arr(S), "theme": S,
+    "audio": obj({"play": B, "formats": arr(enum("ogg", "wav")), "recipes": B, "voices": I}, ["play"]),
+    "packs": obj({"formats": arr(I), "inline": B, "https": B,
+                  "cache": arr(obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"]))}),
+    "peers": arr(obj({"id": S, "kind": S, "role": enum("viewer", "operator", "admin"), "widgets": c("widgetmap")}),
+                 description="squatter only: the attached UI clients")},
+    ["proto", "client"]), "Cobra.Hello: the client chooses a version and states what it can do", "Cobra.Hello", "c2s", "control")
+
+add("cobra.welcome", obj({
+    "proto": I, "session": c("id"),
+    "server": obj({"name": S, "build": S}),
+    "ship": obj({"id": S, "name": S, "class": S}),
+    "packages": arr(c("pkgname"), description="data and event packages the server can send"),
+    "commands": arr(c("commandspec")),
+    "consoles": arr(obj({"id": c("console_id"), "name": S, "screens": arr(c("screen_id"))}, ["id", "name"])),
+    "limits": obj({"max_subs": I, "cmd_rate_per_s": N, "max_msg": I, "max_resync_per_s": N}),
+    "assets": obj({"origin": {"type": "string", "pattern": r"^https://[^/?#]+$"}, "index": {"type": "string", "pattern": r"^/"}}, ["origin"]),
+    "packs": arr(c("packref")), "features": arr(S)},
+    ["proto", "session", "packages", "commands"]), "Cobra.Welcome: the server's capabilities and the commands it will accept", "Cobra.Welcome", "s2c", "control")
+
+add("cobra.bye", obj({"reason": enum("no_common_version", "client_request", "server_shutdown", "protocol_error", "disabled"), "text": S}, ["reason"]),
+    "Cobra.Bye: CMCP ends for this connection", "Cobra.Bye", "both", "control")
+
+add("cobra.error", obj({"code": c("errcode"), "text": S, "ref": S}, ["code"]),
+    "Cobra.Error: a message could not be processed (no id to reply to)", "Cobra.Error", "s2c", "control")
+
+SHIPREF = obj({
+    "id": c("id"), "name": S, "class": S, "empire": c("ident"),
+    "epoch": {"type": "integer", "minimum": 1, "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to"},
+    "ai": {"type": "boolean", "description": "true while the ship is under AI control"},
+    "theme": {"type": "string", "description": "the ship's suggested theme; the player's own choice wins unless they set 'use the ship's theme'"},
+    "pack": obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"],
+                "the layout pack for this ship; must also be listed in packs[] or already announced in Cobra.Welcome"),
+    "packs": arr(c("packref"), description="pack entries not yet announced (the client may need to fetch them)")},
+    ["id", "epoch"])
+add("cobra.console", obj({
+    "rev": {"type": "integer", "minimum": 1, "description": "increases by one for every Cobra.Console the server sends on this connection"},
+    "ship": SHIPREF,
+    "console": NULLABLE(obj({"id": c("console_id"), "name": S, "manned_by": S}, ["id", "name"])),
+    "readonly": {"type": "boolean", "description": "true: show the screen but do not offer commands (ship on AI, console manned by someone else)"},
+    "reason": enum("manned", "unmanned", "boarded", "ai_on", "ai_off", "taken", "resume", "pack_changed"),
+    "screen": c("screen_id"), "title": S, "theme": {"type": "string", "description": "a suggestion; overrides the ship's theme for this console only"},
+    "subscribe": arr(c("subspec"), description="packages the server will push while this console is active (implicit subscription)"),
+    "commands": arr(c("cmdname"), description="commands accepted while this console is active")},
+    ["rev", "ship", "console"]), "Cobra.Console: the active ship or console changed (plane b)", "Cobra.Console", "s2c", "console")
+
+add("cobra.subscribe", obj({"subs": arr(c("subspec"), minItems=1)}, ["subs"]), "Cobra.Subscribe: ask for more packages",
+    "Cobra.Subscribe", "c2s", "data")
+add("cobra.unsubscribe", obj({"pkgs": arr(c("pkgname"), minItems=1)}, ["pkgs"]), "Cobra.Unsubscribe: stop some packages",
+    "Cobra.Unsubscribe", "c2s", "data")
+add("cobra.subscribed", obj({
+    "subs": arr(obj({"pkg": c("pkgname"), "ok": B, "err": c("errcode"), "rate_ms": I, "source": enum("console", "client")}, ["pkg", "ok"]),
+                description="the complete active set after the change, with a failure entry for each rejected request")}, ["subs"]),
+    "Cobra.Subscribed: the active subscription set", "Cobra.Subscribed", "s2c", "data")
+add("cobra.resync", obj({"pkg": c("pkgname"), "have": {"type": "integer", "minimum": 0}}, ["pkg"]),
+    "Cobra.Resync: send a full snapshot of one package", "Cobra.Resync", "c2s", "data")
+
+add("cobra.cmd", obj({
+    "id": {"type": "integer", "minimum": 1, "maximum": 4294967295}, "cmd": c("cmdname"), "args": {"type": "object"},
+    "epoch": {"type": "integer", "minimum": 1, "description": "the ship epoch the client believes it is on; a mismatch gets stale_ship"}},
+    ["id", "cmd"]), "Cobra.Cmd: a command the player clicked", "Cobra.Cmd", "c2s", "command")
+add("cobra.reply", obj({
+    "id": {"type": "integer", "minimum": 1}, "ok": B, "err": c("errcode"), "hint": S,
+    "hint_cmd": {"type": "string", "description": "a typed command that fixes the problem, e.g. man opera"},
+    "result": {"type": "object"}}, ["id", "ok"], extra={"if": {"properties": {"ok": {"const": False}}}, "then": {"required": ["err"]}}),
+    "Cobra.Reply: the answer to one Cobra.Cmd", "Cobra.Reply", "s2c", "command")
+add("cobra.event", obj({
+    "type": enum("alert", "hit", "fire", "destroyed", "docked", "undocked", "comm", "notice", "denied"),
+    "level": enum("green", "yellow", "red"), "text": S, "data": {"type": "object"}, "t": c("ts")}, ["type"]),
+    "Cobra.Event: a one-off happening (not state)", "Cobra.Event", "s2c", "data")
+
+add("cobra.pack.get", obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"]),
+    "Cobra.Pack.Get: send me this pack inline", "Cobra.Pack.Get", "c2s", "pack")
+add("cobra.pack.data", obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256"),
+                            "part": {"type": "integer", "minimum": 1}, "parts": {"type": "integer", "minimum": 1, "maximum": 64},
+                            "data": c("base64")}, ["id", "version", "sha256", "part", "parts", "data"]),
+    "Cobra.Pack.Data: one chunk of an inline pack", "Cobra.Pack.Data", "s2c", "pack")
+add("cobra.pack.cancel", obj({"id": c("id"), "sha256": c("sha256")}, ["id", "sha256"]), "Cobra.Pack.Cancel: stop sending this pack",
+    "Cobra.Pack.Cancel", "c2s", "pack")
+add("cobra.pack.fail", obj({"id": c("id"), "sha256": c("sha256"), "err": c("errcode"), "text": S}, ["id", "sha256", "err"]),
+    "Cobra.Pack.Fail: the server cannot send this pack", "Cobra.Pack.Fail", "s2c", "pack")
+
+# ----------------------------------------------------------------------------- audio
+
+add("sound.play", obj({
+    "key": {"type": "string", "maxLength": 32}, "event": c("ident"), "sound": c("id"), "pack": c("id"),
+    "params": mp({"type": ["number", "string", "boolean"]}, r"^[a-z][a-z0-9_]{0,31}$"),
+    "volume": {"type": "number", "minimum": 0, "maximum": 1, "default": 1}, "loop": B,
+    "pan": {"type": "number", "minimum": -1, "maximum": 1}, "priority": {"type": "integer", "minimum": 0, "maximum": 9, "default": 5},
+    "fade_ms": {"type": "integer", "minimum": 0, "maximum": 10000}},
+    extra={"anyOf": [{"required": ["event"]}, {"required": ["sound"]}]}),
+    "Sound.Play: trigger a sound", "Sound.Play", "s2c", "audio")
+add("sound.stop", obj({"key": {"type": "string", "maxLength": 32}, "event": c("ident"), "all": B,
+                       "fade_ms": {"type": "integer", "minimum": 0, "maximum": 10000}},
+                      extra={"anyOf": [{"required": ["key"]}, {"required": ["event"]}, {"required": ["all"]}]}),
+    "Sound.Stop: stop sounds", "Sound.Stop", "s2c", "audio")
+
+# ----------------------------------------------------------------------------- data packages (plane c)
+
+def envelope(state_name):
+    return obj({
+        "seq": c("seq"),
+        "ship": c("id"), "epoch": {"type": "integer", "minimum": 1},
+        "full": {"type": "boolean", "description": "true: d is the whole state; false: d is an RFC 7386 merge patch"},
+        "d": {"type": "object"},
+        "t": c("ts"), "tick": {"type": "integer", "minimum": 0}},
+        ["seq", "ship", "epoch", "full", "d"],
+        extra={"if": {"properties": {"full": {"const": True}}, "required": ["full"]},
+               "then": {"properties": {"d": {"$ref": BASE + "states.json#/$defs/" + state_name}}}})
+
+
+systems_key = r"^[A-Za-z0-9_]{1,64}$"
+dmg_systems = mp(obj({"cur": N, "max": N}, ["cur", "max"]), systems_key)
+states = {
+    "damage_stat": obj({
+        "hull": obj({"cur": N, "max": N}, ["cur", "max"]),
+        "systems": dmg_systems}, ["hull", "systems"],
+        "Space.Damage.Stat. Names are exactly the game prints them (Port_Nacelle). Hull is the hull status line."),
+    "damage_teams": obj({
+        "teams": mp(obj({"crew": {"type": "integer", "minimum": 0}, "assign": S}, ["crew", "assign"]), r"^[1-9][0-9]{0,2}$"),
+        "assignable": arr(S, description="system names dmg assign accepts; optional, the UI falls back to the Damage.Stat names")}, ["teams"]),
+    "power": obj({
+        "pools": obj({"main_w": c("watts"), "aux_w": c("watts"), "battery_w": c("watts"), "total_w": c("watts")}, ["main_w", "aux_w", "battery_w", "total_w"]),
+        "components": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
+        "repair": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
+        "battery_charge": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
+        "groups": mp(obj({"name": S, "pct": c("pct"), "w": c("watts")}, ["name", "pct", "w"]), r"^[1-9][0-9]?$")},
+        ["pools", "groups"]),
+    "power_group": obj({
+        "groups": mp(obj({
+            "name": S, "pct": c("pct"), "w": c("watts"),
+            "components": mp(obj({"share_pct": c("pct"), "consumption_pct": c("pct"), "powered_pct": c("pct"),
+                                  "priority": S, "requested_w": c("watts"), "unit_w": c("watts")},
+                                 ["share_pct", "consumption_pct", "powered_pct", "priority", "requested_w", "unit_w"]), systems_key)},
+            ["name", "pct", "w", "components"]), r"^[1-9][0-9]?$")}, ["groups"]),
+    "ops_stat": obj({
+        "transponder": obj({"on": B, "code": S}, ["on"]),
+        "vessel": obj({"name": S, "class": S, "mass": obj({"value": N, "unit": S}, ["value", "unit"]), "visibility_m": N}, ["name", "class"]),
+        "hatch": enum("open", "closed"), "can_land": B, "can_launch": B,
+        "docking_doors": enum("not_present", "open", "closed")},
+        ["transponder", "vessel", "hatch", "docking_doors"]),
+    "tractor": obj({
+        "power_pct": c("pct"), "integrity_pct": c("pct"),
+        "destination": NULLABLE(obj({"room": S, "name": S}, ["room"])),
+        "lock": NULLABLE(obj({"cid": I, "name": S}, ["cid"])), "engaged": B},
+        ["integrity_pct", "destination", "lock", "engaged"]),
+    "contacts": obj({
+        "contacts": mp(obj({
+            "cid": c("intid"), "name": S, "speed_mps": N, "bearing": c("bearing"), "rel": c("bearing"),
+            "distance_m": {"type": "number", "minimum": 0}, "distance_text": S, "facing": S,
+            "type": S, "iff": enum("friend", "hostile", "neutral", "unknown")},
+            ["cid", "name", "bearing", "distance_m"]), r"^[1-9][0-9]{0,8}$")}, ["contacts"]),
+    "ship_status": obj({
+        "name": S, "class": S, "alert": enum("green", "yellow", "red"),
+        "hull": obj({"cur": N, "max": N}, ["cur", "max"]),
+        "shields_pct": c("pct"), "core_pct": c("pct"), "power_pct": c("pct"),
+        "lock": NULLABLE(obj({"cid": I, "name": S}, ["cid"]))}, ["name", "alert", "hull"]),
+    "nav": obj({
+        "speed_mps": N, "bearing": c("bearing"),
+        "heading": obj({"az": N, "mark": N, "roll": N}, ["az", "mark"]),
+        "warp": obj({"factor": N, "max": N}),
+        "position": obj({"quadrant": S, "sector": arr(I, minItems=3, maxItems=3), "system": arr(I, minItems=3, maxItems=3)})},
+        ["speed_mps", "bearing"]),
+    "weapons": obj({
+        "mounts": mp(obj({"type": S, "state": enum("ready", "charging", "firing", "offline", "cooldown"), "charge_pct": c("pct"),
+                          "arc": S, "range_m": N, "target_cid": I}, ["type", "state"]), systems_key),
+        "tubes": mp(obj({"state": enum("empty", "loading", "loaded", "firing", "offline"), "loaded": NULLABLE(S)}, ["state"]), r"^[1-9][0-9]?$"),
+        "stock": mp({"type": "integer", "minimum": 0}, r"^[A-Za-z0-9_ ]{1,32}$"),
+        "target": NULLABLE(obj({"cid": I}, ["cid"]))}, ["mounts"]),
+    "shields": obj({
+        "up": B, "facings": mp(obj({"pct": c("pct"), "strength": c("unit")}, ["pct"]),
+                               r"^(fore|aft|port|starboard|dorsal|ventral)$"), "frequency": N}, ["up", "facings"]),
+    "fuel": obj({"tanks": mp(obj({"cur": N, "max": N, "unit": S}, ["cur", "max"]), r"^[A-Za-z0-9_ ]{1,32}$")}, ["tanks"]),
+    "comms": obj({
+        "channels": mp(obj({"name": S, "freq": N, "active": B}, ["name"]), r"^[0-9]{1,3}$"),
+        "transmitting": B}, ["channels"]),
+}
+files["states.json"] = {"$schema": DRAFT, "$id": BASE + "states.json", "title": "CMCP package state documents",
+                        "$defs": states}
+
+DATA = [
+    ("Space.Damage.Stat", "space.damage.stat", "damage_stat", ["operations"]),
+    ("Space.Damage.Teams", "space.damage.teams", "damage_teams", ["operations"]),
+    ("Space.Power", "space.power", "power", ["operations"]),
+    ("Space.Power.Group", "space.power.group", "power_group", ["operations"]),
+    ("Space.Ops.Stat", "space.ops.stat", "ops_stat", ["operations"]),
+    ("Space.Tractor", "space.tractor", "tractor", ["operations"]),
+    ("Space.Contacts", "space.contacts", "contacts", ["operations", "science", "tactical", "navigation"]),
+    ("Space.Ship.Status", "space.ship.status", "ship_status", ["*"]),
+    ("Space.Nav", "space.nav", "nav", ["navigation", "science", "tactical"]),
+    ("Space.Weapons", "space.weapons", "weapons", ["tactical"]),
+    ("Space.Shields", "space.shields", "shields", ["tactical", "operations"]),
+    ("Space.Fuel", "space.fuel", "fuel", ["operations", "navigation"]),
+    ("Space.Comms", "space.comms", "comms", ["operations", "science"]),
+]
+for pkg, fname, st, cons in DATA:
+    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=cons)
+
+add("space.scan.report", obj({
+    "ship": c("id"), "epoch": {"type": "integer", "minimum": 1},
+    "cid": NULLABLE(I), "kind": enum("passive", "internal", "dock", "land", "life", "tactical", "transporter"),
+    "transponder_id": S,
+    "position": obj({"quadrant": S, "sector": arr(I, minItems=3, maxItems=3), "system": arr(N, minItems=3, maxItems=3)}),
+    "fields": mp({"type": ["number", "string", "boolean", "null"]}),
+    "text": arr(S, description="the report as the game prints it, one entry per line"), "t": c("ts")},
+    ["kind", "fields"]), "Space.Scan.Report: the result of a scan the player ran (event, no seq)", "Space.Scan.Report", "s2c", "data",
+    consoles=["operations", "science"])
+
+# ----------------------------------------------------------------------------- layout pack, sprites, sounds, index
+
+CATALOGUE = {
+    "format": 1,
+    "description": "The v1 widget vocabulary. props: name -> {type, required, doc}; events: what on{} may bind; fallback: the chain a client uses when it lacks the widget.",
+    "widgets": {
+        "textport": {"props": {}, "events": [], "doc": "The player's real text pane. Exactly one per screen; never covered; the client always draws it.",
+                     "fallback": []},
+        "label": {"props": {"text": {"type": "string", "required": True}, "style": {"type": "string"}}, "events": [], "fallback": []},
+        "bar": {"props": {"value": {"type": "number", "required": True}, "max": {"type": "number"}, "label": {"type": "string"},
+                          "text": {"type": "string"}, "tone": {"type": "string"}}, "events": [], "fallback": ["label"]},
+        "bar-list": {"props": {"rows": {"type": "object", "required": True, "doc": "a map key -> {cur,max}; one bar per row"},
+                               "label": {"type": "string"}, "selectable": {"type": "boolean"}},
+                     "events": ["click", "select"], "fallback": ["list"]},
+        "list": {"props": {"rows": {"type": "object", "required": True}, "columns": {"type": "array"}, "selectable": {"type": "boolean"}},
+                 "events": ["click", "select"], "fallback": []},
+        "table": {"props": {"rows": {"type": "object", "required": True}, "columns": {"type": "array", "required": True},
+                            "selectable": {"type": "boolean"}, "sort": {"type": "string"}},
+                  "events": ["click", "select"], "fallback": ["list"]},
+        "gauge": {"props": {"value": {"type": "number", "required": True}, "max": {"type": "number"}, "label": {"type": "string"}},
+                  "events": [], "fallback": ["bar"]},
+        "graph": {"props": {"value": {"type": "number", "required": True}, "min": {"type": "number"}, "max": {"type": "number"},
+                            "samples": {"type": "integer"}, "label": {"type": "string"}}, "events": [], "fallback": ["bar"]},
+        "lights": {"props": {"count": {"type": "integer"}, "tone": {"type": "string"}, "pattern": {"type": "string"}},
+                   "events": [], "doc": "decorative status lights; clients MAY draw nothing", "fallback": []},
+        "button": {"props": {"text": {"type": "string", "required": True}, "tone": {"type": "string"}, "enabled": {"type": "boolean"}},
+                   "events": ["click"], "fallback": []},
+        "toggle": {"props": {"text": {"type": "string", "required": True}, "value": {"type": "boolean", "required": True}},
+                   "events": ["change"], "fallback": ["button"]},
+        "slider": {"props": {"value": {"type": "number", "required": True}, "min": {"type": "number"}, "max": {"type": "number"},
+                             "step": {"type": "number"}, "label": {"type": "string"}},
+                   "events": ["change"], "output": "$value is the new number", "fallback": ["button"]},
+        "joystick": {"props": {"label": {"type": "string"}}, "events": ["change", "release"],
+                     "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)", "fallback": []},
+        "radar": {"props": {"contacts": {"type": "object", "required": True}, "range_m": {"type": "number"}, "selected": {"type": "integer"}},
+                  "events": ["select"], "output": "$value is the contact cid", "fallback": ["contact-picker", "table"]},
+        "scope": {"props": {"contacts": {"type": "object", "required": True}, "selected": {"type": "integer"}},
+                  "events": ["select"], "output": "$value is the contact cid", "fallback": ["radar", "contact-picker"]},
+        "schematic": {"props": {"sprite": {"type": "string", "required": True}, "overlay": {"type": "string"}},
+                      "events": ["click"], "output": "$value is the zone name that was clicked", "fallback": ["bar-list"],
+                      "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone"},
+        "viewscreen": {"props": {"contacts": {"type": "object"}, "backdrop": {"type": "string"}, "heading": {"type": "object"}},
+                       "events": [], "fallback": ["label"]},
+        "contact-picker": {"props": {"contacts": {"type": "object", "required": True}, "selected": {"type": "integer"}},
+                           "events": ["select"], "output": "$value is the contact cid", "fallback": ["table"]},
+        "team-assigner": {"props": {"teams": {"type": "object", "required": True}, "systems": {"type": "array"}},
+                          "events": ["assign"], "output": "$value is {team, system}", "fallback": ["table"]},
+        "group-picker": {"props": {"groups": {"type": "object", "required": True}, "selected": {"type": "string"}},
+                         "events": ["select"], "output": "$value is the group id", "fallback": ["list"]},
+    },
+}
+files["widgets.catalogue.json"] = CATALOGUE
+
+ACTION = {"oneOf": [
+    obj({"cmd": c("cmdname"), "args": {"type": "object"}}, ["cmd"]),
+    obj({"set": {"type": "string", "pattern": r"^ui\.[a-z][a-z0-9_.]*$"}, "to": {"type": ["string", "number", "boolean", "null"]}}, ["set", "to"]),
+    obj({"sound": c("ident"), "params": {"type": "object"}}, ["sound"]),
+    obj({"show": c("screen_id")}, ["show"]),
+]}
+node_defs = {
+    "node": obj({
+        "id": c("ident"),
+        "widget": {"type": "string", "enum": sorted(CATALOGUE["widgets"].keys())},
+        "props": {"type": "object"},
+        "bind": mp({"type": "string", "maxLength": 512}, r"^[a-z][a-z0-9_]*$"),
+        "on": mp({"oneOf": [{"$ref": "#/$defs/action"}, arr({"$ref": "#/$defs/action"}, minItems=1, maxItems=4)]}, r"^[a-z]+$"),
+        "fallback": arr({"type": "string", "enum": sorted(CATALOGUE["widgets"].keys())}),
+        "layout": obj({"dir": enum("row", "col", "grid", "stack"), "gap": N, "pad": N, "weight": N, "size": N,
+                       "cols": I, "rows": I, "col": I, "row": I, "colspan": I, "rowspan": I, "align": S}),
+        "children": arr({"$ref": "#/$defs/node"}),
+        "label": S, "show_if": {"type": "string", "maxLength": 512}}, ["widget"]),
+    "action": ACTION,
+    "screen": obj({"title": S, "console": c("console_id"), "suggest_theme": S, "root": {"$ref": "#/$defs/node"}}, ["title", "root"]),
+}
+add("layout-pack", obj({
+    "format": {"const": 1}, "id": c("id"), "version": c("semver"), "title": S, "description": S,
+    "needs": obj({"proto": I, "widgets": c("widgetmap")}, ["proto"]),
+    "tokens": mp({"type": ["string", "number"]}, r"^[a-z][a-z0-9_.]*$"),
+    "screens": mp({"$ref": "#/$defs/screen"}, r"^[a-z][a-z0-9_.-]{0,47}$"),
+    "art": mp(obj({"ref": c("id")}), r"^[a-z][a-z0-9_.-]{0,47}$"),
+    "sprites": mp({"$ref": BASE + "sprite.json"}, r"^[a-z][a-z0-9_.-]{0,47}$"),
+    "sounds": {"$ref": BASE + "sound-map.json"},
+    "sound_pack": obj({"id": c("id"), "version": c("semver")}, ["id"]),
+    "created": c("ts")}, ["format", "id", "version", "needs", "screens"],
+    extra={"$defs": node_defs}), "CMCP layout pack (format 1)")
+index["documents"]["layout-pack"] = "layout-pack.json"
+
+PATH = {"type": "string", "maxLength": 4096, "pattern": r"^[MmLlHhVvCcSsQqTtZz0-9eE.,+\- \n\t]*$",
+        "description": "SVG path data restricted to M L H V C S Q T Z (absolute and relative); no arcs"}
+add("sprite", obj({
+    "format": {"const": 1}, "id": c("id"),
+    "kind": enum("ship", "station", "planet", "icon", "backdrop"),
+    "model": {"type": "string", "description": "a class from the client's model library (parametric art); layers are optional then"},
+    "params": {"type": "object"},
+    "viewBox": arr(N, minItems=2, maxItems=2),
+    "layers": arr(obj({"id": c("ident"), "d": PATH, "fill": NULLABLE(c("color")), "stroke": obj({"color": c("color"), "width": N}),
+                       "glow": obj({"color": c("color"), "radius": N}), "opacity": c("unit"), "z": I}, ["id", "d"]), maxItems=64),
+    "zones": mp(obj({"layers": arr(c("ident"), minItems=1), "integrity": {"type": "string", "maxLength": 512, "description": "expression giving 0..1"},
+                     "label": S}, ["layers"]), r"^[a-z][a-z0-9_]{0,31}$"),
+    "anchors": mp(obj({"pos": arr(N, minItems=2, maxItems=2), "glow": {"type": "string", "maxLength": 512, "description": "expression giving 0..1"},
+                       "color": c("color")}, ["pos"]), r"^[a-z][a-z0-9_]{0,31}$"),
+    "raster": obj({"w": {"type": "integer", "minimum": 1, "maximum": 256}, "h": {"type": "integer", "minimum": 1, "maximum": 256},
+                   "palette": arr(c("color"), minItems=1, maxItems=64), "rle": c("base64")}, ["w", "h", "palette", "rle"]),
+    "ansi": arr(S, maxItems=64, description="plain text art, one string per row; may contain SGR sequences")},
+    ["format", "id", "kind"], extra={"anyOf": [{"required": ["layers"]}, {"required": ["model"]}, {"required": ["raster"]}, {"required": ["ansi"]}]}),
+    "CMCP sprite (ship, station, planet, icon or backdrop)")
+index["documents"]["sprite"] = "sprite.json"
+
+adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])
+curve = obj({"start": c("value"), "end": c("value"), "curve": enum("lin", "exp"), "time": N}, ["start"])
+voice = {"oneOf": [
+    obj({"type": {"const": "osc"}, "wave": enum("sine", "square", "saw", "triangle"), "freq": curve, "amp": adsr,
+         "detune_cents": c("value"), "delay": N, "pan": c("value"), "gain": c("value"),
+         "lfo": obj({"target": enum("freq", "amp", "cutoff"), "rate": c("value"), "depth": c("value"), "wave": enum("sine", "triangle", "square")}, ["target", "rate", "depth"])},
+        ["type", "wave", "freq", "amp"]),
+    obj({"type": {"const": "noise"}, "color": enum("white", "pink", "brown"),
+         "filter": obj({"type": enum("lowpass", "highpass", "bandpass"), "cutoff": curve, "q": c("value")}, ["type", "cutoff"]),
+         "amp": adsr, "delay": N, "pan": c("value"), "gain": c("value"),
+         "lfo": obj({"target": enum("amp", "cutoff"), "rate": c("value"), "depth": c("value"), "wave": enum("sine", "triangle", "square")}, ["target", "rate", "depth"])},
+        ["type", "color", "amp"]),
+]}
+RECIPE = obj({
+    "format": {"const": 1}, "id": c("id"),
+    "duration": {"type": "number", "minimum": 0.05, "maximum": 10},
+    "loop": B,
+    "voices": arr(voice, minItems=1, maxItems=8),
+    "master": obj({"gain": c("value"), "pan": c("value")}),
+    "vary": obj({"pitch_cents": arr(N, minItems=2, maxItems=2), "time_pct": arr(N, minItems=2, maxItems=2),
+                 "gain_db": arr(N, minItems=2, maxItems=2), "seed": {"oneOf": [{"const": "event"}, {"type": "integer"}]}}),
+    "params": mp(obj({"min": N, "max": N, "default": N, "doc": S}), r"^[a-z][a-z0-9_]{0,31}$")},
+    ["format", "id", "duration", "voices"])
+add("sound-recipe", RECIPE, "CMCP sound recipe (data-only synth patch, format 1)")
+index["documents"]["sound-recipe"] = "sound-recipe.json"
+
+SOUND_REF = {"recipe": c("id"), "sample": c("id")}
+SOUND_STAGE = obj(dict(SOUND_REF, **{
+    "at_s": {"type": "number", "minimum": 0, "maximum": 3600, "description": "seconds after the event started; the stage replaces the previous one then"},
+    "loop": B, "gain": {"type": "number", "minimum": 0, "maximum": 1}, "crossfade_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
+    ["at_s"], extra={"anyOf": [{"required": ["recipe"]}, {"required": ["sample"]}]})
+SOUND_OPTION = {"oneOf": [
+    obj(dict(SOUND_REF, **{"when": obj({"param": c("ident"), "in": arr({"type": ["string", "number", "boolean"]}, minItems=1)}, ["param", "in"])}),
+        extra={"anyOf": [{"required": ["recipe"]}, {"required": ["sample"]}]}),
+    obj({"stages": arr(SOUND_STAGE, minItems=1, maxItems=8),
+         "on_stop": obj(SOUND_REF, extra={"anyOf": [{"required": ["recipe"]}, {"required": ["sample"]}]}),
+         "when": obj({"param": c("ident"), "in": arr({"type": ["string", "number", "boolean"]}, minItems=1)}, ["param", "in"])}, ["stages"]),
+]}
+SOUNDMAP = {"type": "object", "properties": {
+    "events": mp(arr(SOUND_OPTION, minItems=1, maxItems=6), r"^[a-z][a-z0-9_]{0,31}$")}, "required": ["events"],
+    "description": "event id -> preference-ordered options. An option is {recipe|sample}, optionally guarded by when{param,in}, or a staged option "
+                   "{stages[], on_stop}. The first option whose guard matches and whose assets are usable wins."}
+files["sound-map.json"] = {"$schema": DRAFT, "$id": BASE + "sound-map.json", "title": "CMCP sound map", **SOUNDMAP}
+add("sound-pack", obj({
+    "format": {"const": 1}, "id": c("id"), "version": c("semver"), "title": S, "license": S,
+    "files": mp(obj({"sha256": c("sha256"), "size": {"type": "integer", "minimum": 1, "maximum": 2097152},
+                     "format": enum("ogg", "wav"), "duration_ms": {"type": "integer", "minimum": 1, "maximum": 60000},
+                     "loop": B, "channels": enum(1, 2), "rate": I,
+                     "source": {"type": "string", "description": "where it came from: a URL, or 'generated' for our own synthesised files"},
+                     "author": S, "license": {"type": "string", "description": "SPDX identifier, e.g. CC0-1.0, CC-BY-4.0"}, "license_url": S, "attribution": S},
+                    ["sha256", "size", "format", "duration_ms", "source", "author", "license"]), r"^[A-Za-z0-9_.-]{1,64}$"),
+    "recipes": mp({"$ref": BASE + "sound-recipe.json"}, r"^[A-Za-z0-9_.-]{1,64}$"),
+    "events": SOUNDMAP["properties"]["events"]}, ["format", "id", "version", "files", "events"]),
+    "CMCP sound pack manifest (format 1)")
+index["documents"]["sound-pack"] = "sound-pack.json"
+
+LOCALFILE = {"type": "string", "pattern": r"^(?!/)(?!.*(^|/)\.\.(/|$))[A-Za-z0-9_][A-Za-z0-9_./ -]{0,127}\.(wav|ogg|mp3|flac)$",
+             "description": "path relative to the player's local sound folder, '/' separators, no '..', no leading '/', extension wav|ogg|mp3|flac"}
+ERA_REF = {"file": LOCALFILE, "files": arr(LOCALFILE, minItems=1, maxItems=8, description="variants; the client may pick any that exists")}
+ERA_ANY = {"anyOf": [{"required": ["file"]}, {"required": ["files"]}]}
+ERA_STAGE = obj(dict(ERA_REF, **{"at_s": {"type": "number", "minimum": 0, "maximum": 3600}, "loop": B,
+                                "volume": {"type": "number", "minimum": 0, "maximum": 1}, "crossfade_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
+                ["at_s"], extra=ERA_ANY)
+ERA_OPTION = {"oneOf": [
+    obj(dict(ERA_REF, **{"loop": B, "volume": {"type": "number", "minimum": 0, "maximum": 1},
+                         "when": obj({"param": c("ident"), "in": arr({"type": ["string", "number", "boolean"]}, minItems=1)}, ["param", "in"])}), extra=ERA_ANY),
+    obj({"stages": arr(ERA_STAGE, minItems=1, maxItems=8), "on_stop": obj(ERA_REF, extra=ERA_ANY),
+         "when": obj({"param": c("ident"), "in": arr({"type": ["string", "number", "boolean"]}, minItems=1)}, ["param", "in"])}, ["stages"]),
+]}
+add("era-map", obj({
+    "format": {"const": 1}, "id": c("ident"), "title": S,
+    "folder": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$", "description": "conventional sub-folder of the local sound folder"},
+    "notes": S, "events": mp(arr(ERA_OPTION, minItems=1, maxItems=6), r"^[a-z][a-z0-9_]{0,31}$")},
+    ["format", "id", "events"]),
+    "CMCP era sound map: event -> file names in the player's own local sound folder. Contains no audio.")
+index["documents"]["era-map"] = "era-map.json"
+
+add("cmcp-index", obj({
+    "format": {"const": 1}, "game": S, "generated": c("ts"),
+    "packs": arr(c("packref")), "sounds": arr(c("packref"))}, ["format", "packs"]),
+    "/cmcp/v1/index.json: optional listing of packs and sound packs (Cobra.Welcome carries the same entries)")
+index["documents"]["cmcp-index"] = "cmcp-index.json"
+
+# ----------------------------------------------------------------------------- write
+
+os.makedirs(OUT, exist_ok=True)
+for fn, body in files.items():
+    with open(os.path.join(OUT, fn), "w") as f:
+        json.dump(body, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+with open(os.path.join(OUT, "index.json"), "w") as f:
+    json.dump(index, f, indent=2)
+    f.write("\n")
+print("wrote %d schema files + index.json" % len(files))

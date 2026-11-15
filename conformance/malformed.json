@@ -1,0 +1,94 @@
+{
+ "description": "Frame-level malformed input. Behaviour: the bad frame is dropped, no CMCP state changes, no reply is sent (there is no id to reply to), the error is logged at debug level. Message-level errors (valid JSON, wrong shape) are handled by the receiver of that message as described in spec/04.",
+ "vectors": [
+  {
+   "name": "bad-json",
+   "desc": "JSON that does not parse: the message is dropped, the connection and CMCP state are unaffected.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 48 65 6c 6c 6f 20 7b 6e 6f 74 20 6a 73 6f 6e 7d ff f0",
+   "expect_errors": [
+    "bad_json"
+   ]
+  },
+  {
+   "name": "lowercase-package",
+   "desc": "Package names must match ^[A-Z][a-z0-9]*(\\.[A-Z][a-z0-9]*)*$.",
+   "hex": "ff fa c9 63 6f 62 72 61 2e 68 65 6c 6c 6f 20 7b 7d ff f0",
+   "expect_errors": [
+    "bad_package"
+   ]
+  },
+  {
+   "name": "underscore-package",
+   "desc": "Underscores are not allowed (they would not survive Evennia's name mapping).",
+   "hex": "ff fa c9 43 6f 62 72 61 5f 48 65 6c 6c 6f 20 7b 7d ff f0",
+   "expect_errors": [
+    "bad_package"
+   ]
+  },
+  {
+   "name": "camelcase-package",
+   "desc": "Capitals inside a segment are not allowed.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 50 61 63 6b 47 65 74 20 7b 7d ff f0",
+   "expect_errors": [
+    "bad_package"
+   ]
+  },
+  {
+   "name": "empty-body",
+   "desc": "IAC SB 201 IAC SE with nothing inside.",
+   "hex": "ff fa c9 ff f0",
+   "expect_errors": [
+    "bad_package"
+   ]
+  },
+  {
+   "name": "long-package",
+   "desc": "Package names are at most 64 bytes.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 20 7b 7d ff f0",
+   "expect_errors": [
+    "bad_package"
+   ]
+  },
+  {
+   "name": "invalid-utf8",
+   "desc": "Bytes C3 28 are not valid UTF-8.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 7b 22 74 65 78 74 22 3a 22 c3 28 22 7d ff f0",
+   "expect_errors": [
+    "bad_utf8"
+   ]
+  },
+  {
+   "name": "undoubled-ff",
+   "desc": "FF FF inside the body is one 0xFF byte after un-doubling, and 0xFF is never valid UTF-8.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 7b 22 74 65 78 74 22 3a 22 ff ff 22 7d ff f0",
+   "expect_errors": [
+    "bad_utf8"
+   ]
+  },
+  {
+   "name": "truncated",
+   "desc": "The stream ends before IAC SE: report truncated; the partial frame is discarded.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 48 65 6c 6c 6f 20 7b 22 70 72 6f 74 6f 22 3a 31",
+   "expect_errors": [
+    "truncated"
+   ]
+  },
+  {
+   "name": "iac-inside-subneg",
+   "desc": "IAC followed by anything but IAC or SE inside the subnegotiation is a protocol error: drop the frame.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 48 65 6c 6c 6f 20 7b 7d ff f1 ff f0",
+   "expect_errors": [
+    "bad_subneg"
+   ]
+  },
+  {
+   "name": "too-large",
+   "desc": "Longer than max=64.",
+   "hex": "ff fa c9 43 6f 62 72 61 2e 45 76 65 6e 74 20 7b 22 74 65 78 74 22 3a 22 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 22 7d ff f0",
+   "expect_errors": [
+    "too_large"
+   ],
+   "max": 64
+  }
+ ]
+}

@@ -1,0 +1,687 @@
+#!/usr/bin/env python3
+"""Generate examples/ (messages, packs, sprites, recipes, sound pack, transcripts).
+
+    python3 tools/gen_examples.py
+
+Numbers come from the real CobraMUSH dev game ("SS Booty King", Marauder class) as printed by
+dmg stat, dmg team stat, power, pg arrays, op stat, tractor stat, srs and a passive scan.
+The files are committed; validate them with tools/validate.py.
+"""
+import hashlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cmcp_ref import encode_frame  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EX = os.path.join(ROOT, "examples")
+MSG = os.path.join(EX, "messages")
+for d in (MSG, os.path.join(EX, "packs", "fspace-std", "sprites"), os.path.join(EX, "packs", "fspace-sounds"),
+          os.path.join(EX, "recipes"), os.path.join(EX, "transcripts")):
+    os.makedirs(d, exist_ok=True)
+
+
+def dump(path, obj):
+    with open(path, "w") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def msg(package, name, payload):
+    dump(os.path.join(MSG, "%s--%s.json" % (package, name)), {"package": package, "payload": payload})
+
+
+SHIP = "ss-booty-king"
+EPOCH = 1
+
+
+def data(seq, d, full, **kw):
+    out = {"seq": seq, "ship": SHIP, "epoch": EPOCH, "full": full, "d": d}
+    out.update(kw)
+    return out
+
+
+# ----------------------------------------------------------------------------- the pack (written first: its hash goes in Welcome)
+
+def n(widget, id=None, props=None, bind=None, on=None, layout=None, children=None, fallback=None, show_if=None):
+    o = {"widget": widget}
+    if id:
+        o["id"] = id
+    for k, v in (("props", props), ("bind", bind), ("on", on), ("layout", layout), ("children", children),
+                 ("fallback", fallback), ("show_if", show_if)):
+        if v:
+            o[k] = v
+    return o
+
+
+def col(children, gap=6, weight=None):
+    lay = {"dir": "col", "gap": gap}
+    if weight:
+        lay["weight"] = weight
+    return {"widget": "label", "props": {"text": ""}, "layout": lay, "children": children}
+
+
+def row(children, gap=6, weight=None):
+    lay = {"dir": "row", "gap": gap}
+    if weight:
+        lay["weight"] = weight
+    return {"widget": "label", "props": {"text": ""}, "layout": lay, "children": children}
+
+
+def btn(text, cmd, args=None, tone="accent", **kw):
+    a = {"cmd": cmd}
+    if args:
+        a["args"] = args
+    return n("button", props={"text": text, "tone": tone}, on={"click": a}, **kw)
+
+
+SYS = "@Space.Ship.Status"
+operations = {
+    "title": "Operations", "console": "operations", "suggest_theme": "ops",
+    "root": col([
+        n("label", bind={"text": "'OPERATIONS  -  ' + upper(%s:name)" % SYS}, layout={"size": 28}),
+        row([
+            col([
+                n("label", props={"text": "VESSEL"}),
+                n("label", bind={"text": "'Name: ' + @Space.Ops.Stat:vessel.name"}),
+                n("label", bind={"text": "'Class: ' + @Space.Ops.Stat:vessel.class"}),
+                n("label", bind={"text": "'Transponder: ' + (@Space.Ops.Stat:transponder.on ? 'On  ' + @Space.Ops.Stat:transponder.code : 'Off')"}),
+                n("label", bind={"text": "'Hatch: ' + upper(@Space.Ops.Stat:hatch)"}),
+                n("label", bind={"text": "'Docking doors: ' + @Space.Ops.Stat:docking_doors"}),
+                row([btn("HATCH", "hatch.toggle"),
+                     btn("DOORS OPEN", "dock.doors", {"state": "open"}, show_if="@Space.Ops.Stat:docking_doors != 'not_present'"),
+                     btn("DOORS CLOSE", "dock.doors", {"state": "close"}, show_if="@Space.Ops.Stat:docking_doors != 'not_present'")]),
+            ], weight=1),
+            col([
+                n("label", props={"text": "TRACTOR BEAM"}),
+                n("bar", id="tractor_integrity", props={"label": "Integrity"}, bind={"value": "@Space.Tractor:integrity_pct", "max": "100"}),
+                n("label", bind={"text": "'Lock: ' + (has(@Space.Tractor:lock) ? @Space.Tractor:lock.name : 'none')"}),
+                n("label", bind={"text": "'Destination: ' + (has(@Space.Tractor:destination) ? @Space.Tractor:destination.room : 'not set')"}),
+                row([btn("LOCK", "tractor.lock", {"cid": "=$ui.cid"}), btn("ENGAGE", "tractor.engage"), btn("RESET", "tractor.reset")]),
+            ], weight=1),
+            col([
+                n("label", props={"text": "CONTACTS"}),
+                n("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+                  on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}),
+                row([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"})]),
+            ], weight=1),
+        ], weight=1),
+        n("textport", id="text", layout={"size": 160}),
+    ])}
+
+sensors = {
+    "title": "Sensors", "console": "science", "suggest_theme": "tng",
+    "root": col([
+        n("label", bind={"text": "'SENSORS  -  ' + upper(%s:name)" % SYS}),
+        row([
+            n("viewscreen", id="view", bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2},
+              fallback=["label"]),
+            n("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+              on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, fallback=["contact-picker", "table"]),
+        ], weight=1),
+        row([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"}),
+             btn("INTERNAL", "scan.internal", {"cid": "=$ui.cid"}), btn("DOCKSCAN", "scan.dock", {"cid": "=$ui.cid"})]),
+        n("table", id="list", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"},
+                                                  {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}],
+                                     "selectable": True},
+          bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"size": 120}),
+        n("textport", id="text", layout={"size": 140}),
+    ])}
+
+power = {
+    "title": "Power / Engineering", "console": "operations", "suggest_theme": "tng",
+    "root": col([
+        n("label", bind={"text": "'POWER  -  ' + si(@Space.Power:pools.total_w, 'W') + ' total'"}),
+        row([
+            col([
+                n("group-picker", id="groups", bind={"groups": "@Space.Power:groups", "selected": "$ui.group"},
+                  on={"select": {"set": "ui.group", "to": "=$value"}}, layout={"weight": 1}),
+                n("label", bind={"text": "'Main ' + si(@Space.Power:pools.main_w,'W') + '   Aux ' + si(@Space.Power:pools.aux_w,'W') + '   Battery ' + si(@Space.Power:pools.battery_w,'W')"}),
+                n("bar", props={"label": "Components"}, bind={"value": "@Space.Power:components.pct", "max": "100"}),
+            ], weight=1),
+            col([
+                n("label", bind={"text": "'GROUP ' + get(get(@Space.Power:groups, $ui.group), 'name')"}),
+                n("table", id="components",
+                  props={"columns": [{"key": "share_pct", "title": "SHARE"}, {"key": "consumption_pct", "title": "USE"},
+                                     {"key": "powered_pct", "title": "POWERED"}, {"key": "priority", "title": "PRIO"}]},
+                  bind={"rows": "get(get(@Space.Power.Group:groups, $ui.group), 'components')"}, layout={"weight": 1}),
+                row([btn(t, "power.set", {"target": "=get(get(@Space.Power:groups, $ui.group), 'name')", "value": v})
+                     for t, v in (("0%", "0%"), ("25%", "25%"), ("50%", "50%"), ("100%", "100%"), ("MAX", "max"), ("OFF", "off"))]),
+                n("slider", id="set", props={"min": 0, "max": 100, "step": 5, "label": "Set group"},
+                  bind={"value": "get(get(@Space.Power:groups, $ui.group), 'pct')"},
+                  on={"change": {"cmd": "power.set", "args": {"target": "=get(get(@Space.Power:groups, $ui.group), 'name')", "value": "=fmt($value, 0) + '%'"}}}),
+                row([btn("MAIN 100%", "eng.main", {"value": "100%"}), btn("AUX 100%", "eng.aux", {"value": "100%"})]),
+            ], weight=1),
+        ], weight=1),
+        n("textport", id="text", layout={"size": 140}),
+    ])}
+
+tactical = {
+    "title": "Tactical", "console": "tactical", "suggest_theme": "klingon",
+    "root": col([
+        n("label", bind={"text": "'TACTICAL  -  ' + upper(%s:name) + '   ' + upper(%s:alert) + ' ALERT'" % (SYS, SYS)}),
+        row([
+            n("scope", id="scope", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+              on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, fallback=["radar", "contact-picker"]),
+            col([
+                n("bar-list", id="mounts", props={"label": "Weapons"}, bind={"rows": "@Space.Weapons:mounts"}),
+                n("table", id="shields", props={"columns": [{"key": "pct", "title": "SHIELD %"}]}, bind={"rows": "@Space.Shields:facings"}),
+                row([btn("LOCK", "target.lock", {"cid": "=$ui.cid"}),
+                     btn("FIRE PHASERS", "weapon.fire", {"mount": "all"}, tone="alert"),
+                     btn("TORPEDO", "weapon.torpedo", {"tube": 1}, tone="alert")]),
+            ], weight=1),
+        ], weight=1),
+        n("textport", id="text", layout={"size": 140}),
+    ])}
+
+damage = {
+    "title": "Damage Control", "console": "operations", "suggest_theme": "ops",
+    "root": col([
+        n("label", bind={"text": "'DAMAGE CONTROL  -  hull ' + fmt(@Space.Damage.Stat:hull.cur, 2) + ' / ' + fmt(@Space.Damage.Stat:hull.max, 2)"}),
+        row([
+            n("team-assigner", id="teams", bind={"teams": "@Space.Damage.Teams:teams", "systems": "@Space.Damage.Teams:assignable"},
+              on={"assign": {"cmd": "dmg.assign", "args": {"team": "=$value.team", "system": "=$value.system"}}}, layout={"weight": 1},
+              fallback=["table"]),
+            n("schematic", id="ship", props={"sprite": "marauder"},
+              on={"click": {"cmd": "dmg.assign", "args": {"team": "=$ui.team", "system": "=$value"}}}, layout={"weight": 2},
+              fallback=["bar-list"]),
+            n("bar-list", id="stat", props={"label": "Damage statistics"}, bind={"rows": "@Space.Damage.Stat:systems"}, layout={"weight": 1}),
+        ], weight=1),
+        n("graph", id="hull", props={"label": "Hull integrity", "samples": 120}, bind={"value": "pct(@Space.Damage.Stat:hull.cur, @Space.Damage.Stat:hull.max)"},
+          layout={"size": 50}),
+        n("textport", id="text", layout={"size": 140}),
+    ])}
+
+helm = {
+    "title": "Helm", "console": "navigation", "suggest_theme": "tos",
+    "root": col([
+        n("label", bind={"text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"}),
+        row([
+            n("viewscreen", id="view", bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
+            n("joystick", id="stick", props={"label": "HELM"},
+              on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}}},
+              layout={"weight": 1}),
+        ], weight=1),
+        n("textport", id="text", layout={"size": 140}),
+    ])}
+
+pack = {
+    "format": 1, "id": "fspace-std", "version": "1.0.0",
+    "title": "Frontier Space standard consoles (reference screens)",
+    "description": "The five reference screens plus helm. Built-in clients implement the same screens as std.*; this pack replaces them when the server sends it.",
+    "needs": {"proto": 1, "widgets": {"textport": 1, "label": 1, "bar": 1, "bar-list": 1, "table": 1, "button": 1, "slider": 1,
+                                       "contact-picker": 1, "group-picker": 1, "team-assigner": 1, "schematic": 1, "graph": 1}},
+    "tokens": {"color.bg": "#06080c", "color.panel": "#0e1218", "color.text": "#e8e0d0", "color.dim": "#7a8a9a",
+               "color.accent": "#ff9900", "color.accent2": "#33ccff", "color.ok": "#66dd88", "color.warn": "#ffcc33", "color.alert": "#ff3030"},
+    "screens": {"operations": operations, "sensors": sensors, "power": power, "tactical": tactical, "damage": damage, "helm": helm},
+    "sprites": {},
+}
+marauder = {
+    "format": 1, "id": "marauder", "kind": "ship", "viewBox": [200, 80],
+    "layers": [
+        {"id": "hull", "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z", "fill": "@color.panel", "stroke": {"color": "@color.accent2", "width": 1.5}},
+        {"id": "pylon", "d": "M 92 22 L 104 22 L 104 14 L 92 14 Z M 92 58 L 104 58 L 104 66 L 92 66 Z", "fill": "@color.panel", "stroke": {"color": "@color.dim", "width": 1}},
+        {"id": "nacelle_p", "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z", "fill": "@color.ok", "stroke": {"color": "@color.accent2", "width": 1.5}},
+        {"id": "nacelle_s", "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z", "fill": "@color.ok", "stroke": {"color": "@color.accent2", "width": 1.5}},
+        {"id": "bridge", "d": "M 150 34 L 164 38 L 164 42 L 150 46 Z", "fill": "@color.accent", "glow": {"color": "@color.accent", "radius": 3}},
+    ],
+    "zones": {
+        "hull": {"layers": ["hull", "pylon", "bridge"], "integrity": "@Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max", "label": "Hull"},
+        "port_nacelle": {"layers": ["nacelle_p"], "integrity": "@Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max", "label": "Port nacelle"},
+        "starboard_nacelle": {"layers": ["nacelle_s"], "integrity": "@Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max", "label": "Starboard nacelle"},
+    },
+    "anchors": {
+        "engine_p": {"pos": [66, 10], "glow": "@Space.Power:groups.6.pct / 100", "color": "@color.accent2"},
+        "engine_s": {"pos": [66, 70], "glow": "@Space.Power:groups.6.pct / 100", "color": "@color.accent2"},
+    },
+    "ansi": [
+        "      \x1b[36m▄▄▄▄▄▄▄▄▄▄\x1b[0m",
+        "  \x1b[36m▄▄▄\x1b[0m\x1b[37m▀▀▀▀▀▀▀▀▀▀▀▀\x1b[36m▄▄\x1b[0m",
+        " \x1b[37m▐████████████████▌\x1b[33m■\x1b[0m",
+        "  \x1b[36m▀▀▀\x1b[0m\x1b[37m▄▄▄▄▄▄▄▄▄▄▄▄\x1b[36m▀▀\x1b[0m",
+        "      \x1b[36m▀▀▀▀▀▀▀▀▀▀\x1b[0m",
+    ],
+}
+pack["sprites"]["marauder"] = marauder
+pack_path = os.path.join(EX, "packs", "fspace-std", "pack.json")
+dump(pack_path, pack)
+dump(os.path.join(EX, "packs", "fspace-std", "sprites", "marauder.json"), marauder)
+pack_bytes = open(pack_path, "rb").read()
+PACK_SHA = hashlib.sha256(pack_bytes).hexdigest()
+PACK_SIZE = len(pack_bytes)
+
+# ----------------------------------------------------------------------------- recipes + sound pack
+
+def adsr(peak, a, d, s, r):
+    return {"peak": peak, "a": a, "d": d, "s": s, "r": r}
+
+
+recipes = {
+    "red_alert": {
+        "format": 1, "id": "red_alert", "duration": 1.6, "loop": True,
+        "voices": [
+            {"type": "osc", "wave": "square", "freq": {"start": 880, "end": 620, "curve": "exp", "time": 0.8}, "amp": adsr(0.25, 0.01, 0.1, 0.8, 0.1),
+             "lfo": {"target": "amp", "rate": 1.25, "depth": 0.6, "wave": "square"}},
+            {"type": "osc", "wave": "saw", "freq": {"start": 440, "end": 310, "curve": "exp", "time": 0.8}, "amp": adsr(0.15, 0.01, 0.1, 0.8, 0.1),
+             "detune_cents": 7, "lfo": {"target": "amp", "rate": 1.25, "depth": 0.6, "wave": "square"}}],
+        "master": {"gain": 0.8},
+        "vary": {"pitch_cents": [-8, 8], "gain_db": [-1, 0], "seed": "event"}},
+    "phaser": {
+        "format": 1, "id": "phaser", "duration": 0.7,
+        "voices": [
+            {"type": "osc", "wave": "saw", "freq": {"start": {"param": "power", "map": [[0, 900], [1, 1400]], "default": 1100}, "end": 260, "curve": "exp"},
+             "amp": adsr(0.35, 0.005, 0.1, 0.5, 0.25)},
+            {"type": "noise", "color": "white", "filter": {"type": "bandpass", "cutoff": {"start": 3000, "end": 800, "curve": "exp"}, "q": 4},
+             "amp": adsr(0.12, 0.002, 0.08, 0.3, 0.2)}],
+        "master": {"pan": {"param": "pan", "map": [[-1, -0.8], [1, 0.8]], "default": 0}},
+        "vary": {"pitch_cents": [-40, 40], "time_pct": [-8, 8], "gain_db": [-2, 0], "seed": "event"},
+        "params": {"power": {"min": 0, "max": 1, "default": 0.5}, "pan": {"min": -1, "max": 1, "default": 0}}},
+    "torpedo_launch": {
+        "format": 1, "id": "torpedo_launch", "duration": 1.4,
+        "voices": [
+            {"type": "osc", "wave": "sine", "freq": {"start": 90, "end": 40, "curve": "exp"}, "amp": adsr(0.5, 0.01, 0.2, 0.4, 0.6)},
+            {"type": "noise", "color": "pink", "filter": {"type": "lowpass", "cutoff": {"start": 2500, "end": 300, "curve": "exp"}, "q": 1},
+             "amp": adsr(0.3, 0.01, 0.4, 0.2, 0.7)},
+            {"type": "osc", "wave": "triangle", "freq": {"start": 300, "end": 1200, "curve": "exp", "time": 0.5}, "amp": adsr(0.1, 0.02, 0.2, 0.3, 0.5), "delay": 0.1}],
+        "vary": {"pitch_cents": [-25, 25], "time_pct": [-6, 6], "gain_db": [-2, 0], "seed": "event"}},
+    "torpedo_hit": {
+        "format": 1, "id": "torpedo_hit", "duration": 1.8,
+        "voices": [
+            {"type": "noise", "color": "brown", "filter": {"type": "lowpass", "cutoff": {"start": {"param": "damage", "map": [[0, 900], [1, 3000]], "default": 1800}, "end": 120, "curve": "exp"}, "q": 0.8},
+             "amp": adsr({"param": "damage", "map": [[0, 0.4], [1, 0.9]], "default": 0.6}, 0.002, 0.3, 0.2, 1.0)},
+            {"type": "osc", "wave": "sine", "freq": {"start": 70, "end": 28, "curve": "exp"}, "amp": adsr(0.6, 0.002, 0.3, 0.3, 0.9)}],
+        "vary": {"pitch_cents": [-30, 30], "time_pct": [-5, 5], "gain_db": [-2, 0], "seed": "event"},
+        "params": {"damage": {"min": 0, "max": 1, "default": 0.5}}},
+    "shield_hit": {
+        "format": 1, "id": "shield_hit", "duration": 0.9,
+        "voices": [
+            {"type": "osc", "wave": "sine", "freq": {"start": {"param": "strength", "map": [[0, 500], [1, 1100]], "default": 800}, "end": 180, "curve": "exp"},
+             "amp": adsr({"param": "strength", "map": [[0, 0.15], [1, 0.45]], "default": 0.3}, 0.002, 0.12, 0.2, 0.5)},
+            {"type": "noise", "color": "white", "filter": {"type": "highpass", "cutoff": {"start": 4000, "end": 1500, "curve": "exp"}, "q": 1},
+             "amp": adsr(0.1, 0.001, 0.05, 0.1, 0.3), "lfo": {"target": "amp", "rate": 30, "depth": 0.7, "wave": "triangle"}}],
+        "master": {"pan": {"param": "pan", "map": [[-1, -0.7], [1, 0.7]], "default": 0}},
+        "vary": {"pitch_cents": [-30, 30], "time_pct": [-6, 6], "gain_db": [-2, 0], "seed": "event"},
+        "params": {"strength": {"min": 0, "max": 1, "default": 0.5}, "pan": {"min": -1, "max": 1, "default": 0}}},
+    "hull_hit": {
+        "format": 1, "id": "hull_hit", "duration": 1.1,
+        "voices": [
+            {"type": "noise", "color": "brown", "filter": {"type": "lowpass", "cutoff": {"start": {"param": "damage", "map": [[0, 600], [1, 2400]], "default": 1200}, "end": 100, "curve": "exp"}, "q": 1.2},
+             "amp": adsr({"param": "damage", "map": [[0, 0.3], [1, 0.8]], "default": 0.5}, 0.001, 0.2, 0.2, 0.7)},
+            {"type": "osc", "wave": "square", "freq": {"start": 120, "end": 45, "curve": "exp"}, "amp": adsr(0.25, 0.001, 0.12, 0.1, 0.4)},
+            {"type": "osc", "wave": "triangle", "freq": {"start": 1800, "end": 900, "curve": "exp"}, "amp": adsr(0.08, 0.001, 0.2, 0.1, 0.4), "delay": 0.05,
+             "lfo": {"target": "freq", "rate": 9, "depth": 120, "wave": "sine"}}],
+        "vary": {"pitch_cents": [-35, 35], "time_pct": [-8, 8], "gain_db": [-2, 0], "seed": "event"},
+        "params": {"damage": {"min": 0, "max": 1, "default": 0.5}}},
+    "explosion": {
+        "format": 1, "id": "explosion", "duration": 3.0,
+        "voices": [
+            {"type": "noise", "color": "brown", "filter": {"type": "lowpass", "cutoff": {"start": 4000, "end": 80, "curve": "exp"}, "q": 0.7},
+             "amp": adsr({"param": "size", "map": [[0, 0.5], [1, 1.0]], "default": 0.8}, 0.003, 0.5, 0.3, 2.0)},
+            {"type": "osc", "wave": "sine", "freq": {"start": 60, "end": 22, "curve": "exp"}, "amp": adsr(0.8, 0.003, 0.5, 0.4, 1.8)},
+            {"type": "noise", "color": "white", "filter": {"type": "bandpass", "cutoff": {"start": 1800, "end": 300, "curve": "exp"}, "q": 0.9},
+             "amp": adsr(0.25, 0.002, 0.3, 0.1, 1.2), "delay": 0.02}],
+        "vary": {"pitch_cents": [-50, 50], "time_pct": [-8, 8], "gain_db": [-2, 0], "seed": "event"},
+        "params": {"size": {"min": 0, "max": 1, "default": 0.8}}},
+    "comm_beep": {
+        "format": 1, "id": "comm_beep", "duration": 0.32,
+        "voices": [
+            {"type": "osc", "wave": "sine", "freq": {"start": 1760}, "amp": adsr(0.3, 0.003, 0.04, 0.5, 0.05)},
+            {"type": "osc", "wave": "sine", "freq": {"start": 2349}, "amp": adsr(0.3, 0.003, 0.04, 0.5, 0.08), "delay": 0.12}],
+        "vary": {"pitch_cents": [-12, 12], "gain_db": [-1, 0], "seed": "event"}},
+}
+for k, v in recipes.items():
+    dump(os.path.join(EX, "recipes", k + ".json"), v)
+
+
+def fake_sha(name):  # placeholder digests for the example manifest; the real manifest is produced by the sound-generation tooling
+    return hashlib.sha256(("cmcp-example-sound:" + name).encode()).hexdigest()
+
+
+events = {
+    "red_alert": [{"recipe": "red_alert"}, {"sample": "red_alert.ogg"}],
+    "phaser_fire": [{"sample": "phaser.ogg"}, {"recipe": "phaser"}],
+    "torpedo_launch": [{"recipe": "torpedo_launch"}, {"sample": "torpedo_launch.ogg"}],
+    "torpedo_hit": [{"recipe": "torpedo_hit"}, {"sample": "torpedo_hit.ogg"}],
+    "shield_hit": [{"recipe": "shield_hit"}], "hull_hit": [{"recipe": "hull_hit"}],
+    "explosion": [{"recipe": "explosion"}], "ship_destroyed": [{"recipe": "explosion"}], "comm_beep": [{"recipe": "comm_beep"}],
+}
+sound_pack = {
+    "format": 1, "id": "fspace-sounds", "version": "1.0.0", "title": "Frontier Space sounds", "license": "CC0-1.0",
+    "files": {
+        "red_alert.ogg": {"sha256": fake_sha("red_alert.ogg"), "size": 41000, "format": "ogg", "duration_ms": 1600, "loop": True, "channels": 1, "rate": 44100,
+                          "source": "generated", "author": "cmcp sound tools", "license": "CC0-1.0"},
+        "phaser.ogg": {"sha256": fake_sha("phaser.ogg"), "size": 18000, "format": "ogg", "duration_ms": 700, "channels": 1, "rate": 44100,
+                       "source": "generated", "author": "cmcp sound tools", "license": "CC0-1.0"},
+        "torpedo_launch.ogg": {"sha256": fake_sha("torpedo_launch.ogg"), "size": 30000, "format": "ogg", "duration_ms": 1400, "channels": 2, "rate": 44100,
+                               "source": "generated", "author": "cmcp sound tools", "license": "CC0-1.0"},
+        "torpedo_hit.ogg": {"sha256": fake_sha("torpedo_hit.ogg"), "size": 36000, "format": "ogg", "duration_ms": 1800, "channels": 2, "rate": 44100,
+                            "source": "generated", "author": "cmcp sound tools", "license": "CC0-1.0"}},
+    "recipes": recipes, "events": events}
+dump(os.path.join(EX, "packs", "fspace-sounds", "sound-pack.json"), sound_pack)
+sp_bytes = open(os.path.join(EX, "packs", "fspace-sounds", "sound-pack.json"), "rb").read()
+SP_SHA, SP_SIZE = hashlib.sha256(sp_bytes).hexdigest(), len(sp_bytes)
+
+# a second worked example: per-empire sound pack with a STAGED, escalating red alert and third-party CC0 samples (placeholders for the real files)
+os.makedirs(os.path.join(EX, "packs", "fspace-klingon-sounds"), exist_ok=True)
+kl = {
+    "format": 1, "id": "fspace-klingon-sounds", "version": "1.0.0", "title": "Klingon-style ship sounds (staged alert example)", "license": "CC0-1.0",
+    "files": {
+        "kl_klaxon_a.ogg": {"sha256": fake_sha("kl_klaxon_a.ogg"), "size": 52000, "format": "ogg", "duration_ms": 2400, "loop": True, "channels": 1, "rate": 44100,
+                            "source": "https://example.org/cc0/klaxon-a (placeholder URL)", "author": "Example Author", "license": "CC0-1.0",
+                            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"},
+        "kl_klaxon_b.ogg": {"sha256": fake_sha("kl_klaxon_b.ogg"), "size": 58000, "format": "ogg", "duration_ms": 1800, "loop": True, "channels": 1, "rate": 44100,
+                            "source": "https://example.org/cc0/klaxon-b (placeholder URL)", "author": "Example Author", "license": "CC0-1.0"},
+        "kl_yellow.ogg": {"sha256": fake_sha("kl_yellow.ogg"), "size": 30000, "format": "ogg", "duration_ms": 3000, "loop": True, "channels": 1, "rate": 44100,
+                          "source": "generated", "author": "cmcp sound tools", "license": "CC0-1.0"},
+        "kl_stand_down.ogg": {"sha256": fake_sha("kl_stand_down.ogg"), "size": 24000, "format": "ogg", "duration_ms": 1500, "channels": 1, "rate": 44100,
+                              "source": "https://example.org/cc0/stand-down (placeholder URL)", "author": "Example Author", "license": "CC0-1.0"}},
+    "recipes": {"red_alert": recipes["red_alert"]},
+    "events": {
+        "red_alert": [
+            {"stages": [{"at_s": 0, "sample": "kl_klaxon_a.ogg", "loop": True},
+                        {"at_s": 45, "sample": "kl_klaxon_b.ogg", "loop": True, "crossfade_ms": 800},
+                        {"at_s": 180, "recipe": "red_alert", "loop": True, "gain": 0.6, "crossfade_ms": 1500}],
+             "on_stop": {"sample": "kl_stand_down.ogg"}},
+            {"recipe": "red_alert"}],
+        "alert": [
+            {"when": {"param": "level", "in": ["yellow"]}, "sample": "kl_yellow.ogg"},
+            {"when": {"param": "level", "in": ["red"]}, "stages": [{"at_s": 0, "sample": "kl_klaxon_a.ogg", "loop": True}], "on_stop": {"sample": "kl_stand_down.ogg"}}]}}
+dump(os.path.join(EX, "packs", "fspace-klingon-sounds", "sound-pack.json"), kl)
+
+# ----------------------------------------------------------------------------- era maps (no audio: names of files the player supplies)
+os.makedirs(os.path.join(EX, "era-maps"), exist_ok=True)
+
+
+def era(id_, title, folder, alert_stages, extra_notes=""):
+    f = folder
+    ev = {
+        "red_alert": [{"stages": alert_stages, "on_stop": {"file": f + "/alert_clear.wav"}}],
+        "yellow_alert": [{"file": f + "/yellow_alert.wav", "loop": True}],
+        "alert_clear": [{"file": f + "/alert_clear.wav"}],
+        "phaser_fire": [{"files": [f + "/phaser_1.wav", f + "/phaser_2.wav"]}],
+        "torpedo_launch": [{"file": f + "/torpedo_launch.wav"}],
+        "torpedo_hit": [{"file": f + "/torpedo_hit.wav"}],
+        "shield_hit": [{"file": f + "/shield_hit.wav"}],
+        "hull_hit": [{"files": [f + "/hull_hit_1.wav", f + "/hull_hit_2.wav"]}],
+        "explosion": [{"file": f + "/explosion.wav"}],
+        "ship_destroyed": [{"file": f + "/ship_destroyed.wav"}],
+        "door_open": [{"file": f + "/door_open.wav"}],
+        "door_close": [{"file": f + "/door_close.wav"}],
+        "comm_beep": [{"file": f + "/comm_beep.wav"}],
+        "hail": [{"file": f + "/hail.wav"}],
+        "tractor_engage": [{"file": f + "/tractor.wav"}],
+        "warp_engage": [{"file": f + "/warp_engage.wav"}],
+        "warp_drop": [{"file": f + "/warp_drop.wav"}],
+        "engine_hum": [{"file": f + "/engine_hum.wav", "loop": True, "volume": 0.4}],
+    }
+    return {"format": 1, "id": id_, "title": title, "folder": folder,
+            "notes": "Contains no audio. Put your own recordings in <local sound folder>/%s/ using these names; any file you leave out falls back to the pack's sound, then to a synthesised one. %s" % (folder, extra_notes), "events": ev}
+
+
+eras = {
+    "tos": era("tos", "Original-series style", "tos", [{"at_s": 0, "file": "tos/red_alert.wav", "loop": True}]),
+    "tng": era("tng", "Next-generation style", "tng", [{"at_s": 0, "file": "tng/red_alert.wav", "loop": True}]),
+    "ds9": era("ds9", "Deep-space-station style", "ds9", [{"at_s": 0, "file": "ds9/red_alert.wav", "loop": True}]),
+    "voy": era("voy", "Long-voyage style", "voy", [{"at_s": 0, "file": "voy/red_alert.wav", "loop": True},
+                                                  {"at_s": 60, "file": "voy/red_alert_long.wav", "loop": True, "crossfade_ms": 1000}]),
+    "klingon": era("klingon", "Klingon-style (staged klaxon)", "klingon", [{"at_s": 0, "file": "klingon/red_alert_a.wav", "loop": True},
+                                                                         {"at_s": 45, "file": "klingon/red_alert_b.wav", "loop": True, "crossfade_ms": 800}]),
+    "romulan": era("romulan", "Romulan-style", "romulan", [{"at_s": 0, "file": "romulan/red_alert.wav", "loop": True}]),
+    "ferengi": era("ferengi", "Ferengi-style", "ferengi", [{"at_s": 0, "file": "ferengi/red_alert.wav", "loop": True}]),
+}
+for k, v in eras.items():
+    dump(os.path.join(EX, "era-maps", k + ".json"), v)
+dump(os.path.join(EX, "era-maps", "index.json"), {"format": 1, "theme_to_era": {"tos": "tos", "tng": "tng", "soft": "tng", "ops": "tng", "ds9": "ds9", "voy": "voy",
+                                                                           "klingon": "klingon", "romulan": "romulan", "ferengi": "ferengi"}, "default": "tng"})
+
+# ----------------------------------------------------------------------------- control messages
+
+msg("Cobra.Server", "evennia", {"proto": [1], "server": "Evennia", "game": "CMCP proof of concept", "build": "poc-0.1", "max": 16384})
+msg("Cobra.Server", "cobramush", {"proto": [1], "server": "CobraMUSH", "game": "Frontier Space", "build": "7.0.0", "max": 65536})
+msg("Cobra.Hello", "squatclient", {
+    "proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144,
+    "render": {"kind": "webgl", "color": "truecolor", "fps": 60},
+    "widgets": {w: 1 for w in ("textport", "label", "bar", "bar-list", "list", "table", "gauge", "graph", "lights", "button", "toggle", "slider",
+                               "joystick", "radar", "scope", "schematic", "viewscreen", "contact-picker", "team-assigner", "group-picker")},
+    "screens": ["std.sensors", "std.power", "std.tactical", "std.damage", "std.operations", "std.helm"],
+    "themes": ["tng", "soft", "romulan", "klingon", "tos", "ferengi", "ops"], "theme": "tng",
+    "audio": {"play": True, "formats": ["ogg", "wav"], "recipes": True, "voices": 16},
+    "packs": {"formats": [1], "inline": True, "https": True, "cache": [{"id": "fspace-std", "version": "0.9.0", "sha256": "0" * 64}]}})
+msg("Cobra.Hello", "gtf", {
+    "proto": 1, "client": {"name": "gtf", "version": "0.0.2", "kind": "tty"}, "max": 65536,
+    "render": {"kind": "cell", "color": "truecolor"},
+    "widgets": {w: 1 for w in ("textport", "label", "bar", "bar-list", "list", "table", "gauge", "graph", "button", "slider", "radar", "contact-picker", "group-picker", "team-assigner", "schematic")},
+    "screens": ["std.sensors", "std.power", "std.damage", "std.operations"], "themes": ["plain"], "theme": "plain",
+    "audio": {"play": False}, "packs": {"formats": [1], "inline": True, "https": True}})
+msg("Cobra.Hello", "squatter", {
+    "proto": 1, "client": {"name": "squatterd", "version": "0.4.0", "kind": "squatter"}, "max": 65536,
+    "widgets": {w: 1 for w in ("textport", "label", "bar", "table", "button", "contact-picker")},
+    "audio": {"play": True, "formats": ["ogg"]},
+    "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"textport": 1, "radar": 1, "schematic": 1}},
+              {"id": "dev-cd34", "kind": "tty", "role": "viewer", "widgets": {"textport": 1, "table": 1}}]})
+
+COMMANDS = [
+    {"name": "dmg.assign", "consoles": ["operations"], "mutating": True, "text": "dmg assign {team}={system}", "status": "live-verified",
+     "args": {"team": {"type": "int", "min": 1, "max": 20}, "system": {"type": "string", "maxlen": 64}}, "rate_per_s": 2},
+    {"name": "power.set", "consoles": ["operations"], "mutating": True, "text": "power {target}={value}", "status": "live-verified",
+     "args": {"target": {"type": "string", "maxlen": 64}, "value": {"type": "string", "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$", "maxlen": 16}}, "rate_per_s": 4},
+    {"name": "eng.main", "consoles": ["operations"], "mutating": True, "text": "eng main {value}", "status": "live-verified",
+     "args": {"value": {"type": "string", "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$", "maxlen": 16}}, "rate_per_s": 2},
+    {"name": "eng.aux", "consoles": ["operations"], "mutating": True, "text": "eng aux {value}", "status": "live-verified",
+     "args": {"value": {"type": "string", "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$", "maxlen": 16}}, "rate_per_s": 2},
+    {"name": "hatch.toggle", "consoles": ["operations"], "mutating": True, "text": "hatch", "status": "live-verified", "args": {}, "rate_per_s": 1},
+    {"name": "dock.doors", "consoles": ["operations"], "mutating": True, "text": "dd {state}", "status": "live-verified",
+     "args": {"state": {"type": "enum", "values": ["open", "close"]}}, "rate_per_s": 1},
+    {"name": "tractor.lock", "consoles": ["operations"], "mutating": True, "text": "tractor lock {cid}", "status": "live-verified",
+     "args": {"cid": {"type": "cid"}}, "rate_per_s": 2},
+    {"name": "tractor.engage", "consoles": ["operations"], "mutating": True, "text": "tractor engage", "status": "live-verified", "args": {}, "rate_per_s": 1},
+    {"name": "tractor.reset", "consoles": ["operations"], "mutating": True, "text": "tractor reset", "status": "live-verified", "args": {}, "rate_per_s": 1},
+    {"name": "scan.srs", "consoles": ["operations", "science"], "mutating": False, "text": "srs", "status": "live-verified", "args": {}, "rate_per_s": 1},
+    {"name": "scan.lrs", "consoles": ["operations", "science"], "mutating": False, "text": "lrs", "status": "live-verified", "args": {}, "rate_per_s": 1},
+    {"name": "scan.passive", "consoles": ["operations", "science"], "mutating": False, "text": "passive {cid}", "status": "live-verified",
+     "args": {"cid": {"type": "cid"}}, "rate_per_s": 1},
+    {"name": "scan.internal", "consoles": ["operations", "science"], "mutating": False, "text": "internal {cid}", "status": "live-verified",
+     "args": {"cid": {"type": "cid"}}, "rate_per_s": 1},
+    {"name": "scan.dock", "consoles": ["operations", "science"], "mutating": False, "text": "dockscan {cid}", "status": "live-verified",
+     "args": {"cid": {"type": "cid"}}, "rate_per_s": 1},
+    {"name": "target.lock", "consoles": ["tactical"], "mutating": True, "text": "lock {cid}", "status": "component-model",
+     "args": {"cid": {"type": "cid"}}, "rate_per_s": 2},
+    {"name": "weapon.fire", "consoles": ["tactical"], "mutating": True, "text": "fire {mount}", "status": "component-model",
+     "args": {"mount": {"type": "string", "maxlen": 64}}, "rate_per_s": 3},
+    {"name": "weapon.torpedo", "consoles": ["tactical"], "mutating": True, "text": "launch {tube}", "status": "component-model",
+     "args": {"tube": {"type": "int", "min": 1, "max": 16}}, "rate_per_s": 2},
+    {"name": "helm.stick", "consoles": ["navigation"], "mutating": True, "class": "continuous", "text": "(helm stick)", "status": "proposed",
+     "args": {"yaw": {"type": "number", "min": -1, "max": 1}, "pitch": {"type": "number", "min": -1, "max": 1}, "throttle": {"type": "number", "min": 0, "max": 1}},
+     "rate_per_s": 10},
+    {"name": "ship.board", "consoles": [], "mutating": True, "text": "board {ship}", "status": "proposed",
+     "args": {"ship": {"type": "string", "maxlen": 64}}, "rate_per_s": 0.5},
+    {"name": "ship.ai", "consoles": [], "mutating": True, "text": "ai {state}", "status": "proposed",
+     "args": {"state": {"type": "enum", "values": ["on", "off"]}}, "rate_per_s": 0.5},
+]
+dump(os.path.join(EX, "commands.catalogue.json"), COMMANDS)
+SHIPREF = {"id": SHIP, "name": "SS Booty King", "class": "Marauder", "empire": "federation", "epoch": EPOCH, "ai": False,
+           "theme": "tng", "pack": {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA}}
+msg("Cobra.Welcome", "std", {
+    "proto": 1, "session": "s-7f3a91", "server": {"name": "Evennia", "build": "poc-0.1"},
+    "ship": {"id": SHIP, "name": "SS Booty King", "class": "Marauder"},
+    "packages": ["Space.Damage.Stat", "Space.Damage.Teams", "Space.Power", "Space.Power.Group", "Space.Ops.Stat", "Space.Tractor", "Space.Contacts",
+                 "Space.Ship.Status", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Scan.Report"],
+    "commands": COMMANDS,
+    "consoles": [{"id": "operations", "name": "Operations Console", "screens": ["fspace-std/operations", "fspace-std/power", "fspace-std/damage"]},
+                 {"id": "tactical", "name": "Tactical Console", "screens": ["fspace-std/tactical"]},
+                 {"id": "science", "name": "Science Console", "screens": ["fspace-std/sensors"]},
+                 {"id": "navigation", "name": "Navigation Console", "screens": ["fspace-std/helm"]}],
+    "limits": {"max_subs": 24, "cmd_rate_per_s": 10, "max_msg": 16384, "max_resync_per_s": 1},
+    "assets": {"origin": "https://game.example:4443", "index": "/cmcp/v1/index.json"},
+    "packs": [{"id": "fspace-std", "kind": "layout", "version": "1.0.0", "sha256": PACK_SHA, "size": PACK_SIZE, "inline": True,
+               "url": "https://game.example:4443/cmcp/v1/blob/" + PACK_SHA, "needs": {"proto": 1}},
+              {"id": "fspace-sounds", "kind": "sounds", "version": "1.0.0", "sha256": SP_SHA, "size": SP_SIZE,
+               "url": "https://game.example:4443/cmcp/v1/blob/" + SP_SHA}],
+    "features": ["sound.recipes", "ships", "packs.inline"]})
+msg("Cobra.Bye", "no-common-version", {"reason": "no_common_version", "text": "server speaks proto 1 only"})
+msg("Cobra.Error", "not-ready", {"code": "not_ready", "text": "send Cobra.Hello first"})
+
+SUBS = [{"pkg": "Space.Damage.Stat", "rate_ms": 1000}, {"pkg": "Space.Damage.Teams"}, {"pkg": "Space.Power", "rate_ms": 1000},
+        {"pkg": "Space.Power.Group", "rate_ms": 1000}, {"pkg": "Space.Ops.Stat"}, {"pkg": "Space.Tractor"}, {"pkg": "Space.Contacts", "rate_ms": 1000},
+        {"pkg": "Space.Ship.Status", "rate_ms": 1000}]
+msg("Cobra.Console", "manned-operations", {
+    "rev": 3, "ship": SHIPREF, "console": {"id": "operations", "name": "Operations Console", "manned_by": "Nveid"},
+    "reason": "manned", "screen": "fspace-std/operations", "title": "Operations", "subscribe": SUBS,
+    "commands": ["dmg.assign", "power.set", "eng.main", "eng.aux", "hatch.toggle", "dock.doors", "tractor.lock", "tractor.engage", "tractor.reset",
+                 "scan.srs", "scan.lrs", "scan.passive", "scan.internal", "scan.dock"]})
+msg("Cobra.Console", "unmanned", {"rev": 4, "ship": SHIPREF, "console": None, "reason": "unmanned", "subscribe": [{"pkg": "Space.Ship.Status", "rate_ms": 1000}], "commands": []})
+boarded = dict(SHIPREF, id="kdf-bortas", name="IKV Bortas", **{"class": "Raider"}, empire="klingon", epoch=2, theme="klingon",
+               pack={"id": "fspace-klingon", "version": "1.2.0", "sha256": "ab" * 32},
+               packs=[{"id": "fspace-klingon", "kind": "layout", "version": "1.2.0", "sha256": "ab" * 32, "size": 48211,
+                       "url": "https://game.example:4443/cmcp/v1/blob/" + "ab" * 32}])
+msg("Cobra.Console", "boarded-klingon", {"rev": 5, "ship": boarded, "console": {"id": "tactical", "name": "Tactical Console", "manned_by": "Nveid"},
+                                         "reason": "boarded", "screen": "fspace-klingon/tactical",
+                                         "subscribe": [{"pkg": "Space.Weapons", "rate_ms": 500}, {"pkg": "Space.Shields"}, {"pkg": "Space.Contacts", "rate_ms": 1000},
+                                                       {"pkg": "Space.Ship.Status", "rate_ms": 1000}],
+                                         "commands": ["target.lock", "weapon.fire", "weapon.torpedo"]})
+ai = dict(boarded, ai=True)
+msg("Cobra.Console", "ai-takeover", {"rev": 6, "ship": ai, "console": {"id": "tactical", "name": "Tactical Console", "manned_by": "AI"},
+                                     "readonly": True, "reason": "ai_on", "screen": "fspace-klingon/tactical",
+                                     "subscribe": [{"pkg": "Space.Weapons", "rate_ms": 500}, {"pkg": "Space.Shields"}, {"pkg": "Space.Contacts", "rate_ms": 1000},
+                                                   {"pkg": "Space.Ship.Status", "rate_ms": 1000}], "commands": []})
+msg("Cobra.Console", "taken-by-other", {"rev": 7, "ship": SHIPREF, "console": {"id": "operations", "name": "Operations Console", "manned_by": "Jamie"},
+                                        "readonly": True, "reason": "taken", "screen": "fspace-std/operations",
+                                        "subscribe": [{"pkg": "Space.Ops.Stat"}, {"pkg": "Space.Ship.Status"}], "commands": []})
+msg("Cobra.Subscribe", "extra", {"subs": [{"pkg": "Space.Nav", "rate_ms": 500}, {"pkg": "Space.Fuel"}]})
+msg("Cobra.Unsubscribe", "extra", {"pkgs": ["Space.Fuel"]})
+msg("Cobra.Subscribed", "set", {"subs": [{"pkg": "Space.Power", "ok": True, "rate_ms": 1000, "source": "console"},
+                                         {"pkg": "Space.Nav", "ok": True, "rate_ms": 500, "source": "client"},
+                                         {"pkg": "Space.Weapons", "ok": False, "err": "not_subscribable"}]})
+msg("Cobra.Resync", "power", {"pkg": "Space.Power", "have": 41})
+msg("Cobra.Cmd", "dmg-assign", {"id": 17, "cmd": "dmg.assign", "args": {"team": 3, "system": "Port_Nacelle"}, "epoch": EPOCH})
+msg("Cobra.Cmd", "power-set", {"id": 18, "cmd": "power.set", "args": {"target": "Weapons", "value": "50%"}, "epoch": EPOCH})
+msg("Cobra.Cmd", "tractor-lock", {"id": 19, "cmd": "tractor.lock", "args": {"cid": 17}, "epoch": EPOCH})
+msg("Cobra.Reply", "ok", {"id": 17, "ok": True})
+msg("Cobra.Reply", "not-available", {"id": 21, "ok": False, "err": "not_available", "hint": "That function is not available from this console.", "hint_cmd": "man opera"})
+msg("Cobra.Reply", "ship-on-ai", {"id": 22, "ok": False, "err": "ship_on_ai", "hint": "This ship is under AI control. Take it back with: ai off", "hint_cmd": "ai off"})
+msg("Cobra.Reply", "stale-ship", {"id": 23, "ok": False, "err": "stale_ship", "hint": "You boarded another ship; the command was for the old one."})
+msg("Cobra.Event", "red-alert", {"type": "alert", "level": "red", "text": "Red alert!", "t": 1794674000000})
+msg("Cobra.Pack.Get", "std", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA})
+msg("Cobra.Pack.Data", "part1", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA, "part": 1, "parts": 3, "data": "eyJmb3JtYXQiOjEs"})
+msg("Cobra.Pack.Cancel", "std", {"id": "fspace-std", "sha256": PACK_SHA})
+msg("Cobra.Pack.Fail", "std", {"id": "fspace-std", "sha256": PACK_SHA, "err": "not_found"})
+msg("Sound.Play", "red-alert", {"key": "alert", "event": "red_alert", "loop": True, "volume": 0.8, "priority": 8})
+msg("Sound.Play", "hull-hit", {"event": "hull_hit", "params": {"damage": 0.35}, "pan": -0.4})
+msg("Sound.Play", "shield-hit", {"event": "shield_hit", "params": {"facing": "port", "strength": 0.7, "pan": -0.7}})
+msg("Sound.Stop", "alert", {"key": "alert", "fade_ms": 300})
+
+# ----------------------------------------------------------------------------- data packages (real numbers from the live dev game)
+
+msg("Space.Damage.Stat", "full", data(1, {"hull": {"cur": 806.16, "max": 875.0},
+                                         "systems": {"Port_Nacelle": {"cur": 86.4, "max": 100.0}, "Starboard_Nacelle": {"cur": 86.4, "max": 100.0}}}, True,
+                                     t=1794674001000, tick=4412))
+msg("Space.Damage.Stat", "delta", data(2, {"hull": {"cur": 806.9}}, False, t=1794674002000, tick=4413))
+msg("Space.Damage.Teams", "full", data(1, {"teams": {str(i): {"crew": 10, "assign": "Hull"} for i in range(1, 6)},
+                                          "assignable": ["Hull", "Port_Nacelle", "Starboard_Nacelle"]}, True))
+msg("Space.Damage.Teams", "delta", data(2, {"teams": {"3": {"assign": "Port_Nacelle"}}}, False))
+msg("Space.Power", "full", data(1, {
+    "pools": {"main_w": 5.4e9, "aux_w": 1e9, "battery_w": 4e6, "total_w": 6.4e9},
+    "components": {"w": 3.855e9, "pct": 60}, "repair": {"w": 0, "pct": 0}, "battery_charge": {"w": 150, "pct": 0},
+    "groups": {"1": {"name": "Arrays", "pct": 5, "w": 350e6}, "2": {"name": "Cloak", "pct": 0, "w": 0}, "3": {"name": "Fuel", "pct": 0, "w": 0},
+               "4": {"name": "Operations", "pct": 0, "w": 4.5e6}, "5": {"name": "Shields", "pct": 0, "w": 0},
+               "6": {"name": "Warp", "pct": 55, "w": 3.5e9}, "7": {"name": "Weapons", "pct": 0, "w": 0}}}, True))
+msg("Space.Power", "delta", data(2, {"groups": {"7": {"pct": 50, "w": 3.2e9}}, "components": {"pct": 61}}, False))
+msg("Space.Power.Group", "full", data(1, {"groups": {"1": {"name": "Arrays", "pct": 5, "w": 350e6, "components": {
+    "Long_Range_Sensor": {"share_pct": 30, "consumption_pct": 13, "powered_pct": 100, "priority": "Normal", "requested_w": 45000.0, "unit_w": 45000.0},
+    "Short_Range_Sensor": {"share_pct": 3, "consumption_pct": 1, "powered_pct": 100, "priority": "Normal", "requested_w": 5000.0, "unit_w": 5000.0},
+    "Subspace_Array": {"share_pct": 67, "consumption_pct": 86, "powered_pct": 100, "priority": "Normal", "requested_w": 300000.0, "unit_w": 300000.0}}}}}, True))
+msg("Space.Ops.Stat", "full", data(1, {
+    "transponder": {"on": True, "code": "FCGR7043"}, "vessel": {"name": "SS Booty King", "class": "Marauder", "mass": {"value": 0.02, "unit": "gt"}, "visibility_m": 6404092.62},
+    "hatch": "closed", "can_land": True, "can_launch": True, "docking_doors": "not_present"}, True))
+msg("Space.Tractor", "full", data(1, {"power_pct": 100, "integrity_pct": 100, "destination": None, "lock": None, "engaged": False}, True))
+msg("Space.Tractor", "delta", data(2, {"lock": {"cid": 17, "name": "UFP40EA1"}}, False))
+AU = 149597870700.0
+msg("Space.Contacts", "full", data(1, {"contacts": {
+    "3": {"cid": 3, "name": "Vulcan", "bearing": {"az": 333, "mark": 22}, "rel": {"az": 271, "mark": -27}, "distance_m": 394044000.0, "distance_text": "394044km", "facing": "lP:la"},
+    "5": {"cid": 5, "name": "40 Eridani A", "bearing": {"az": 94, "mark": 33}, "rel": {"az": 166, "mark": -4}, "distance_m": 0.87 * AU, "distance_text": "0.87AU", "facing": "-A:LP"},
+    "17": {"cid": 17, "name": "UFP40EA1", "bearing": {"az": 108, "mark": 22}, "rel": {"az": 152, "mark": 3}, "distance_m": 1.09 * AU, "distance_text": "1.09AU", "facing": "-a:hP"},
+    "15": {"cid": 15, "name": "UFPTRukh", "bearing": {"az": 337, "mark": 26}, "rel": {"az": 265, "mark": -28}, "distance_m": 775968000.0, "distance_text": "775968km", "facing": "lP:LA"},
+    "11": {"cid": 11, "name": "AST5716", "bearing": {"az": 258, "mark": -89}, "rel": {"az": 0, "mark": 60}, "distance_m": 797.8, "distance_text": "797.8m", "facing": "AF:AS"}}}, True))
+msg("Space.Contacts", "delta", data(2, {"contacts": {"11": {"distance_m": 640.2, "distance_text": "640.2m"}, "15": None}}, False))
+msg("Space.Ship.Status", "full", data(1, {"name": "SS Booty King", "class": "Marauder", "alert": "green", "hull": {"cur": 806.16, "max": 875.0},
+                                          "shields_pct": 0, "core_pct": 60, "power_pct": 100, "lock": None}, True))
+msg("Space.Nav", "full", data(1, {"speed_mps": 0.0, "bearing": {"az": 258.52, "mark": -30.0}, "heading": {"az": 0.0, "mark": 0.0, "roll": 1.7},
+                                  "warp": {"factor": 0.0, "max": 9.0},
+                                  "position": {"quadrant": "Beta+", "sector": [1300, 0, 2], "system": [1187, 482, 1500]}}, True))
+msg("Space.Weapons", "full", data(1, {"mounts": {"Fore_Phaser_1": {"type": "phaser", "state": "ready", "charge_pct": 100, "arc": "fore", "range_m": 500000.0},
+                                                 "Aft_Phaser_1": {"type": "phaser", "state": "charging", "charge_pct": 42, "arc": "aft", "range_m": 500000.0}},
+                                      "tubes": {"1": {"state": "loaded", "loaded": "Photon"}, "2": {"state": "empty", "loaded": None}},
+                                      "stock": {"Photon": 12}, "target": None}, True))
+msg("Space.Shields", "full", data(1, {"up": True, "facings": {"fore": {"pct": 100, "strength": 1.0}, "aft": {"pct": 100, "strength": 1.0},
+                                                              "port": {"pct": 80, "strength": 0.8}, "starboard": {"pct": 100, "strength": 1.0}}, "frequency": 1.5}, True))
+msg("Space.Fuel", "full", data(1, {"tanks": {"Deuterium": {"cur": 498814, "max": 500000, "unit": "kg"}, "Antimatter": {"cur": 299334, "max": 300000, "unit": "kg"}}}, True))
+msg("Space.Comms", "full", data(1, {"channels": {"1": {"name": "Hailing", "freq": 1.2, "active": True}}, "transmitting": False}, True))
+msg("Space.Scan.Report", "passive", {
+    "ship": SHIP, "epoch": EPOCH, "cid": 3, "kind": "passive", "transponder_id": "UFPVulcan",
+    "position": {"quadrant": "Beta+", "sector": [1300, 0, 2], "system": [47312360764586.085938, 47193927984920.625000, 47230845394871.898438]},
+    "fields": {"heading": "0.0/0.0", "roll": 1.7, "speed_mps": 0.0, "angular_size": 0.943, "angular_velocity": 0.0, "visibility_m": 2319914.94,
+               "power_output": "0.9 tW", "radius_km": 6593, "type": "Planet", "class": "M", "other": "No unusual readings detected"},
+    "text": ["  Passive Scan Report", "  Transponder ID: UFPVulcan", "  Type: Planet", "  Class: M"], "t": 1794674003000})
+
+# ----------------------------------------------------------------------------- transcripts (human-readable wire traces)
+
+def hexs(b):
+    return " ".join("%02x" % x for x in b)
+
+
+def frame_line(direction, pkg, payload):
+    f = encode_frame(pkg, payload)
+    return "%s  %-18s %s\n      %s" % (direction, pkg, json.dumps(payload, separators=(",", ":"), ensure_ascii=False)[:150], hexs(f)[:240] + (" ..." if len(hexs(f)) > 240 else ""))
+
+
+T = []
+T.append("# Transcript 1: full session, Evennia PoC, SquatClient. S->C server to client, C->S client to server.\n"
+         "# Telnet commands are shown as words with their bytes. GMCP frames show the package, the JSON and the frame in hex.\n")
+T += ["S->C  IAC WILL GMCP          ff fb c9", "C->S  IAC DO GMCP            ff fd c9",
+      "      (TTYPE, NAWS, CHARSET negotiation happens in parallel and is unchanged; the first TTYPE answer is TINYFUGUE)"]
+T.append(frame_line("C->S", "Core.Hello", {"client": "SquatClient", "version": "0.0.3"}))
+T.append(frame_line("C->S", "Core.Supports.Set", ["Cobra 1"]))
+T.append(frame_line("S->C", "Cobra.Server", json.load(open(os.path.join(MSG, "Cobra.Server--evennia.json")))["payload"]))
+T.append(frame_line("C->S", "Cobra.Hello", {"proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144}))
+T.append("S->C  Cobra.Welcome        (see examples/messages/Cobra.Welcome--std.json: packages, commands, consoles, packs)")
+T.append("C->S  Cobra.Pack.Get       fspace-std 1.0.0   (only if the client has no cached copy with that sha256)")
+T.append("S->C  Cobra.Pack.Data x N  (base64 chunks; the client verifies sha256 over the reassembled bytes)")
+T.append("      # the player types: man opera")
+T.append(frame_line("S->C", "Cobra.Console", json.load(open(os.path.join(MSG, "Cobra.Console--manned-operations.json")))["payload"]))
+T.append("S->C  Space.Damage.Stat    full seq 1 ... then Space.Power, Space.Power.Group, Space.Ops.Stat, Space.Tractor, Space.Contacts, Space.Ship.Status (each full, seq 1)")
+T.append("      # the player clicks team 3, then Port_Nacelle")
+T.append(frame_line("C->S", "Cobra.Cmd", {"id": 17, "cmd": "dmg.assign", "args": {"team": 3, "system": "Port_Nacelle"}, "epoch": 1}))
+T.append("      # the client echoes the text form to the output pane:   > dmg assign 3=Port_Nacelle")
+T.append(frame_line("S->C", "Cobra.Reply", {"id": 17, "ok": True}))
+T.append(frame_line("S->C", "Space.Damage.Teams", {"seq": 2, "ship": SHIP, "epoch": 1, "full": False, "d": {"teams": {"3": {"assign": "Port_Nacelle"}}}}))
+T.append("      # the player types: unman")
+T.append(frame_line("S->C", "Cobra.Console", json.load(open(os.path.join(MSG, "Cobra.Console--unmanned.json")))["payload"]))
+open(os.path.join(EX, "transcripts", "01-full-session.txt"), "w").write("\n".join(T) + "\n")
+
+T = ["# Transcript 2: a stock GMCP client (Mudlet-like) connects to the same server. No CMCP traffic is ever sent to it.\n",
+     "S->C  IAC WILL GMCP          ff fb c9", "C->S  IAC DO GMCP            ff fd c9",
+     frame_line("C->S", "Core.Hello", {"client": "Mudlet", "version": "4.17"}),
+     frame_line("C->S", "Core.Supports.Set", ["Char 1", "Room 1", "Comm 1"]),
+     "      # the server sees no \"Cobra\" entry: state stays OFF, nothing named Cobra.* or Space.* is sent, ever.",
+     "      # Standard packages the client declared (Char.*, Room.*) may be sent as usual; the game plays as text."]
+open(os.path.join(EX, "transcripts", "02-stock-client.txt"), "w").write("\n".join(T) + "\n")
+
+T = ["# Transcript 3: boarding another ship, then an AI takeover while a screen is open.\n",
+     "      # player is manning Operations on ss-booty-king (epoch 1), data flowing with seq 41 ...",
+     "      # the player types: board bortas"]
+T.append(frame_line("S->C", "Cobra.Console", json.load(open(os.path.join(MSG, "Cobra.Console--boarded-klingon.json")))["payload"]))
+T.append("      # client: ship id/epoch changed -> discard ALL old state, drop old subscriptions, show built-in theme while it fetches pack fspace-klingon")
+T.append("S->C  Space.Weapons        full seq 1 epoch 2 (ship kdf-bortas); a late Space.Power seq 42 epoch 1 for ss-booty-king is DROPPED as stale")
+T.append("      # an admin runs: ai on   (on the boarded ship)")
+T.append(frame_line("S->C", "Cobra.Console", json.load(open(os.path.join(MSG, "Cobra.Console--ai-takeover.json")))["payload"]))
+T.append("      # the screen stays open, read-only; the player clicks FIRE anyway (should not be possible, but a click raced the message):")
+T.append(frame_line("C->S", "Cobra.Cmd", {"id": 31, "cmd": "weapon.fire", "args": {"mount": "all"}, "epoch": 2}))
+T.append(frame_line("S->C", "Cobra.Reply", {"id": 31, "ok": False, "err": "ship_on_ai", "hint": "This ship is under AI control. Take it back with: ai off", "hint_cmd": "ai off"}))
+open(os.path.join(EX, "transcripts", "03-boarding-and-ai.txt"), "w").write("\n".join(T) + "\n")
+
+with open(os.path.join(EX, "constants.json"), "w") as f:
+    json.dump({"pack_sha256": PACK_SHA, "pack_size": PACK_SIZE, "sound_pack_sha256": SP_SHA, "sound_pack_size": SP_SIZE}, f, indent=2)
+    f.write("\n")
+print("examples written; fspace-std sha256", PACK_SHA)

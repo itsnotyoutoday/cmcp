@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.bye.json",
+  "title": "Cobra.Bye: CMCP ends for this connection",
+  "type": "object",
+  "properties": {
+    "reason": {
+      "enum": [
+        "no_common_version",
+        "client_request",
+        "server_shutdown",
+        "protocol_error",
+        "disabled"
+      ]
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reason"
+  ]
+}

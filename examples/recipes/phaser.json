@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "id": "phaser",
+  "duration": 0.7,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "saw",
+      "freq": {
+        "start": {
+          "param": "power",
+          "map": [
+            [
+              0,
+              900
+            ],
+            [
+              1,
+              1400
+            ]
+          ],
+          "default": 1100
+        },
+        "end": 260,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.35,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.5,
+        "r": 0.25
+      }
+    },
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "bandpass",
+        "cutoff": {
+          "start": 3000,
+          "end": 800,
+          "curve": "exp"
+        },
+        "q": 4
+      },
+      "amp": {
+        "peak": 0.12,
+        "a": 0.002,
+        "d": 0.08,
+        "s": 0.3,
+        "r": 0.2
+      }
+    }
+  ],
+  "master": {
+    "pan": {
+      "param": "pan",
+      "map": [
+        [
+          -1,
+          -0.8
+        ],
+        [
+          1,
+          0.8
+        ]
+      ],
+      "default": 0
+    }
+  },
+  "vary": {
+    "pitch_cents": [
+      -40,
+      40
+    ],
+    "time_pct": [
+      -8,
+      8
+    ],
+    "gain_db": [
+      -2,
+      0
+    ],
+    "seed": "event"
+  },
+  "params": {
+    "power": {
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    "pan": {
+      "min": -1,
+      "max": 1,
+      "default": 0
+    }
+  }
+}

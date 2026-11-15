@@ -1,0 +1,20 @@
+{
+  "package": "Space.Power",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "groups": {
+        "7": {
+          "pct": 50,
+          "w": 3200000000.0
+        }
+      },
+      "components": {
+        "pct": 61
+      }
+    }
+  }
+}

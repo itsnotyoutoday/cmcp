@@ -1,0 +1,59 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 5,
+    "ship": {
+      "id": "kdf-bortas",
+      "name": "IKV Bortas",
+      "class": "Raider",
+      "empire": "klingon",
+      "epoch": 2,
+      "ai": false,
+      "theme": "klingon",
+      "pack": {
+        "id": "fspace-klingon",
+        "version": "1.2.0",
+        "sha256": "abababababababababababababababababababababababababababababababab"
+      },
+      "packs": [
+        {
+          "id": "fspace-klingon",
+          "kind": "layout",
+          "version": "1.2.0",
+          "sha256": "abababababababababababababababababababababababababababababababab",
+          "size": 48211,
+          "url": "https://game.example:4443/cmcp/v1/blob/abababababababababababababababababababababababababababababababab"
+        }
+      ]
+    },
+    "console": {
+      "id": "tactical",
+      "name": "Tactical Console",
+      "manned_by": "Nveid"
+    },
+    "reason": "boarded",
+    "screen": "fspace-klingon/tactical",
+    "subscribe": [
+      {
+        "pkg": "Space.Weapons",
+        "rate_ms": 500
+      },
+      {
+        "pkg": "Space.Shields"
+      },
+      {
+        "pkg": "Space.Contacts",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Ship.Status",
+        "rate_ms": 1000
+      }
+    ],
+    "commands": [
+      "target.lock",
+      "weapon.fire",
+      "weapon.torpedo"
+    ]
+  }
+}

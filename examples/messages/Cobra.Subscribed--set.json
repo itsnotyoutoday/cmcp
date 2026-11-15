@@ -1,0 +1,24 @@
+{
+  "package": "Cobra.Subscribed",
+  "payload": {
+    "subs": [
+      {
+        "pkg": "Space.Power",
+        "ok": true,
+        "rate_ms": 1000,
+        "source": "console"
+      },
+      {
+        "pkg": "Space.Nav",
+        "ok": true,
+        "rate_ms": 500,
+        "source": "client"
+      },
+      {
+        "pkg": "Space.Weapons",
+        "ok": false,
+        "err": "not_subscribable"
+      }
+    ]
+  }
+}

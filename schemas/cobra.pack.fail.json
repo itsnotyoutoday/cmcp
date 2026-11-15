@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.pack.fail.json",
+  "title": "Cobra.Pack.Fail: the server cannot send this pack",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "sha256": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+    },
+    "err": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/errcode"
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "sha256",
+    "err"
+  ]
+}

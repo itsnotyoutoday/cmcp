@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "id": "explosion",
+  "duration": 3.0,
+  "voices": [
+    {
+      "type": "noise",
+      "color": "brown",
+      "filter": {
+        "type": "lowpass",
+        "cutoff": {
+          "start": 4000,
+          "end": 80,
+          "curve": "exp"
+        },
+        "q": 0.7
+      },
+      "amp": {
+        "peak": {
+          "param": "size",
+          "map": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              1.0
+            ]
+          ],
+          "default": 0.8
+        },
+        "a": 0.003,
+        "d": 0.5,
+        "s": 0.3,
+        "r": 2.0
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 60,
+        "end": 22,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.8,
+        "a": 0.003,
+        "d": 0.5,
+        "s": 0.4,
+        "r": 1.8
+      }
+    },
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "bandpass",
+        "cutoff": {
+          "start": 1800,
+          "end": 300,
+          "curve": "exp"
+        },
+        "q": 0.9
+      },
+      "amp": {
+        "peak": 0.25,
+        "a": 0.002,
+        "d": 0.3,
+        "s": 0.1,
+        "r": 1.2
+      },
+      "delay": 0.02
+    }
+  ],
+  "vary": {
+    "pitch_cents": [
+      -50,
+      50
+    ],
+    "time_pct": [
+      -8,
+      8
+    ],
+    "gain_db": [
+      -2,
+      0
+    ],
+    "seed": "event"
+  },
+  "params": {
+    "size": {
+      "min": 0,
+      "max": 1,
+      "default": 0.8
+    }
+  }
+}

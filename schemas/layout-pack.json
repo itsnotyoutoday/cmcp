@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/layout-pack.json",
+  "title": "CMCP layout pack (format 1)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "proto": {
+          "type": "integer"
+        },
+        "widgets": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+        }
+      },
+      "required": [
+        "proto"
+      ]
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.]*$"
+      }
+    },
+    "screens": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/screen"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.-]{0,47}$"
+      }
+    },
+    "art": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+          }
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.-]{0,47}$"
+      }
+    },
+    "sprites": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://schemas.cmcp.invalid/sprite.json"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.-]{0,47}$"
+      }
+    },
+    "sounds": {
+      "$ref": "https://schemas.cmcp.invalid/sound-map.json"
+    },
+    "sound_pack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "created": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "version",
+    "needs",
+    "screens"
+  ],
+  "$defs": {
+    "node": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+        },
+        "widget": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "bar-list",
+            "button",
+            "contact-picker",
+            "gauge",
+            "graph",
+            "group-picker",
+            "joystick",
+            "label",
+            "lights",
+            "list",
+            "radar",
+            "schematic",
+            "scope",
+            "slider",
+            "table",
+            "team-assigner",
+            "textport",
+            "toggle",
+            "viewscreen"
+          ]
+        },
+        "props": {
+          "type": "object"
+        },
+        "bind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "on": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/action"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/action"
+                },
+                "minItems": 1,
+                "maxItems": 4
+              }
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[a-z]+$"
+          }
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "bar",
+              "bar-list",
+              "button",
+              "contact-picker",
+              "gauge",
+              "graph",
+              "group-picker",
+              "joystick",
+              "label",
+              "lights",
+              "list",
+              "radar",
+              "schematic",
+              "scope",
+              "slider",
+              "table",
+              "team-assigner",
+              "textport",
+              "toggle",
+              "viewscreen"
+            ]
+          }
+        },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "enum": [
+                "row",
+                "col",
+                "grid",
+                "stack"
+              ]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "pad": {
+              "type": "number"
+            },
+            "weight": {
+              "type": "number"
+            },
+            "size": {
+              "type": "number"
+            },
+            "cols": {
+              "type": "integer"
+            },
+            "rows": {
+              "type": "integer"
+            },
+            "col": {
+              "type": "integer"
+            },
+            "row": {
+              "type": "integer"
+            },
+            "colspan": {
+              "type": "integer"
+            },
+            "rowspan": {
+              "type": "integer"
+            },
+            "align": {
+              "type": "string"
+            }
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "show_if": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "widget"
+      ]
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "cmd": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+            },
+            "args": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "cmd"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "set": {
+              "type": "string",
+              "pattern": "^ui\\.[a-z][a-z0-9_.]*$"
+            },
+            "to": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "set",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sound": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+            },
+            "params": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "sound"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "show": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+            }
+          },
+          "required": [
+            "show"
+          ]
+        }
+      ]
+    },
+    "screen": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "console": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/console_id"
+        },
+        "suggest_theme": {
+          "type": "string"
+        },
+        "root": {
+          "$ref": "#/$defs/node"
+        }
+      },
+      "required": [
+        "title",
+        "root"
+      ]
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+ "description": "Hosting and delivery faults (spec/08). Run each against a cmcp-host in fault mode. 'client_must' uses the action vocabulary of spec/08: drop_download (the partial or bad data is discarded), keep_cached (an already cached good version stays the active one), keep_playing (the session is unaffected), no_consent_prompt (the player is not asked about unverified content), log_only (note in the log, nothing shown), fallback_builtin (use the built-in theme and sounds until a good pack arrives).",
+ "cases": [
+  {
+   "name": "slow",
+   "fault": "slow",
+   "server_does": "Sends the first byte after 8 s then 100 bytes/s",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing",
+    "fallback_builtin"
+   ],
+   "notes": "Per-request limits: 10 s without a byte, 60 s total for a pack, 120 s for a sound file. On expiry: drop, keep the cached copy, play with the built-in theme."
+  },
+  {
+   "name": "truncated",
+   "fault": "truncated",
+   "server_does": "Closes the connection after half the bytes; Content-Length says the full size",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "A short body is never handed to the UI."
+  },
+  {
+   "name": "size-mismatch",
+   "fault": "size_mismatch",
+   "server_does": "Sends more bytes than the announced size",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "Stop reading at size+1 bytes; the download fails."
+  },
+  {
+   "name": "wrong-hash",
+   "fault": "wrong_hash",
+   "server_does": "Serves bytes whose sha256 differs from the announced one",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing",
+    "no_consent_prompt"
+   ],
+   "notes": "Never prompt the player about, parse, or cache unverified bytes. Log the mismatch (url, expected, got)."
+  },
+  {
+   "name": "wrong-origin-announce",
+   "fault": "wrong_origin",
+   "server_does": "Cobra.Welcome announces assets.origin https://evil.example while the game host is game.example",
+   "client_must": [
+    "drop_download",
+    "keep_playing",
+    "fallback_builtin"
+   ],
+   "notes": "v1: the origin announced in Welcome is trusted only if its host equals the game host the player connected to, or the player allowed that origin. Otherwise no fetch is made."
+  },
+  {
+   "name": "wrong-origin-redirect",
+   "fault": "wrong_origin",
+   "server_does": "Redirects (302) to a different origin",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "Redirects to another origin are refused; same-origin redirects are followed at most twice."
+  },
+  {
+   "name": "expired-url",
+   "fault": "expired_url",
+   "server_does": "Returns 403 for a signed URL whose exp is in the past",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing",
+    "log_only"
+   ],
+   "notes": "A client MAY ask the dynamic endpoint for a fresh signed URL once; if that fails, behave as for any failed download."
+  },
+  {
+   "name": "http-500",
+   "fault": "http_5xx",
+   "server_does": "Returns 500, then 503",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "Retry at most twice with backoff of 2 s and 8 s; then give up until the next login."
+  },
+  {
+   "name": "not-found",
+   "fault": "http_404",
+   "server_does": "Returns 404 for the content-addressed blob",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "Report as not_found in the log; do not retry in this session."
+  },
+  {
+   "name": "too-large",
+   "fault": "too_large",
+   "server_does": "Announces size above the per-kind limit (packs 1 MiB, sound files 2 MiB, whole sound pack 16 MiB)",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "Refuse before downloading when the announced size is over the limit."
+  },
+  {
+   "name": "invalid-tls",
+   "fault": "invalid_tls",
+   "server_does": "Presents a certificate the client does not trust (self-signed)",
+   "client_must": [
+    "drop_download",
+    "keep_playing",
+    "fallback_builtin"
+   ],
+   "notes": "Only a dev flag may allow loopback self-signed certificates (spec/08 section on cmcp-host)."
+  },
+  {
+   "name": "bad-pack-json",
+   "fault": "bad_pack",
+   "server_does": "Serves bytes with the right hash that are not valid against schemas/layout-pack.json",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing",
+    "no_consent_prompt"
+   ],
+   "notes": "A hash proves integrity, not validity: validate after verifying, and drop the pack on any schema or expression error."
+  },
+  {
+   "name": "bad-sound-recipe",
+   "fault": "bad_recipe",
+   "server_does": "Serves a recipe with 50 voices and a 60 s duration",
+   "client_must": [
+    "drop_download",
+    "keep_playing",
+    "log_only"
+   ],
+   "notes": "Over the limits of spec/10: that recipe is ignored, the rest of the sound pack still works."
+  },
+  {
+   "name": "inline-missing-part",
+   "fault": "inline_chunks",
+   "server_does": "Sends parts 1 and 3 of 3, never part 2",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing"
+   ],
+   "notes": "30 s without the next part: send Cobra.Pack.Cancel and drop."
+  },
+  {
+   "name": "inline-hash-mismatch",
+   "fault": "inline_hash",
+   "server_does": "Sends all parts but the reassembled bytes do not match sha256",
+   "client_must": [
+    "drop_download",
+    "keep_cached",
+    "keep_playing",
+    "no_consent_prompt"
+   ],
+   "notes": ""
+  }
+ ]
+}

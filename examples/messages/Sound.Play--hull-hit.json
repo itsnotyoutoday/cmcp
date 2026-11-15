@@ -1,0 +1,10 @@
+{
+  "package": "Sound.Play",
+  "payload": {
+    "event": "hull_hit",
+    "params": {
+      "damage": 0.35
+    },
+    "pan": -0.4
+  }
+}

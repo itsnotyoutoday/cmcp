@@ -1,0 +1,10 @@
+{
+  "package": "Cobra.Reply",
+  "payload": {
+    "id": 21,
+    "ok": false,
+    "err": "not_available",
+    "hint": "That function is not available from this console.",
+    "hint_cmd": "man opera"
+  }
+}

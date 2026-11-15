@@ -1,0 +1,12 @@
+{
+  "package": "Cobra.Cmd",
+  "payload": {
+    "id": 18,
+    "cmd": "power.set",
+    "args": {
+      "target": "Weapons",
+      "value": "50%"
+    },
+    "epoch": 1
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "id": "shield_hit",
+  "duration": 0.9,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": {
+          "param": "strength",
+          "map": [
+            [
+              0,
+              500
+            ],
+            [
+              1,
+              1100
+            ]
+          ],
+          "default": 800
+        },
+        "end": 180,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": {
+          "param": "strength",
+          "map": [
+            [
+              0,
+              0.15
+            ],
+            [
+              1,
+              0.45
+            ]
+          ],
+          "default": 0.3
+        },
+        "a": 0.002,
+        "d": 0.12,
+        "s": 0.2,
+        "r": 0.5
+      }
+    },
+    {
+      "type": "noise",
+      "color": "white",
+      "filter": {
+        "type": "highpass",
+        "cutoff": {
+          "start": 4000,
+          "end": 1500,
+          "curve": "exp"
+        },
+        "q": 1
+      },
+      "amp": {
+        "peak": 0.1,
+        "a": 0.001,
+        "d": 0.05,
+        "s": 0.1,
+        "r": 0.3
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 30,
+        "depth": 0.7,
+        "wave": "triangle"
+      }
+    }
+  ],
+  "master": {
+    "pan": {
+      "param": "pan",
+      "map": [
+        [
+          -1,
+          -0.7
+        ],
+        [
+          1,
+          0.7
+        ]
+      ],
+      "default": 0
+    }
+  },
+  "vary": {
+    "pitch_cents": [
+      -30,
+      30
+    ],
+    "time_pct": [
+      -6,
+      6
+    ],
+    "gain_db": [
+      -2,
+      0
+    ],
+    "seed": "event"
+  },
+  "params": {
+    "strength": {
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    "pan": {
+      "min": -1,
+      "max": 1,
+      "default": 0
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# Transcript 1: full session, Evennia PoC, SquatClient. S->C server to client, C->S client to server.
+# Telnet commands are shown as words with their bytes. GMCP frames show the package, the JSON and the frame in hex.
+
+S->C  IAC WILL GMCP          ff fb c9
+C->S  IAC DO GMCP            ff fd c9
+      (TTYPE, NAWS, CHARSET negotiation happens in parallel and is unchanged; the first TTYPE answer is TINYFUGUE)
+C->S  Core.Hello         {"client":"SquatClient","version":"0.0.3"}
+      ff fa c9 43 6f 72 65 2e 48 65 6c 6c 6f 20 7b 22 63 6c 69 65 6e 74 22 3a 22 53 71 75 61 74 43 6c 69 65 6e 74 22 2c 22 76 65 72 73 69 6f 6e 22 3a 22 30 2e 30 2e 33 22 7d ff f0
+C->S  Core.Supports.Set  ["Cobra 1"]
+      ff fa c9 43 6f 72 65 2e 53 75 70 70 6f 72 74 73 2e 53 65 74 20 5b 22 43 6f 62 72 61 20 31 22 5d ff f0
+S->C  Cobra.Server       {"proto":[1],"server":"Evennia","game":"CMCP proof of concept","build":"poc-0.1","max":16384}
+      ff fa c9 43 6f 62 72 61 2e 53 65 72 76 65 72 20 7b 22 70 72 6f 74 6f 22 3a 5b 31 5d 2c 22 73 65 72 76 65 72 22 3a 22 45 76 65 6e 6e 69 61 22 2c 22 67 61 6d 65 22 3a 22 43 4d 43 50 20 70 72 6f 6f 66 20 6f 66 20 63 6f 6e 63 65 70 74 22 2c 22  ...
+C->S  Cobra.Hello        {"proto":1,"client":{"name":"SquatClient","version":"0.0.3","kind":"gui"},"max":262144}
+      ff fa c9 43 6f 62 72 61 2e 48 65 6c 6c 6f 20 7b 22 70 72 6f 74 6f 22 3a 31 2c 22 63 6c 69 65 6e 74 22 3a 7b 22 6e 61 6d 65 22 3a 22 53 71 75 61 74 43 6c 69 65 6e 74 22 2c 22 76 65 72 73 69 6f 6e 22 3a 22 30 2e 30 2e 33 22 2c 22 6b 69 6e 64  ...
+S->C  Cobra.Welcome        (see examples/messages/Cobra.Welcome--std.json: packages, commands, consoles, packs)
+C->S  Cobra.Pack.Get       fspace-std 1.0.0   (only if the client has no cached copy with that sha256)
+S->C  Cobra.Pack.Data x N  (base64 chunks; the client verifies sha256 over the reassembled bytes)
+      # the player types: man opera
+S->C  Cobra.Console      {"rev":3,"ship":{"id":"ss-booty-king","name":"SS Booty King","class":"Marauder","empire":"federation","epoch":1,"ai":false,"theme":"tng","pack":{"id":
+      ff fa c9 43 6f 62 72 61 2e 43 6f 6e 73 6f 6c 65 20 7b 22 72 65 76 22 3a 33 2c 22 73 68 69 70 22 3a 7b 22 69 64 22 3a 22 73 73 2d 62 6f 6f 74 79 2d 6b 69 6e 67 22 2c 22 6e 61 6d 65 22 3a 22 53 53 20 42 6f 6f 74 79 20 4b 69 6e 67 22 2c 22 63  ...
+S->C  Space.Damage.Stat    full seq 1 ... then Space.Power, Space.Power.Group, Space.Ops.Stat, Space.Tractor, Space.Contacts, Space.Ship.Status (each full, seq 1)
+      # the player clicks team 3, then Port_Nacelle
+C->S  Cobra.Cmd          {"id":17,"cmd":"dmg.assign","args":{"team":3,"system":"Port_Nacelle"},"epoch":1}
+      ff fa c9 43 6f 62 72 61 2e 43 6d 64 20 7b 22 69 64 22 3a 31 37 2c 22 63 6d 64 22 3a 22 64 6d 67 2e 61 73 73 69 67 6e 22 2c 22 61 72 67 73 22 3a 7b 22 74 65 61 6d 22 3a 33 2c 22 73 79 73 74 65 6d 22 3a 22 50 6f 72 74 5f 4e 61 63 65 6c 6c 65  ...
+      # the client echoes the text form to the output pane:   > dmg assign 3=Port_Nacelle
+S->C  Cobra.Reply        {"id":17,"ok":true}
+      ff fa c9 43 6f 62 72 61 2e 52 65 70 6c 79 20 7b 22 69 64 22 3a 31 37 2c 22 6f 6b 22 3a 74 72 75 65 7d ff f0
+S->C  Space.Damage.Teams {"seq":2,"ship":"ss-booty-king","epoch":1,"full":false,"d":{"teams":{"3":{"assign":"Port_Nacelle"}}}}
+      ff fa c9 53 70 61 63 65 2e 44 61 6d 61 67 65 2e 54 65 61 6d 73 20 7b 22 73 65 71 22 3a 32 2c 22 73 68 69 70 22 3a 22 73 73 2d 62 6f 6f 74 79 2d 6b 69 6e 67 22 2c 22 65 70 6f 63 68 22 3a 31 2c 22 66 75 6c 6c 22 3a 66 61 6c 73 65 2c 22 64 22  ...
+      # the player types: unman
+S->C  Cobra.Console      {"rev":4,"ship":{"id":"ss-booty-king","name":"SS Booty King","class":"Marauder","empire":"federation","epoch":1,"ai":false,"theme":"tng","pack":{"id":
+      ff fa c9 43 6f 62 72 61 2e 43 6f 6e 73 6f 6c 65 20 7b 22 72 65 76 22 3a 34 2c 22 73 68 69 70 22 3a 7b 22 69 64 22 3a 22 73 73 2d 62 6f 6f 74 79 2d 6b 69 6e 67 22 2c 22 6e 61 6d 65 22 3a 22 53 53 20 42 6f 6f 74 79 20 4b 69 6e 67 22 2c 22 63  ...

@@ -1,0 +1,7 @@
+{
+  "package": "Sound.Stop",
+  "payload": {
+    "key": "alert",
+    "fade_ms": 300
+  }
+}

@@ -1,0 +1,10 @@
+# Transcript 2: a stock GMCP client (Mudlet-like) connects to the same server. No CMCP traffic is ever sent to it.
+
+S->C  IAC WILL GMCP          ff fb c9
+C->S  IAC DO GMCP            ff fd c9
+C->S  Core.Hello         {"client":"Mudlet","version":"4.17"}
+      ff fa c9 43 6f 72 65 2e 48 65 6c 6c 6f 20 7b 22 63 6c 69 65 6e 74 22 3a 22 4d 75 64 6c 65 74 22 2c 22 76 65 72 73 69 6f 6e 22 3a 22 34 2e 31 37 22 7d ff f0
+C->S  Core.Supports.Set  ["Char 1","Room 1","Comm 1"]
+      ff fa c9 43 6f 72 65 2e 53 75 70 70 6f 72 74 73 2e 53 65 74 20 5b 22 43 68 61 72 20 31 22 2c 22 52 6f 6f 6d 20 31 22 2c 22 43 6f 6d 6d 20 31 22 5d ff f0
+      # the server sees no "Cobra" entry: state stays OFF, nothing named Cobra.* or Space.* is sent, ever.
+      # Standard packages the client declared (Char.*, Room.*) may be sent as usual; the game plays as text.

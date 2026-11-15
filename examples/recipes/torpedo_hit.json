@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "id": "torpedo_hit",
+  "duration": 1.8,
+  "voices": [
+    {
+      "type": "noise",
+      "color": "brown",
+      "filter": {
+        "type": "lowpass",
+        "cutoff": {
+          "start": {
+            "param": "damage",
+            "map": [
+              [
+                0,
+                900
+              ],
+              [
+                1,
+                3000
+              ]
+            ],
+            "default": 1800
+          },
+          "end": 120,
+          "curve": "exp"
+        },
+        "q": 0.8
+      },
+      "amp": {
+        "peak": {
+          "param": "damage",
+          "map": [
+            [
+              0,
+              0.4
+            ],
+            [
+              1,
+              0.9
+            ]
+          ],
+          "default": 0.6
+        },
+        "a": 0.002,
+        "d": 0.3,
+        "s": 0.2,
+        "r": 1.0
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 70,
+        "end": 28,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": 0.6,
+        "a": 0.002,
+        "d": 0.3,
+        "s": 0.3,
+        "r": 0.9
+      }
+    }
+  ],
+  "vary": {
+    "pitch_cents": [
+      -30,
+      30
+    ],
+    "time_pct": [
+      -5,
+      5
+    ],
+    "gain_db": [
+      -2,
+      0
+    ],
+    "seed": "event"
+  },
+  "params": {
+    "damage": {
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    }
+  }
+}

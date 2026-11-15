@@ -1,0 +1,16 @@
+{
+  "package": "Space.Damage.Teams",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "teams": {
+        "3": {
+          "assign": "Port_Nacelle"
+        }
+      }
+    }
+  }
+}

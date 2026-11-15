@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/sprite.json",
+  "title": "CMCP sprite (ship, station, planet, icon or backdrop)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "kind": {
+      "enum": [
+        "ship",
+        "station",
+        "planet",
+        "icon",
+        "backdrop"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "description": "a class from the client's model library (parametric art); layers are optional then"
+    },
+    "params": {
+      "type": "object"
+    },
+    "viewBox": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+          },
+          "d": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^[MmLlHhVvCcSsQqTtZz0-9eE.,+\\- \\n\\t]*$",
+            "description": "SVG path data restricted to M L H V C S Q T Z (absolute and relative); no arcs"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stroke": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+              },
+              "width": {
+                "type": "number"
+              }
+            }
+          },
+          "glow": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+              },
+              "radius": {
+                "type": "number"
+              }
+            }
+          },
+          "opacity": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+          },
+          "z": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "d"
+        ]
+      },
+      "maxItems": 64
+    },
+    "zones": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+            },
+            "minItems": 1
+          },
+          "integrity": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "expression giving 0..1"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "layers"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    },
+    "anchors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "glow": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "expression giving 0..1"
+          },
+          "color": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+          }
+        },
+        "required": [
+          "pos"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    },
+    "raster": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "rle": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/base64"
+        }
+      },
+      "required": [
+        "w",
+        "h",
+        "palette",
+        "rle"
+      ]
+    },
+    "ansi": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "description": "plain text art, one string per row; may contain SGR sequences"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "kind"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "layers"
+      ]
+    },
+    {
+      "required": [
+        "model"
+      ]
+    },
+    {
+      "required": [
+        "raster"
+      ]
+    },
+    {
+      "required": [
+        "ansi"
+      ]
+    }
+  ]
+}

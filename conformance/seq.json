@@ -1,0 +1,726 @@
+{
+ "description": "Sequence and resync vectors (spec/03). Each step feeds one message to a client model; 'expect' is the exact list of actions; 'state' (optional) is the model's document for a package afterwards.",
+ "scenarios": [
+  {
+   "name": "in-order",
+   "desc": "Full then consecutive deltas apply; the state is the merge.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "pools": {
+         "main_w": 5400000000.0
+        },
+        "components": {
+         "pct": 60
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "components": {
+         "pct": 61
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 3,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "pools": {
+         "main_w": 5000000000.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ],
+     "state": {
+      "Space.Power": {
+       "pools": {
+        "main_w": 5000000000.0
+       },
+       "components": {
+        "pct": 61
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "duplicate-and-old",
+   "desc": "A delta at or below the last applied seq is ignored without a resync.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "a": 1
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 2
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 9
+       }
+      }
+     ],
+     "expect": [
+      "ignore_old"
+     ],
+     "state": {
+      "Space.Power": {
+       "a": 2
+      }
+     }
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 8
+       }
+      }
+     ],
+     "expect": [
+      "ignore_old"
+     ],
+     "state": {
+      "Space.Power": {
+       "a": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "gap-triggers-resync",
+   "desc": "A gap discards deltas and asks once; deltas are dropped until a full arrives; the full answer continues the numbering.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "a": 1
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 3,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 3
+       }
+      }
+     ],
+     "expect": [
+      "drop",
+      "send_resync"
+     ],
+     "state": {
+      "Space.Power": {
+       "a": 1
+      }
+     }
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 4,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 4
+       }
+      }
+     ],
+     "expect": [
+      "drop"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 5,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "a": 5,
+        "b": 1
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ],
+     "state": {
+      "Space.Power": {
+       "a": 5,
+       "b": 1
+      }
+     }
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 6,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 6
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ],
+     "state": {
+      "Space.Power": {
+       "a": 6,
+       "b": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "delta-before-full",
+   "desc": "A delta with no snapshot yet is dropped and a resync is requested.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "a": 1
+       }
+      }
+     ],
+     "expect": [
+      "drop",
+      "send_resync"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unsubscribed-dropped",
+   "desc": "A package that is not in the active set is dropped even if well-formed.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Nav",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "speed_mps": 0.0
+       }
+      }
+     ],
+     "expect": [
+      "drop_unsubscribed"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ship-status-always",
+   "desc": "Space.Ship.Status is allowed with every console and with none.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Ship.Status",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "name": "SS Booty King",
+        "alert": "green",
+        "hull": {
+         "cur": 1,
+         "max": 1
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "merge-patch-null-deletes",
+   "desc": "RFC 7386: a null value deletes the key; arrays and scalars replace.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Contacts"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Contacts",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "contacts": {
+         "11": {
+          "cid": 11
+         },
+         "15": {
+          "cid": 15
+         }
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Contacts",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "contacts": {
+         "15": null,
+         "3": {
+          "cid": 3
+         }
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ],
+     "state": {
+      "Space.Contacts": {
+       "contacts": {
+        "11": {
+         "cid": 11
+        },
+        "3": {
+         "cid": 3
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot-replaces-everything",
+   "desc": "A full snapshot replaces the old state; keys absent from it are gone.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "a": 1,
+        "b": 2
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "b": 3,
+        "c": 4
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ],
+     "state": {
+      "Space.Power": {
+       "b": 3,
+       "c": 4
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

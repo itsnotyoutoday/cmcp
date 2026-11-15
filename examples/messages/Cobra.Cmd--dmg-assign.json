@@ -1,0 +1,12 @@
+{
+  "package": "Cobra.Cmd",
+  "payload": {
+    "id": 17,
+    "cmd": "dmg.assign",
+    "args": {
+      "team": 3,
+      "system": "Port_Nacelle"
+    },
+    "epoch": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "package": "Space.Contacts",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "contacts": {
+        "11": {
+          "distance_m": 640.2,
+          "distance_text": "640.2m"
+        },
+        "15": null
+      }
+    }
+  }
+}

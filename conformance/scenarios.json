@@ -1,0 +1,684 @@
+{
+ "description": "Multi-ship scenarios (spec/16): hopping between the four empire ships, AI takeover while a screen is open, console taken by another player. Same step format as seq.json, plus 'can_send' (what the UI may offer after the step).",
+ "scenarios": [
+  {
+   "name": "hop-between-four-ships",
+   "desc": "Board each empire's ship in turn and come back. Old-ship messages that arrive late are dropped; every hop resets state and re-checks the ship's pack.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false,
+        "pack": {
+         "id": "fspace-federation",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "fspace-federation/operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-federation/operations",
+      "need_pack:fspace-federation"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "pools": {
+         "main_w": 5400000000.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "kdf-bortas",
+        "name": "IKV Bortas",
+        "class": "Marauder",
+        "empire": "klingon",
+        "epoch": 2,
+        "ai": false,
+        "pack": {
+         "id": "fspace-klingon",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "tactical",
+        "name": "Tactical Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "weapon.fire"
+       ],
+       "screen": "fspace-klingon/tactical"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-klingon/tactical",
+      "need_pack:fspace-klingon"
+     ],
+     "state": {
+      "Space.Power": null
+     }
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 42,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "pools": {
+         "main_w": 1.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "drop_stale"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "kdf-bortas",
+       "epoch": 2,
+       "full": true,
+       "d": {
+        "pools": {
+         "main_w": 8000000000.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ],
+     "state": {
+      "Space.Power": {
+       "pools": {
+        "main_w": 8000000000.0
+       }
+      }
+     }
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "rom-valdore",
+        "name": "RSS Valdore",
+        "class": "Marauder",
+        "empire": "romulan",
+        "epoch": 3,
+        "ai": false,
+        "pack": {
+         "id": "fspace-romulan",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "fspace-romulan/operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-romulan/operations",
+      "need_pack:fspace-romulan"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 2,
+       "ship": "kdf-bortas",
+       "epoch": 2,
+       "full": false,
+       "d": {
+        "pools": {
+         "main_w": 2.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "drop_stale"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 4,
+       "ship": {
+        "id": "fer-daimon",
+        "name": "FMV Daimon",
+        "class": "Marauder",
+        "empire": "ferengi",
+        "epoch": 4,
+        "ai": false,
+        "pack": {
+         "id": "fspace-ferengi",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "fspace-ferengi/operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-ferengi/operations",
+      "need_pack:fspace-ferengi"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 5,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 5,
+        "ai": false,
+        "pack": {
+         "id": "fspace-federation",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "fspace-federation/operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-federation/operations",
+      "need_pack:fspace-federation"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 43,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "pools": {
+         "main_w": 3.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "drop_stale"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 5,
+       "full": true,
+       "d": {
+        "pools": {
+         "main_w": 5400000000.0
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ],
+     "state": {
+      "Space.Power": {
+       "pools": {
+        "main_w": 5400000000.0
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "ai-takeover-while-screen-open",
+   "desc": "AI mode makes the open screen read-only without closing it; data keeps flowing; commands are not offered; handing control back re-enables them.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "kdf-bortas",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "klingon",
+        "epoch": 2,
+        "ai": false,
+        "pack": {
+         "id": "fspace-klingon",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "tactical",
+        "name": "Tactical Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Weapons"
+        }
+       ],
+       "commands": [
+        "weapon.fire",
+        "target.lock"
+       ],
+       "screen": "fspace-klingon/tactical"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:fspace-klingon/tactical",
+      "need_pack:fspace-klingon"
+     ],
+     "can_send": {
+      "weapon.fire": true,
+      "dmg.assign": false
+     }
+    },
+    {
+     "msg": [
+      "Space.Weapons",
+      {
+       "seq": 1,
+       "ship": "kdf-bortas",
+       "epoch": 2,
+       "full": true,
+       "d": {
+        "mounts": {}
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "kdf-bortas",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "klingon",
+        "epoch": 2,
+        "ai": true,
+        "pack": {
+         "id": "fspace-klingon",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "tactical",
+        "name": "Tactical Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Weapons"
+        }
+       ],
+       "commands": [],
+       "screen": "fspace-klingon/tactical",
+       "readonly": true
+      }
+     ],
+     "expect": [
+      "show:fspace-klingon/tactical",
+      "need_pack:fspace-klingon"
+     ],
+     "can_send": {
+      "weapon.fire": false
+     }
+    },
+    {
+     "msg": [
+      "Space.Weapons",
+      {
+       "seq": 2,
+       "ship": "kdf-bortas",
+       "epoch": 2,
+       "full": false,
+       "d": {
+        "mounts": {
+         "Fore_Phaser_1": {
+          "state": "firing"
+         }
+        }
+       }
+      }
+     ],
+     "expect": [
+      "apply_delta"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "kdf-bortas",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "klingon",
+        "epoch": 2,
+        "ai": false,
+        "pack": {
+         "id": "fspace-klingon",
+         "version": "1.0.0",
+         "sha256": "abababababababababababababababababababababababababababababababab"
+        }
+       },
+       "console": {
+        "id": "tactical",
+        "name": "Tactical Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Weapons"
+        }
+       ],
+       "commands": [
+        "weapon.fire"
+       ],
+       "screen": "fspace-klingon/tactical"
+      }
+     ],
+     "expect": [
+      "show:fspace-klingon/tactical",
+      "need_pack:fspace-klingon"
+     ],
+     "can_send": {
+      "weapon.fire": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "console-taken-by-someone-else",
+   "desc": "Another player takes the console: the screen stays, read-only, with their name; unmanning ends the stream of that console's packages.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        },
+        {
+         "pkg": "Space.Ops.Stat"
+        }
+       ],
+       "commands": [
+        "power.set"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ],
+     "can_send": {
+      "power.set": true
+     }
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Ops.Stat"
+        }
+       ],
+       "commands": [],
+       "screen": "std.operations",
+       "readonly": true
+      }
+     ],
+     "expect": [
+      "drop_state:Space.Power",
+      "show:std.operations"
+     ],
+     "can_send": {
+      "power.set": false
+     }
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "drop_state:Space.Ops.Stat",
+      "show:none"
+     ],
+     "can_send": {
+      "power.set": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "old-console-rev-ignored",
+   "desc": "Cobra.Console messages are applied in rev order; an older rev that arrives late is ignored.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 5,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations Console"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:std.operations"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 4,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [
+        "dmg.assign"
+       ],
+       "screen": "std.operations"
+      }
+     ],
+     "expect": [
+      "ignore_old_console"
+     ],
+     "can_send": {
+      "dmg.assign": true
+     }
+    }
+   ]
+  }
+ ]
+}

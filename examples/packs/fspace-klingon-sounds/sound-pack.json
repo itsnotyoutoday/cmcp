@@ -1,0 +1,189 @@
+{
+  "format": 1,
+  "id": "fspace-klingon-sounds",
+  "version": "1.0.0",
+  "title": "Klingon-style ship sounds (staged alert example)",
+  "license": "CC0-1.0",
+  "files": {
+    "kl_klaxon_a.ogg": {
+      "sha256": "2364ebfeeeacaca1b57bbe976bfc4ab9eb511f28f5854b9996e63795fce8d0b2",
+      "size": 52000,
+      "format": "ogg",
+      "duration_ms": 2400,
+      "loop": true,
+      "channels": 1,
+      "rate": 44100,
+      "source": "https://example.org/cc0/klaxon-a (placeholder URL)",
+      "author": "Example Author",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "kl_klaxon_b.ogg": {
+      "sha256": "2c699bfe7222b06ec4bfc9006af1b709cf3c41fea2fb84eab94af922f1862612",
+      "size": 58000,
+      "format": "ogg",
+      "duration_ms": 1800,
+      "loop": true,
+      "channels": 1,
+      "rate": 44100,
+      "source": "https://example.org/cc0/klaxon-b (placeholder URL)",
+      "author": "Example Author",
+      "license": "CC0-1.0"
+    },
+    "kl_yellow.ogg": {
+      "sha256": "1427cd165d75af14e22cbbeabbc418a9d9b6a7c5273e3a025aede88bdf9e0f65",
+      "size": 30000,
+      "format": "ogg",
+      "duration_ms": 3000,
+      "loop": true,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools",
+      "license": "CC0-1.0"
+    },
+    "kl_stand_down.ogg": {
+      "sha256": "05fa284c591a08b4c090f1473a42cac92b5945677f134832ece1b7e8815562cd",
+      "size": 24000,
+      "format": "ogg",
+      "duration_ms": 1500,
+      "channels": 1,
+      "rate": 44100,
+      "source": "https://example.org/cc0/stand-down (placeholder URL)",
+      "author": "Example Author",
+      "license": "CC0-1.0"
+    }
+  },
+  "recipes": {
+    "red_alert": {
+      "format": 1,
+      "id": "red_alert",
+      "duration": 1.6,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 880,
+            "end": 620,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": 440,
+            "end": 310,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.15,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "detune_cents": 7,
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        }
+      ],
+      "master": {
+        "gain": 0.8
+      },
+      "vary": {
+        "pitch_cents": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    }
+  },
+  "events": {
+    "red_alert": [
+      {
+        "stages": [
+          {
+            "at_s": 0,
+            "sample": "kl_klaxon_a.ogg",
+            "loop": true
+          },
+          {
+            "at_s": 45,
+            "sample": "kl_klaxon_b.ogg",
+            "loop": true,
+            "crossfade_ms": 800
+          },
+          {
+            "at_s": 180,
+            "recipe": "red_alert",
+            "loop": true,
+            "gain": 0.6,
+            "crossfade_ms": 1500
+          }
+        ],
+        "on_stop": {
+          "sample": "kl_stand_down.ogg"
+        }
+      },
+      {
+        "recipe": "red_alert"
+      }
+    ],
+    "alert": [
+      {
+        "when": {
+          "param": "level",
+          "in": [
+            "yellow"
+          ]
+        },
+        "sample": "kl_yellow.ogg"
+      },
+      {
+        "when": {
+          "param": "level",
+          "in": [
+            "red"
+          ]
+        },
+        "stages": [
+          {
+            "at_s": 0,
+            "sample": "kl_klaxon_a.ogg",
+            "loop": true
+          }
+        ],
+        "on_stop": {
+          "sample": "kl_stand_down.ogg"
+        }
+      }
+    ]
+  }
+}

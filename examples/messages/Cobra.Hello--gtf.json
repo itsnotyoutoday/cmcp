@@ -1,0 +1,53 @@
+{
+  "package": "Cobra.Hello",
+  "payload": {
+    "proto": 1,
+    "client": {
+      "name": "gtf",
+      "version": "0.0.2",
+      "kind": "tty"
+    },
+    "max": 65536,
+    "render": {
+      "kind": "cell",
+      "color": "truecolor"
+    },
+    "widgets": {
+      "textport": 1,
+      "label": 1,
+      "bar": 1,
+      "bar-list": 1,
+      "list": 1,
+      "table": 1,
+      "gauge": 1,
+      "graph": 1,
+      "button": 1,
+      "slider": 1,
+      "radar": 1,
+      "contact-picker": 1,
+      "group-picker": 1,
+      "team-assigner": 1,
+      "schematic": 1
+    },
+    "screens": [
+      "std.sensors",
+      "std.power",
+      "std.damage",
+      "std.operations"
+    ],
+    "themes": [
+      "plain"
+    ],
+    "theme": "plain",
+    "audio": {
+      "play": false
+    },
+    "packs": {
+      "formats": [
+        1
+      ],
+      "inline": true,
+      "https": true
+    }
+  }
+}

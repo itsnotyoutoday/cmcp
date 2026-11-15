@@ -1,0 +1,324 @@
+[
+  {
+    "name": "dmg.assign",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "dmg assign {team}={system}",
+    "status": "live-verified",
+    "args": {
+      "team": {
+        "type": "int",
+        "min": 1,
+        "max": 20
+      },
+      "system": {
+        "type": "string",
+        "maxlen": 64
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "power.set",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "power {target}={value}",
+    "status": "live-verified",
+    "args": {
+      "target": {
+        "type": "string",
+        "maxlen": 64
+      },
+      "value": {
+        "type": "string",
+        "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+        "maxlen": 16
+      }
+    },
+    "rate_per_s": 4
+  },
+  {
+    "name": "eng.main",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "eng main {value}",
+    "status": "live-verified",
+    "args": {
+      "value": {
+        "type": "string",
+        "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+        "maxlen": 16
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "eng.aux",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "eng aux {value}",
+    "status": "live-verified",
+    "args": {
+      "value": {
+        "type": "string",
+        "pattern": "^(max|off|[0-9]+(\\.[0-9]+)?%?)$",
+        "maxlen": 16
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "hatch.toggle",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "hatch",
+    "status": "live-verified",
+    "args": {},
+    "rate_per_s": 1
+  },
+  {
+    "name": "dock.doors",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "dd {state}",
+    "status": "live-verified",
+    "args": {
+      "state": {
+        "type": "enum",
+        "values": [
+          "open",
+          "close"
+        ]
+      }
+    },
+    "rate_per_s": 1
+  },
+  {
+    "name": "tractor.lock",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "tractor lock {cid}",
+    "status": "live-verified",
+    "args": {
+      "cid": {
+        "type": "cid"
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "tractor.engage",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "tractor engage",
+    "status": "live-verified",
+    "args": {},
+    "rate_per_s": 1
+  },
+  {
+    "name": "tractor.reset",
+    "consoles": [
+      "operations"
+    ],
+    "mutating": true,
+    "text": "tractor reset",
+    "status": "live-verified",
+    "args": {},
+    "rate_per_s": 1
+  },
+  {
+    "name": "scan.srs",
+    "consoles": [
+      "operations",
+      "science"
+    ],
+    "mutating": false,
+    "text": "srs",
+    "status": "live-verified",
+    "args": {},
+    "rate_per_s": 1
+  },
+  {
+    "name": "scan.lrs",
+    "consoles": [
+      "operations",
+      "science"
+    ],
+    "mutating": false,
+    "text": "lrs",
+    "status": "live-verified",
+    "args": {},
+    "rate_per_s": 1
+  },
+  {
+    "name": "scan.passive",
+    "consoles": [
+      "operations",
+      "science"
+    ],
+    "mutating": false,
+    "text": "passive {cid}",
+    "status": "live-verified",
+    "args": {
+      "cid": {
+        "type": "cid"
+      }
+    },
+    "rate_per_s": 1
+  },
+  {
+    "name": "scan.internal",
+    "consoles": [
+      "operations",
+      "science"
+    ],
+    "mutating": false,
+    "text": "internal {cid}",
+    "status": "live-verified",
+    "args": {
+      "cid": {
+        "type": "cid"
+      }
+    },
+    "rate_per_s": 1
+  },
+  {
+    "name": "scan.dock",
+    "consoles": [
+      "operations",
+      "science"
+    ],
+    "mutating": false,
+    "text": "dockscan {cid}",
+    "status": "live-verified",
+    "args": {
+      "cid": {
+        "type": "cid"
+      }
+    },
+    "rate_per_s": 1
+  },
+  {
+    "name": "target.lock",
+    "consoles": [
+      "tactical"
+    ],
+    "mutating": true,
+    "text": "lock {cid}",
+    "status": "component-model",
+    "args": {
+      "cid": {
+        "type": "cid"
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "weapon.fire",
+    "consoles": [
+      "tactical"
+    ],
+    "mutating": true,
+    "text": "fire {mount}",
+    "status": "component-model",
+    "args": {
+      "mount": {
+        "type": "string",
+        "maxlen": 64
+      }
+    },
+    "rate_per_s": 3
+  },
+  {
+    "name": "weapon.torpedo",
+    "consoles": [
+      "tactical"
+    ],
+    "mutating": true,
+    "text": "launch {tube}",
+    "status": "component-model",
+    "args": {
+      "tube": {
+        "type": "int",
+        "min": 1,
+        "max": 16
+      }
+    },
+    "rate_per_s": 2
+  },
+  {
+    "name": "helm.stick",
+    "consoles": [
+      "navigation"
+    ],
+    "mutating": true,
+    "class": "continuous",
+    "text": "(helm stick)",
+    "status": "proposed",
+    "args": {
+      "yaw": {
+        "type": "number",
+        "min": -1,
+        "max": 1
+      },
+      "pitch": {
+        "type": "number",
+        "min": -1,
+        "max": 1
+      },
+      "throttle": {
+        "type": "number",
+        "min": 0,
+        "max": 1
+      }
+    },
+    "rate_per_s": 10
+  },
+  {
+    "name": "ship.board",
+    "consoles": [],
+    "mutating": true,
+    "text": "board {ship}",
+    "status": "proposed",
+    "args": {
+      "ship": {
+        "type": "string",
+        "maxlen": 64
+      }
+    },
+    "rate_per_s": 0.5
+  },
+  {
+    "name": "ship.ai",
+    "consoles": [],
+    "mutating": true,
+    "text": "ai {state}",
+    "status": "proposed",
+    "args": {
+      "state": {
+        "type": "enum",
+        "values": [
+          "on",
+          "off"
+        ]
+      }
+    },
+    "rate_per_s": 0.5
+  }
+]

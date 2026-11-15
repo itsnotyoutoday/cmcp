@@ -1,0 +1,37 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 7,
+    "ship": {
+      "id": "ss-booty-king",
+      "name": "SS Booty King",
+      "class": "Marauder",
+      "empire": "federation",
+      "epoch": 1,
+      "ai": false,
+      "theme": "tng",
+      "pack": {
+        "id": "fspace-std",
+        "version": "1.0.0",
+        "sha256": "fa256b74eeaf9e78c0c9e6533da92841bb0c4a9190d2501fb79d643c31023d98"
+      }
+    },
+    "console": {
+      "id": "operations",
+      "name": "Operations Console",
+      "manned_by": "Jamie"
+    },
+    "readonly": true,
+    "reason": "taken",
+    "screen": "fspace-std/operations",
+    "subscribe": [
+      {
+        "pkg": "Space.Ops.Stat"
+      },
+      {
+        "pkg": "Space.Ship.Status"
+      }
+    ],
+    "commands": []
+  }
+}

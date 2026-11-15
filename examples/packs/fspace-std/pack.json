@@ -1,0 +1,1330 @@
+{
+  "format": 1,
+  "id": "fspace-std",
+  "version": "1.0.0",
+  "title": "Frontier Space standard consoles (reference screens)",
+  "description": "The five reference screens plus helm. Built-in clients implement the same screens as std.*; this pack replaces them when the server sends it.",
+  "needs": {
+    "proto": 1,
+    "widgets": {
+      "textport": 1,
+      "label": 1,
+      "bar": 1,
+      "bar-list": 1,
+      "table": 1,
+      "button": 1,
+      "slider": 1,
+      "contact-picker": 1,
+      "group-picker": 1,
+      "team-assigner": 1,
+      "schematic": 1,
+      "graph": 1
+    }
+  },
+  "tokens": {
+    "color.bg": "#06080c",
+    "color.panel": "#0e1218",
+    "color.text": "#e8e0d0",
+    "color.dim": "#7a8a9a",
+    "color.accent": "#ff9900",
+    "color.accent2": "#33ccff",
+    "color.ok": "#66dd88",
+    "color.warn": "#ffcc33",
+    "color.alert": "#ff3030"
+  },
+  "screens": {
+    "operations": {
+      "title": "Operations",
+      "console": "operations",
+      "suggest_theme": "ops",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'OPERATIONS  -  ' + upper(@Space.Ship.Status:name)"
+            },
+            "layout": {
+              "size": 28
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "VESSEL"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Name: ' + @Space.Ops.Stat:vessel.name"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Class: ' + @Space.Ops.Stat:vessel.class"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Transponder: ' + (@Space.Ops.Stat:transponder.on ? 'On  ' + @Space.Ops.Stat:transponder.code : 'Off')"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Hatch: ' + upper(@Space.Ops.Stat:hatch)"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Docking doors: ' + @Space.Ops.Stat:docking_doors"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "HATCH",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "hatch.toggle"
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "DOORS OPEN",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "dock.doors",
+                            "args": {
+                              "state": "open"
+                            }
+                          }
+                        },
+                        "show_if": "@Space.Ops.Stat:docking_doors != 'not_present'"
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "DOORS CLOSE",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "dock.doors",
+                            "args": {
+                              "state": "close"
+                            }
+                          }
+                        },
+                        "show_if": "@Space.Ops.Stat:docking_doors != 'not_present'"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "TRACTOR BEAM"
+                    }
+                  },
+                  {
+                    "widget": "bar",
+                    "id": "tractor_integrity",
+                    "props": {
+                      "label": "Integrity"
+                    },
+                    "bind": {
+                      "value": "@Space.Tractor:integrity_pct",
+                      "max": "100"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Lock: ' + (has(@Space.Tractor:lock) ? @Space.Tractor:lock.name : 'none')"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Destination: ' + (has(@Space.Tractor:destination) ? @Space.Tractor:destination.room : 'not set')"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "LOCK",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "tractor.lock",
+                            "args": {
+                              "cid": "=$ui.cid"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "ENGAGE",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "tractor.engage"
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "RESET",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "tractor.reset"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "CONTACTS"
+                    }
+                  },
+                  {
+                    "widget": "contact-picker",
+                    "id": "picker",
+                    "bind": {
+                      "contacts": "@Space.Contacts:contacts",
+                      "selected": "$ui.cid"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.cid",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "SRS",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "scan.srs"
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "LRS",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "scan.lrs"
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "PASSIVE",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "scan.passive",
+                            "args": {
+                              "cid": "=$ui.cid"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 160
+            }
+          }
+        ]
+      }
+    },
+    "sensors": {
+      "title": "Sensors",
+      "console": "science",
+      "suggest_theme": "tng",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'SENSORS  -  ' + upper(@Space.Ship.Status:name)"
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "viewscreen",
+                "id": "view",
+                "bind": {
+                  "contacts": "@Space.Contacts:contacts",
+                  "heading": "@Space.Nav:heading"
+                },
+                "layout": {
+                  "weight": 2
+                },
+                "fallback": [
+                  "label"
+                ]
+              },
+              {
+                "widget": "radar",
+                "id": "radar",
+                "bind": {
+                  "contacts": "@Space.Contacts:contacts",
+                  "selected": "$ui.cid"
+                },
+                "on": {
+                  "select": {
+                    "set": "ui.cid",
+                    "to": "=$value"
+                  }
+                },
+                "layout": {
+                  "weight": 1
+                },
+                "fallback": [
+                  "contact-picker",
+                  "table"
+                ]
+              }
+            ]
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6
+            },
+            "children": [
+              {
+                "widget": "button",
+                "props": {
+                  "text": "SRS",
+                  "tone": "accent"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "scan.srs"
+                  }
+                }
+              },
+              {
+                "widget": "button",
+                "props": {
+                  "text": "LRS",
+                  "tone": "accent"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "scan.lrs"
+                  }
+                }
+              },
+              {
+                "widget": "button",
+                "props": {
+                  "text": "PASSIVE",
+                  "tone": "accent"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "scan.passive",
+                    "args": {
+                      "cid": "=$ui.cid"
+                    }
+                  }
+                }
+              },
+              {
+                "widget": "button",
+                "props": {
+                  "text": "INTERNAL",
+                  "tone": "accent"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "scan.internal",
+                    "args": {
+                      "cid": "=$ui.cid"
+                    }
+                  }
+                }
+              },
+              {
+                "widget": "button",
+                "props": {
+                  "text": "DOCKSCAN",
+                  "tone": "accent"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "scan.dock",
+                    "args": {
+                      "cid": "=$ui.cid"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "widget": "table",
+            "id": "list",
+            "props": {
+              "columns": [
+                {
+                  "key": "cid",
+                  "title": "CID"
+                },
+                {
+                  "key": "name",
+                  "title": "NAME"
+                },
+                {
+                  "key": "bearing",
+                  "title": "BRG"
+                },
+                {
+                  "key": "distance_text",
+                  "title": "DIST"
+                }
+              ],
+              "selectable": true
+            },
+            "bind": {
+              "rows": "@Space.Contacts:contacts"
+            },
+            "on": {
+              "select": {
+                "set": "ui.cid",
+                "to": "=$value"
+              }
+            },
+            "layout": {
+              "size": 120
+            }
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 140
+            }
+          }
+        ]
+      }
+    },
+    "power": {
+      "title": "Power / Engineering",
+      "console": "operations",
+      "suggest_theme": "tng",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'POWER  -  ' + si(@Space.Power:pools.total_w, 'W') + ' total'"
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "group-picker",
+                    "id": "groups",
+                    "bind": {
+                      "groups": "@Space.Power:groups",
+                      "selected": "$ui.group"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.group",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Main ' + si(@Space.Power:pools.main_w,'W') + '   Aux ' + si(@Space.Power:pools.aux_w,'W') + '   Battery ' + si(@Space.Power:pools.battery_w,'W')"
+                    }
+                  },
+                  {
+                    "widget": "bar",
+                    "props": {
+                      "label": "Components"
+                    },
+                    "bind": {
+                      "value": "@Space.Power:components.pct",
+                      "max": "100"
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'GROUP ' + get(get(@Space.Power:groups, $ui.group), 'name')"
+                    }
+                  },
+                  {
+                    "widget": "table",
+                    "id": "components",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "share_pct",
+                          "title": "SHARE"
+                        },
+                        {
+                          "key": "consumption_pct",
+                          "title": "USE"
+                        },
+                        {
+                          "key": "powered_pct",
+                          "title": "POWERED"
+                        },
+                        {
+                          "key": "priority",
+                          "title": "PRIO"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "get(get(@Space.Power.Group:groups, $ui.group), 'components')"
+                    },
+                    "layout": {
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "0%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "0%"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "25%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "25%"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "50%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "50%"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "100%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "100%"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "MAX",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "max"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "OFF",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "power.set",
+                            "args": {
+                              "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                              "value": "off"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "widget": "slider",
+                    "id": "set",
+                    "props": {
+                      "min": 0,
+                      "max": 100,
+                      "step": 5,
+                      "label": "Set group"
+                    },
+                    "bind": {
+                      "value": "get(get(@Space.Power:groups, $ui.group), 'pct')"
+                    },
+                    "on": {
+                      "change": {
+                        "cmd": "power.set",
+                        "args": {
+                          "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+                          "value": "=fmt($value, 0) + '%'"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "MAIN 100%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "eng.main",
+                            "args": {
+                              "value": "100%"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "AUX 100%",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "eng.aux",
+                            "args": {
+                              "value": "100%"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 140
+            }
+          }
+        ]
+      }
+    },
+    "tactical": {
+      "title": "Tactical",
+      "console": "tactical",
+      "suggest_theme": "klingon",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'TACTICAL  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT'"
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "scope",
+                "id": "scope",
+                "bind": {
+                  "contacts": "@Space.Contacts:contacts",
+                  "selected": "$ui.cid"
+                },
+                "on": {
+                  "select": {
+                    "set": "ui.cid",
+                    "to": "=$value"
+                  }
+                },
+                "layout": {
+                  "weight": 1
+                },
+                "fallback": [
+                  "radar",
+                  "contact-picker"
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "bar-list",
+                    "id": "mounts",
+                    "props": {
+                      "label": "Weapons"
+                    },
+                    "bind": {
+                      "rows": "@Space.Weapons:mounts"
+                    }
+                  },
+                  {
+                    "widget": "table",
+                    "id": "shields",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "pct",
+                          "title": "SHIELD %"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "@Space.Shields:facings"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "LOCK",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "target.lock",
+                            "args": {
+                              "cid": "=$ui.cid"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "FIRE PHASERS",
+                          "tone": "alert"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "weapon.fire",
+                            "args": {
+                              "mount": "all"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "props": {
+                          "text": "TORPEDO",
+                          "tone": "alert"
+                        },
+                        "on": {
+                          "click": {
+                            "cmd": "weapon.torpedo",
+                            "args": {
+                              "tube": 1
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 140
+            }
+          }
+        ]
+      }
+    },
+    "damage": {
+      "title": "Damage Control",
+      "console": "operations",
+      "suggest_theme": "ops",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'DAMAGE CONTROL  -  hull ' + fmt(@Space.Damage.Stat:hull.cur, 2) + ' / ' + fmt(@Space.Damage.Stat:hull.max, 2)"
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "team-assigner",
+                "id": "teams",
+                "bind": {
+                  "teams": "@Space.Damage.Teams:teams",
+                  "systems": "@Space.Damage.Teams:assignable"
+                },
+                "on": {
+                  "assign": {
+                    "cmd": "dmg.assign",
+                    "args": {
+                      "team": "=$value.team",
+                      "system": "=$value.system"
+                    }
+                  }
+                },
+                "layout": {
+                  "weight": 1
+                },
+                "fallback": [
+                  "table"
+                ]
+              },
+              {
+                "widget": "schematic",
+                "id": "ship",
+                "props": {
+                  "sprite": "marauder"
+                },
+                "on": {
+                  "click": {
+                    "cmd": "dmg.assign",
+                    "args": {
+                      "team": "=$ui.team",
+                      "system": "=$value"
+                    }
+                  }
+                },
+                "layout": {
+                  "weight": 2
+                },
+                "fallback": [
+                  "bar-list"
+                ]
+              },
+              {
+                "widget": "bar-list",
+                "id": "stat",
+                "props": {
+                  "label": "Damage statistics"
+                },
+                "bind": {
+                  "rows": "@Space.Damage.Stat:systems"
+                },
+                "layout": {
+                  "weight": 1
+                }
+              }
+            ]
+          },
+          {
+            "widget": "graph",
+            "id": "hull",
+            "props": {
+              "label": "Hull integrity",
+              "samples": 120
+            },
+            "bind": {
+              "value": "pct(@Space.Damage.Stat:hull.cur, @Space.Damage.Stat:hull.max)"
+            },
+            "layout": {
+              "size": 50
+            }
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 140
+            }
+          }
+        ]
+      }
+    },
+    "helm": {
+      "title": "Helm",
+      "console": "navigation",
+      "suggest_theme": "tos",
+      "root": {
+        "widget": "label",
+        "props": {
+          "text": ""
+        },
+        "layout": {
+          "dir": "col",
+          "gap": 6
+        },
+        "children": [
+          {
+            "widget": "label",
+            "bind": {
+              "text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"
+            }
+          },
+          {
+            "widget": "label",
+            "props": {
+              "text": ""
+            },
+            "layout": {
+              "dir": "row",
+              "gap": 6,
+              "weight": 1
+            },
+            "children": [
+              {
+                "widget": "viewscreen",
+                "id": "view",
+                "bind": {
+                  "contacts": "@Space.Contacts:contacts",
+                  "heading": "@Space.Nav:heading"
+                },
+                "layout": {
+                  "weight": 2
+                }
+              },
+              {
+                "widget": "joystick",
+                "id": "stick",
+                "props": {
+                  "label": "HELM"
+                },
+                "on": {
+                  "change": {
+                    "cmd": "helm.stick",
+                    "args": {
+                      "yaw": "=$value.yaw",
+                      "pitch": "=$value.pitch",
+                      "throttle": "=$value.throttle"
+                    }
+                  }
+                },
+                "layout": {
+                  "weight": 1
+                }
+              }
+            ]
+          },
+          {
+            "widget": "textport",
+            "id": "text",
+            "layout": {
+              "size": 140
+            }
+          }
+        ]
+      }
+    }
+  },
+  "sprites": {
+    "marauder": {
+      "format": 1,
+      "id": "marauder",
+      "kind": "ship",
+      "viewBox": [
+        200,
+        80
+      ],
+      "layers": [
+        {
+          "id": "hull",
+          "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z",
+          "fill": "@color.panel",
+          "stroke": {
+            "color": "@color.accent2",
+            "width": 1.5
+          }
+        },
+        {
+          "id": "pylon",
+          "d": "M 92 22 L 104 22 L 104 14 L 92 14 Z M 92 58 L 104 58 L 104 66 L 92 66 Z",
+          "fill": "@color.panel",
+          "stroke": {
+            "color": "@color.dim",
+            "width": 1
+          }
+        },
+        {
+          "id": "nacelle_p",
+          "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z",
+          "fill": "@color.ok",
+          "stroke": {
+            "color": "@color.accent2",
+            "width": 1.5
+          }
+        },
+        {
+          "id": "nacelle_s",
+          "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z",
+          "fill": "@color.ok",
+          "stroke": {
+            "color": "@color.accent2",
+            "width": 1.5
+          }
+        },
+        {
+          "id": "bridge",
+          "d": "M 150 34 L 164 38 L 164 42 L 150 46 Z",
+          "fill": "@color.accent",
+          "glow": {
+            "color": "@color.accent",
+            "radius": 3
+          }
+        }
+      ],
+      "zones": {
+        "hull": {
+          "layers": [
+            "hull",
+            "pylon",
+            "bridge"
+          ],
+          "integrity": "@Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+          "label": "Hull"
+        },
+        "port_nacelle": {
+          "layers": [
+            "nacelle_p"
+          ],
+          "integrity": "@Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+          "label": "Port nacelle"
+        },
+        "starboard_nacelle": {
+          "layers": [
+            "nacelle_s"
+          ],
+          "integrity": "@Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+          "label": "Starboard nacelle"
+        }
+      },
+      "anchors": {
+        "engine_p": {
+          "pos": [
+            66,
+            10
+          ],
+          "glow": "@Space.Power:groups.6.pct / 100",
+          "color": "@color.accent2"
+        },
+        "engine_s": {
+          "pos": [
+            66,
+            70
+          ],
+          "glow": "@Space.Power:groups.6.pct / 100",
+          "color": "@color.accent2"
+        }
+      },
+      "ansi": [
+        "      \u001b[36m▄▄▄▄▄▄▄▄▄▄\u001b[0m",
+        "  \u001b[36m▄▄▄\u001b[0m\u001b[37m▀▀▀▀▀▀▀▀▀▀▀▀\u001b[36m▄▄\u001b[0m",
+        " \u001b[37m▐████████████████▌\u001b[33m■\u001b[0m",
+        "  \u001b[36m▀▀▀\u001b[0m\u001b[37m▄▄▄▄▄▄▄▄▄▄▄▄\u001b[36m▀▀\u001b[0m",
+        "      \u001b[36m▀▀▀▀▀▀▀▀▀▀\u001b[0m"
+      ]
+    }
+  }
+}

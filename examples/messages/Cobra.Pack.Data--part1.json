@@ -1,0 +1,11 @@
+{
+  "package": "Cobra.Pack.Data",
+  "payload": {
+    "id": "fspace-std",
+    "version": "1.0.0",
+    "sha256": "fa256b74eeaf9e78c0c9e6533da92841bb0c4a9190d2501fb79d643c31023d98",
+    "part": 1,
+    "parts": 3,
+    "data": "eyJmb3JtYXQiOjEs"
+  }
+}

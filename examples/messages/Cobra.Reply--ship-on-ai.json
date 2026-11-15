@@ -1,0 +1,10 @@
+{
+  "package": "Cobra.Reply",
+  "payload": {
+    "id": 22,
+    "ok": false,
+    "err": "ship_on_ai",
+    "hint": "This ship is under AI control. Take it back with: ai off",
+    "hint_cmd": "ai off"
+  }
+}
