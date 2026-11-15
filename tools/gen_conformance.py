@@ -867,7 +867,7 @@ dump("focus.json", {
                                                                   {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
         {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
 
-# ---- textport.json: geometry floors and the LOG / screen-off toggles (spec 6.13)
+# ---- textport.json: geometry floors, textport_default, the animated LOG toggle and screen-off (spec 6.13.1)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmcp_ref as _ref
 TP_AREAS = [{"name": "cell-80x24", "class": "cell", "area": [80, 23]}, {"name": "cell-120x40", "class": "cell", "area": [120, 39]},
@@ -875,26 +875,52 @@ TP_AREAS = [{"name": "cell-80x24", "class": "cell", "area": [80, 23]}, {"name": 
 tp_vecs = []
 for a in TP_AREAS:
     for lay in ("stacked", "side"):
-        for st in ("default", "expanded", "off"):
-            r = _ref.textport_rect(a["area"], lay, st)
+        for st in ("compact", "balanced", "large", "expanded", "off"):
+            r = _ref.textport_rect(a["area"], lay, st, cls=a["class"])
             tp_vecs.append({"name": "%s-%s-%s" % (a["name"], lay, st), "class": a["class"], "area": a["area"], "layout": lay, "state": st,
-                            "min_extent": _ref.textport_min(a["area"], lay, st), "textport": r["textport"], "panels": r["panels"]})
+                            "min_extent": _ref.textport_min(a["area"], lay, st, a["class"]), "textport": r["textport"], "panels": r["panels"]})
+TWEEN_A = [0, 12, 80, 11]
 dump("textport.json", {
-    "description": "Textport geometry (spec 6.13). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The textport is at least 45% of the height (stacked) or 60% of the width (side) by default, at least 80% when the LOG toggle has expanded it, and the whole area when the screen is off; `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected.",
+    "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced is at least 45% of the height (stacked) or 60% of the width (side); large at least 60% / 70%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
     "vectors": tp_vecs,
-    "bad": [{"name": "stacked-default-too-short", "area": [80, 23], "layout": "stacked", "state": "default", "rect": [0, 14, 80, 9]},
-            {"name": "side-default-too-narrow", "area": [1100, 720], "layout": "side", "state": "default", "rect": [500, 0, 600, 720]},
+    "bad": [{"name": "stacked-balanced-too-short", "area": [80, 23], "layout": "stacked", "state": "balanced", "rect": [0, 14, 80, 9]},
+            {"name": "side-balanced-too-narrow", "area": [1100, 720], "layout": "side", "state": "balanced", "rect": [500, 0, 600, 720]},
+            {"name": "compact-below-20-percent", "area": [1600, 900], "layout": "stacked", "state": "compact", "rect": [0, 730, 1600, 170]},
+            {"name": "cell-compact-below-6-rows", "area": [80, 23], "layout": "stacked", "state": "compact", "class": "cell", "rect": [0, 18, 80, 5]},
+            {"name": "large-below-60-percent", "area": [1600, 900], "layout": "stacked", "state": "large", "rect": [0, 400, 1600, 500]},
             {"name": "expanded-must-be-80pct", "area": [1600, 900], "layout": "stacked", "state": "expanded", "rect": [0, 360, 1600, 540]},
             {"name": "off-must-fill-the-area", "area": [120, 39], "layout": "stacked", "state": "off", "rect": [0, 4, 120, 35]},
-            {"name": "outside-the-area", "area": [80, 23], "layout": "stacked", "state": "default", "rect": [0, 10, 80, 20]}],
+            {"name": "outside-the-area", "area": [80, 23], "layout": "stacked", "state": "balanced", "rect": [0, 10, 80, 20]}],
+    "tween": {
+        "description": "The LOG toggle ANIMATES the textport rectangle between states. gpu: eased (inOutCubic), 250-400 ms (320), continuous. cell: stepwise, 4 whole-unit frames over 150-250 ms (200), linear, or instant on a slow terminal. Reduced motion: instant. Calm mode may slow it (x1.5). The final rectangle is exactly the target state's rectangle and obeys the floors; input and scrolling keep working throughout; the other panels fade out while the textport grows and back in on the way back (panels_opacity).",
+        "plans": [
+            {"name": "gpu-default", "class": "gpu", "expect": {"duration_ms": 320, "steps": 0, "easing": "inOutCubic"}},
+            {"name": "gpu-calm", "class": "gpu", "calm": True, "expect": {"duration_ms": 480, "steps": 0, "easing": "inOutCubic"}},
+            {"name": "gpu-reduced-motion", "class": "gpu", "reduced": True, "expect": {"duration_ms": 0, "steps": 1, "easing": "none"}},
+            {"name": "cell-default", "class": "cell", "expect": {"duration_ms": 200, "steps": 4, "easing": "linear"}},
+            {"name": "cell-calm", "class": "cell", "calm": True, "expect": {"duration_ms": 300, "steps": 4, "easing": "linear"}},
+            {"name": "cell-slow-terminal-is-instant", "class": "cell", "slow": True, "expect": {"duration_ms": 0, "steps": 1, "easing": "none"}},
+            {"name": "cell-reduced-motion", "class": "cell", "reduced": True, "expect": {"duration_ms": 0, "steps": 1, "easing": "none"}},
+            {"name": "no-change-is-instant", "class": "gpu", "same": True, "expect": {"duration_ms": 0, "steps": 1, "easing": "none"}}],
+        "ease": [{"easing": "inOutCubic", "t": t, "expect": e} for t, e in ((0, 0), (0.25, 0.0625), (0.5, 0.5), (0.75, 0.9375), (1, 1))],
+        "cell_steps": [{"name": "grow-to-expanded", "from": _ref.textport_rect([80, 23], "stacked", "balanced", cls="cell")["textport"],
+                        "to": _ref.textport_rect([80, 23], "stacked", "expanded", cls="cell")["textport"], "steps": 4,
+                        "expect": [[0, 10, 80, 13], [0, 8, 80, 15], [0, 6, 80, 17], [0, 4, 80, 19]]},
+                       {"name": "shrink-to-compact", "from": _ref.textport_rect([80, 23], "stacked", "expanded", cls="cell")["textport"],
+                        "to": _ref.textport_rect([80, 23], "stacked", "compact", cls="cell")["textport"], "steps": 4,
+                        "expect": [[0, 7, 80, 16], [0, 11, 80, 13], [0, 14, 80, 9], [0, 17, 80, 6]]}],
+        "panels_opacity": [{"progress": 0, "to_expanded": True, "expect": 1.0}, {"progress": 0.25, "to_expanded": True, "expect": 0.75},
+                           {"progress": 1, "to_expanded": True, "expect": 0.0}, {"progress": 0.25, "to_expanded": False, "expect": 0.25}, {"progress": 1, "to_expanded": False, "expect": 1.0}]},
     "toggles": [
-        {"name": "log-toggles-compact-and-expanded", "start_collapsed": False, "events": ["log_toggle", "log_toggle"], "expect": ["expanded", "default"]},
-        {"name": "screen-off-hides-everything", "start_collapsed": False, "events": ["screen_toggle", "data", "screen_toggle"], "expect": ["off", "off", "default"]},
-        {"name": "log-while-off-restores-the-screen", "start_collapsed": False, "events": ["screen_toggle", "log_toggle"], "expect": ["off", "default"]},
-        {"name": "expanded-survives-console-switch-and-screen-off", "start_collapsed": False, "events": ["log_toggle", "console_switch", "screen_toggle", "screen_toggle"], "expect": ["expanded", "expanded", "off", "expanded"]},
-        {"name": "start-collapsed-begins-off", "start_collapsed": True, "events": ["data", "context_push", "screen_toggle"], "expect": ["off", "off", "default"]},
-        {"name": "theme-change-keeps-state", "start_collapsed": False, "events": ["log_toggle", "theme_change", "context_pop"], "expect": ["expanded", "expanded", "expanded"]}]})
-
+        {"name": "log-toggles-balanced-and-expanded", "start_collapsed": False, "events": ["log_toggle", "log_toggle"], "expect": ["expanded", "balanced"]},
+        {"name": "log-returns-to-the-players-setting", "textport_default": "compact", "events": ["log_toggle", "log_toggle"], "expect": ["expanded", "compact"]},
+        {"name": "large-setting", "textport_default": "large", "events": ["log_toggle", "log_toggle"], "expect": ["expanded", "large"]},
+        {"name": "setting-change-takes-effect-at-rest", "events": ["setting:large", "log_toggle", "setting:compact", "log_toggle"], "expect": ["large", "expanded", "expanded", "compact"]},
+        {"name": "screen-off-hides-everything", "events": ["screen_toggle", "data", "screen_toggle"], "expect": ["off", "off", "balanced"]},
+        {"name": "log-while-off-restores-the-screen", "events": ["screen_toggle", "log_toggle"], "expect": ["off", "balanced"]},
+        {"name": "expanded-survives-console-switch-and-screen-off", "events": ["log_toggle", "console_switch", "screen_toggle", "screen_toggle"], "expect": ["expanded", "expanded", "off", "expanded"]},
+        {"name": "start-collapsed-begins-off", "start_collapsed": True, "events": ["data", "context_push", "screen_toggle"], "expect": ["off", "off", "balanced"]},
+        {"name": "theme-change-keeps-state", "events": ["log_toggle", "theme_change", "context_pop"], "expect": ["expanded", "expanded", "expanded"]}]})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {
@@ -906,6 +932,13 @@ THEMES = {
         {"name": "path-over-8-kib", "ops": [{"op": "append", "path": "frame", "value": {"type": "path", "d": "M 0 0 " + "L 1 1 " * 1400, "stroke": "@p"}}], "expect": "schema"},
         {"name": "file-over-256-kib", "size": 262145, "ops": [], "expect": "limits"},
         {"name": "port-default-below-45-percent", "ops": [{"op": "set", "path": "port/rect", "value": [240, 600, 1340, 300]}], "expect": "limits"},
+        {"name": "port-compact-below-20-percent", "ops": [{"op": "set", "path": "port/compact", "value": [240, 740, 1340, 160]}], "expect": "limits"},
+        {"name": "port-compact-larger-than-balanced", "ops": [{"op": "set", "path": "port/compact", "value": [240, 300, 1340, 524]}], "expect": "limits"},
+        {"name": "compact-is-required", "ops": [{"op": "delete", "path": "port/compact"}], "expect": "schema"},
+        {"name": "log-toggle-is-required", "ops": [{"op": "delete", "path": "log"}], "expect": "schema"},
+        {"name": "log-toggle-too-small-to-be-prominent", "ops": [{"op": "set", "path": "log/w", "value": 40}], "expect": "limits"},
+        {"name": "log-label-must-say-log", "ops": [{"op": "set", "path": "log/label/expand", "value": "MORE"}], "expect": "limits"},
+        {"name": "log-toggle-covered-by-the-expanded-textport", "ops": [{"op": "set", "path": "log/x", "value": 400}], "expect": "limits"},
         {"name": "port-expanded-below-80-percent", "ops": [{"op": "set", "path": "port/expanded", "value": [240, 300, 1340, 600]}], "expect": "limits"},
         {"name": "unknown-palette-role", "ops": [{"op": "set", "path": "frame/0/fill", "value": "@z"}], "expect": "limits"},
         {"name": "role-missing-from-red-set", "ops": [{"op": "delete", "path": "pal/red/k"}], "expect": "schema"},

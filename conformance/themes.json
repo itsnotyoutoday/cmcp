@@ -1097,6 +1097,91 @@
    "expect": "limits"
   },
   {
+   "name": "port-compact-below-20-percent",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/compact",
+     "value": [
+      240,
+      740,
+      1340,
+      160
+     ]
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "port-compact-larger-than-balanced",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/compact",
+     "value": [
+      240,
+      300,
+      1340,
+      524
+     ]
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "compact-is-required",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "port/compact"
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "log-toggle-is-required",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "log"
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "log-toggle-too-small-to-be-prominent",
+   "ops": [
+    {
+     "op": "set",
+     "path": "log/w",
+     "value": 40
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "log-label-must-say-log",
+   "ops": [
+    {
+     "op": "set",
+     "path": "log/label/expand",
+     "value": "MORE"
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "log-toggle-covered-by-the-expanded-textport",
+   "ops": [
+    {
+     "op": "set",
+     "path": "log/x",
+     "value": 400
+    }
+   ],
+   "expect": "limits"
+  },
+  {
    "name": "port-expanded-below-80-percent",
    "ops": [
     {

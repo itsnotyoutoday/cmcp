@@ -12,6 +12,7 @@ import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "themes")
 CONTENT = [240, 100, 1340, 304]           # the area above the textport, gpu scene px
 PORT = [240, 414, 1340, 410]              # 410/900 = 45.6%
+PORT_C = [240, 642, 1340, 182]            # the Lua themes' compact output area (182/900 = 20.2%): the player's "compact" setting
 PORT_X = [240, 100, 1340, 724]            # 724/900 = 80.4%
 NAVSCR = ["std.sensors", "std.power", "std.tactical", "std.damage", "std.operations"]
 
@@ -104,7 +105,7 @@ def tng():
                      "x": 20, "y": 206, "w": 190, "h": 60, "dy": 68, "r": [0, 30, 30, 0], "size": 28, "align": "right", "color": "@bg",
                      "marker": {"x": 12, "y": 206, "w": 6, "h": 60, "fill": "@s"}},
                 log={"x": 20, "y": 560, "w": 190, "h": 60, "r": 30, "role": "s", "size": 26, "align": "right", "color": "@bg", "label": {"shrink": "LOG -", "expand": "LOG +"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 14, "width": 4, "glow": 0, "inset": 6}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 14, "width": 4, "glow": 0, "inset": 6}},
                 widgets=widgets(), effects={"bloom": 0.1},
                 cell={"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0},
                       "frame": [{"op": "strip", "edge": "top", "size": 1, "chars": "▀", "gradient": [[0, "p"], [0.35, "s"], [0.6, "t"], [0.8, "q"], [1, "x"]]},
@@ -151,7 +152,7 @@ def soft():
                      "x": 30, "y": 188, "w": 180, "h": 50, "dy": 62, "r": 6, "size": 26, "align": "left",
                      "marker": {"x": 22, "y": 190, "w": 3, "h": 46, "fill": "@p"}},
                 log={"x": 30, "y": 510, "w": 180, "h": 48, "r": 6, "role": "p", "size": 24, "align": "left", "label": {"shrink": "LOG  -  SHRINK", "expand": "LOG  -  EXPAND"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "q", "r": 8, "width": 2, "glow": 0, "inset": 4}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "q", "r": 8, "width": 2, "glow": 0, "inset": 4}},
                 widgets=widgets(bar={"h": 8, "r": 4, "glow": 0}, button={"h": 44, "r": 6}, panel={"kind": "double"}, viewscreen={"frame": "rect", "r": 8, "width": 2, "role": "q"}),
                 effects={"bloom": 0.08},
                 cell={"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0},
@@ -184,9 +185,9 @@ def ops():
                 pal("#ff3b2f #efe6d2 #4a2a14 #2a3a44 #e8923a #ff7a2a #7fd0dc #040506".split(), "#ff1a1a #ffb8a0 #5a1010 #3a1a1a #ff6a2a #ff3a1a #ff9a8a #0a0304".split()),
                 frame=f, sharp=True, bloom=0.5, density=0.9, alert_edge={"color": "#ff1a1a", "width": 6, "r": 12},
                 nav={"items": nav_items([("SENS", "x"), ("POWER", "s"), ("TAC", "p"), ("DAMAGE", "k"), ("OPS", "r")]),
-                     "x": 480, "y": 104, "w": 90, "h": 28, "dx": 94, "r": 3, "size": 16, "color": "#0a0d10"},
-                log={"x": 960, "y": 104, "w": 80, "h": 28, "r": 3, "role": "x", "size": 15, "color": "#0a0d10", "label": {"shrink": "LOG -", "expand": "LOG +"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 8, "width": 2, "glow": 0, "inset": 4}},
+                     "x": 30, "y": 120, "w": 190, "h": 34, "dy": 40, "r": 3, "size": 18, "color": "#0a0d10"},
+                log={"x": 30, "y": 340, "w": 190, "h": 36, "r": 3, "role": "x", "size": 18, "color": "#0a0d10", "label": {"shrink": "LOG -", "expand": "LOG +"}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 8, "width": 2, "glow": 0, "inset": 4}},
                 widgets=widgets(bar={"h": 8, "r": 2, "glow": 0.2}, button={"h": 28, "r": 3}, radar={"kind": "dish", "rings": 3}, viewscreen={"frame": "rect", "r": 8, "width": 2, "role": "x"}),
                 effects={"bloom": 0.5, "vignette": 0.3},
                 cell={"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0},
@@ -229,7 +230,7 @@ def klingon():
                 nav={"items": nav_items([("SCAN", "x"), ("POWER", "r"), ("WEAPONS", "p"), ("DAMAGE", "s"), ("OPS", "k")]),
                      "x": 30, "y": 340, "w": 160, "h": 58, "dy": 72, "r": 0, "size": 34, "align": "left", "skewX": 10, "color": "#080203"},
                 log={"x": 30, "y": 722, "w": 160, "h": 54, "r": 0, "role": "x", "size": 28, "align": "left", "skewX": 10, "label": {"shrink": "LOG  <", "expand": "LOG  >"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 0, "width": 3, "glow": 0.1, "inset": 5}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 0, "width": 3, "glow": 0.1, "inset": 5}},
                 widgets=widgets(bar={"h": 14, "r": 0, "glow": 0}, button={"h": 52, "r": 0, "skewX": 10}, panel={"kind": "chamfer"},
                                 radar={"kind": "hex", "rings": 4, "color": "@x"}, viewscreen={"frame": "rect", "r": 0, "width": 3, "role": "x"}),
                 effects={"bloom": 0.5}, arrange_wide=True,
@@ -261,7 +262,7 @@ def romulan():
                      "x": 36, "y": 220, "w": 160, "h": 52, "dy": 66, "dx": 6, "r": 3, "size": 26, "align": "left", "skewX": -14, "color": "#021008",
                      "marker": {"x": 20, "y": 224, "w": 6, "h": 44, "fill": "@x"}},
                 log={"x": 36, "y": 586, "w": 170, "h": 50, "r": 3, "role": "x", "size": 24, "align": "left", "skewX": -14, "label": {"shrink": "LOG  <  SMALL", "expand": "LOG  >  EXPAND"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 4, "width": 2, "glow": 0.3, "inset": 4}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 4, "width": 2, "glow": 0.3, "inset": 4}},
                 widgets=widgets(bar={"h": 10, "r": 2, "glow": 0.3}, button={"h": 48, "r": 3, "skewX": -14}, radar={"kind": "wing", "rings": 4, "color": "@x"},
                                 viewscreen={"frame": "rect", "r": 4, "width": 2, "role": "p", "glow": 0.3}),
                 effects={"bloom": 0.7, "cloak_shimmer": 0.6},
@@ -317,7 +318,7 @@ def tos():
                 nav={"items": nav_items([("SENSORS", "p"), ("POWER", "s"), ("WEAPONS", "q"), ("DAMAGE", "r"), ("OPS", "t")]),
                      "x": 26, "y": 130, "w": 190, "h": 58, "dy": 76, "r": 14, "size": 24, "color": "#f5f1e6", "stroke": "#14161a"},
                 log={"x": 26, "y": 516, "w": 190, "h": 54, "r": 14, "role": "x", "size": 22, "color": "#111", "label": {"shrink": "LOG: SMALL", "expand": "LOG: LARGE"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 10, "width": 4, "glow": 0, "inset": 6}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 10, "width": 4, "glow": 0, "inset": 6}},
                 widgets=widgets(bar={"h": 20, "r": 6, "glow": 0}, button={"h": 52, "r": 14}, panel={"kind": "box"}, viewscreen={"frame": "round", "r": 10, "width": 4, "role": "x"}),
                 effects={"bloom": 0.15, "crt": 1.0, "grain": 0.3},
                 cell={"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0},
@@ -376,7 +377,7 @@ def ferengi():
                 nav={"items": nav_items([("SENSORS", "p"), ("ENGINEERING", "s"), ("TACTICAL", "r"), ("DAMAGE CONTROL", "x"), ("OPERATIONS", "k")]),
                      "x": 40, "y": 170, "w": 180, "h": 42, "dy": 48, "r": 21, "size": 17, "align": "center", "color": "#1a0508"},
                 log={"x": 40, "y": 420, "w": 180, "h": 44, "r": 22, "role": "x", "size": 18, "color": "#1a0508", "label": {"shrink": "LOG -", "expand": "LOG +"}},
-                port={"layout": "stacked", "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 14, "width": 3, "glow": 0.1, "inset": 5}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "p", "r": 14, "width": 3, "glow": 0.1, "inset": 5}},
                 widgets=widgets(bar={"h": 10, "r": 5, "track": "#2a0f16", "glow": 0.2}, button={"h": 42, "r": 21}, radar={"kind": "dish", "rings": 4, "color": "@x"},
                                 viewscreen={"frame": "ornate", "r": 36, "width": 5, "role": "p", "glow": 0.3}),
                 effects={"bloom": 0.35},

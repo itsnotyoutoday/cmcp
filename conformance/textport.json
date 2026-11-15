@@ -1,15 +1,38 @@
 {
- "description": "Textport geometry (spec 6.13). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The textport is at least 45% of the height (stacked) or 60% of the width (side) by default, at least 80% when the LOG toggle has expanded it, and the whole area when the screen is off; `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected.",
+ "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced is at least 45% of the height (stacked) or 60% of the width (side); large at least 60% / 70%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
  "vectors": [
   {
-   "name": "cell-80x24-stacked-default",
+   "name": "cell-80x24-stacked-compact",
    "class": "cell",
    "area": [
     80,
     23
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 6,
+   "textport": [
+    0,
+    17,
+    80,
+    6
+   ],
+   "panels": [
+    0,
+    0,
+    80,
+    17
+   ]
+  },
+  {
+   "name": "cell-80x24-stacked-balanced",
+   "class": "cell",
+   "area": [
+    80,
+    23
+   ],
+   "layout": "stacked",
+   "state": "balanced",
    "min_extent": 11,
    "textport": [
     0,
@@ -22,6 +45,29 @@
     0,
     80,
     12
+   ]
+  },
+  {
+   "name": "cell-80x24-stacked-large",
+   "class": "cell",
+   "area": [
+    80,
+    23
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "min_extent": 14,
+   "textport": [
+    0,
+    9,
+    80,
+    14
+   ],
+   "panels": [
+    0,
+    0,
+    80,
+    9
    ]
   },
   {
@@ -66,14 +112,37 @@
    "panels": null
   },
   {
-   "name": "cell-80x24-side-default",
+   "name": "cell-80x24-side-compact",
    "class": "cell",
    "area": [
     80,
     23
    ],
    "layout": "side",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 32,
+   "textport": [
+    48,
+    0,
+    32,
+    23
+   ],
+   "panels": [
+    0,
+    0,
+    48,
+    23
+   ]
+  },
+  {
+   "name": "cell-80x24-side-balanced",
+   "class": "cell",
+   "area": [
+    80,
+    23
+   ],
+   "layout": "side",
+   "state": "balanced",
    "min_extent": 48,
    "textport": [
     32,
@@ -85,6 +154,29 @@
     0,
     0,
     32,
+    23
+   ]
+  },
+  {
+   "name": "cell-80x24-side-large",
+   "class": "cell",
+   "area": [
+    80,
+    23
+   ],
+   "layout": "side",
+   "state": "large",
+   "min_extent": 56,
+   "textport": [
+    24,
+    0,
+    56,
+    23
+   ],
+   "panels": [
+    0,
+    0,
+    24,
     23
    ]
   },
@@ -130,14 +222,37 @@
    "panels": null
   },
   {
-   "name": "cell-120x40-stacked-default",
+   "name": "cell-120x40-stacked-compact",
    "class": "cell",
    "area": [
     120,
     39
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 8,
+   "textport": [
+    0,
+    31,
+    120,
+    8
+   ],
+   "panels": [
+    0,
+    0,
+    120,
+    31
+   ]
+  },
+  {
+   "name": "cell-120x40-stacked-balanced",
+   "class": "cell",
+   "area": [
+    120,
+    39
+   ],
+   "layout": "stacked",
+   "state": "balanced",
    "min_extent": 18,
    "textport": [
     0,
@@ -150,6 +265,29 @@
     0,
     120,
     21
+   ]
+  },
+  {
+   "name": "cell-120x40-stacked-large",
+   "class": "cell",
+   "area": [
+    120,
+    39
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "min_extent": 24,
+   "textport": [
+    0,
+    15,
+    120,
+    24
+   ],
+   "panels": [
+    0,
+    0,
+    120,
+    15
    ]
   },
   {
@@ -194,14 +332,37 @@
    "panels": null
   },
   {
-   "name": "cell-120x40-side-default",
+   "name": "cell-120x40-side-compact",
    "class": "cell",
    "area": [
     120,
     39
    ],
    "layout": "side",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 48,
+   "textport": [
+    72,
+    0,
+    48,
+    39
+   ],
+   "panels": [
+    0,
+    0,
+    72,
+    39
+   ]
+  },
+  {
+   "name": "cell-120x40-side-balanced",
+   "class": "cell",
+   "area": [
+    120,
+    39
+   ],
+   "layout": "side",
+   "state": "balanced",
    "min_extent": 72,
    "textport": [
     48,
@@ -213,6 +374,29 @@
     0,
     0,
     48,
+    39
+   ]
+  },
+  {
+   "name": "cell-120x40-side-large",
+   "class": "cell",
+   "area": [
+    120,
+    39
+   ],
+   "layout": "side",
+   "state": "large",
+   "min_extent": 84,
+   "textport": [
+    36,
+    0,
+    84,
+    39
+   ],
+   "panels": [
+    0,
+    0,
+    36,
     39
    ]
   },
@@ -258,14 +442,37 @@
    "panels": null
   },
   {
-   "name": "gpu-1100x720-stacked-default",
+   "name": "gpu-1100x720-stacked-compact",
    "class": "gpu",
    "area": [
     1100,
     720
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 144,
+   "textport": [
+    0,
+    576,
+    1100,
+    144
+   ],
+   "panels": [
+    0,
+    0,
+    1100,
+    576
+   ]
+  },
+  {
+   "name": "gpu-1100x720-stacked-balanced",
+   "class": "gpu",
+   "area": [
+    1100,
+    720
+   ],
+   "layout": "stacked",
+   "state": "balanced",
    "min_extent": 324,
    "textport": [
     0,
@@ -278,6 +485,29 @@
     0,
     1100,
     396
+   ]
+  },
+  {
+   "name": "gpu-1100x720-stacked-large",
+   "class": "gpu",
+   "area": [
+    1100,
+    720
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "min_extent": 432,
+   "textport": [
+    0,
+    288,
+    1100,
+    432
+   ],
+   "panels": [
+    0,
+    0,
+    1100,
+    288
    ]
   },
   {
@@ -322,14 +552,37 @@
    "panels": null
   },
   {
-   "name": "gpu-1100x720-side-default",
+   "name": "gpu-1100x720-side-compact",
    "class": "gpu",
    "area": [
     1100,
     720
    ],
    "layout": "side",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 440,
+   "textport": [
+    660,
+    0,
+    440,
+    720
+   ],
+   "panels": [
+    0,
+    0,
+    660,
+    720
+   ]
+  },
+  {
+   "name": "gpu-1100x720-side-balanced",
+   "class": "gpu",
+   "area": [
+    1100,
+    720
+   ],
+   "layout": "side",
+   "state": "balanced",
    "min_extent": 660,
    "textport": [
     440,
@@ -341,6 +594,29 @@
     0,
     0,
     440,
+    720
+   ]
+  },
+  {
+   "name": "gpu-1100x720-side-large",
+   "class": "gpu",
+   "area": [
+    1100,
+    720
+   ],
+   "layout": "side",
+   "state": "large",
+   "min_extent": 770,
+   "textport": [
+    330,
+    0,
+    770,
+    720
+   ],
+   "panels": [
+    0,
+    0,
+    330,
     720
    ]
   },
@@ -386,14 +662,37 @@
    "panels": null
   },
   {
-   "name": "gpu-1600x900-stacked-default",
+   "name": "gpu-1600x900-stacked-compact",
    "class": "gpu",
    "area": [
     1600,
     900
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 180,
+   "textport": [
+    0,
+    720,
+    1600,
+    180
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    720
+   ]
+  },
+  {
+   "name": "gpu-1600x900-stacked-balanced",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "balanced",
    "min_extent": 405,
    "textport": [
     0,
@@ -406,6 +705,29 @@
     0,
     1600,
     495
+   ]
+  },
+  {
+   "name": "gpu-1600x900-stacked-large",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "min_extent": 540,
+   "textport": [
+    0,
+    360,
+    1600,
+    540
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    360
    ]
   },
   {
@@ -450,14 +772,37 @@
    "panels": null
   },
   {
-   "name": "gpu-1600x900-side-default",
+   "name": "gpu-1600x900-side-compact",
    "class": "gpu",
    "area": [
     1600,
     900
    ],
    "layout": "side",
-   "state": "default",
+   "state": "compact",
+   "min_extent": 640,
+   "textport": [
+    960,
+    0,
+    640,
+    900
+   ],
+   "panels": [
+    0,
+    0,
+    960,
+    900
+   ]
+  },
+  {
+   "name": "gpu-1600x900-side-balanced",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "balanced",
    "min_extent": 960,
    "textport": [
     640,
@@ -469,6 +814,29 @@
     0,
     0,
     640,
+    900
+   ]
+  },
+  {
+   "name": "gpu-1600x900-side-large",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "large",
+   "min_extent": 1120,
+   "textport": [
+    480,
+    0,
+    1120,
+    900
+   ],
+   "panels": [
+    0,
+    0,
+    480,
     900
    ]
   },
@@ -516,13 +884,13 @@
  ],
  "bad": [
   {
-   "name": "stacked-default-too-short",
+   "name": "stacked-balanced-too-short",
    "area": [
     80,
     23
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "balanced",
    "rect": [
     0,
     14,
@@ -531,18 +899,64 @@
    ]
   },
   {
-   "name": "side-default-too-narrow",
+   "name": "side-balanced-too-narrow",
    "area": [
     1100,
     720
    ],
    "layout": "side",
-   "state": "default",
+   "state": "balanced",
    "rect": [
     500,
     0,
     600,
     720
+   ]
+  },
+  {
+   "name": "compact-below-20-percent",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "rect": [
+    0,
+    730,
+    1600,
+    170
+   ]
+  },
+  {
+   "name": "cell-compact-below-6-rows",
+   "area": [
+    80,
+    23
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "class": "cell",
+   "rect": [
+    0,
+    18,
+    80,
+    5
+   ]
+  },
+  {
+   "name": "large-below-60-percent",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "rect": [
+    0,
+    400,
+    1600,
+    500
    ]
   },
   {
@@ -582,7 +996,7 @@
     23
    ],
    "layout": "stacked",
-   "state": "default",
+   "state": "balanced",
    "rect": [
     0,
     10,
@@ -591,9 +1005,232 @@
    ]
   }
  ],
+ "tween": {
+  "description": "The LOG toggle ANIMATES the textport rectangle between states. gpu: eased (inOutCubic), 250-400 ms (320), continuous. cell: stepwise, 4 whole-unit frames over 150-250 ms (200), linear, or instant on a slow terminal. Reduced motion: instant. Calm mode may slow it (x1.5). The final rectangle is exactly the target state's rectangle and obeys the floors; input and scrolling keep working throughout; the other panels fade out while the textport grows and back in on the way back (panels_opacity).",
+  "plans": [
+   {
+    "name": "gpu-default",
+    "class": "gpu",
+    "expect": {
+     "duration_ms": 320,
+     "steps": 0,
+     "easing": "inOutCubic"
+    }
+   },
+   {
+    "name": "gpu-calm",
+    "class": "gpu",
+    "calm": true,
+    "expect": {
+     "duration_ms": 480,
+     "steps": 0,
+     "easing": "inOutCubic"
+    }
+   },
+   {
+    "name": "gpu-reduced-motion",
+    "class": "gpu",
+    "reduced": true,
+    "expect": {
+     "duration_ms": 0,
+     "steps": 1,
+     "easing": "none"
+    }
+   },
+   {
+    "name": "cell-default",
+    "class": "cell",
+    "expect": {
+     "duration_ms": 200,
+     "steps": 4,
+     "easing": "linear"
+    }
+   },
+   {
+    "name": "cell-calm",
+    "class": "cell",
+    "calm": true,
+    "expect": {
+     "duration_ms": 300,
+     "steps": 4,
+     "easing": "linear"
+    }
+   },
+   {
+    "name": "cell-slow-terminal-is-instant",
+    "class": "cell",
+    "slow": true,
+    "expect": {
+     "duration_ms": 0,
+     "steps": 1,
+     "easing": "none"
+    }
+   },
+   {
+    "name": "cell-reduced-motion",
+    "class": "cell",
+    "reduced": true,
+    "expect": {
+     "duration_ms": 0,
+     "steps": 1,
+     "easing": "none"
+    }
+   },
+   {
+    "name": "no-change-is-instant",
+    "class": "gpu",
+    "same": true,
+    "expect": {
+     "duration_ms": 0,
+     "steps": 1,
+     "easing": "none"
+    }
+   }
+  ],
+  "ease": [
+   {
+    "easing": "inOutCubic",
+    "t": 0,
+    "expect": 0
+   },
+   {
+    "easing": "inOutCubic",
+    "t": 0.25,
+    "expect": 0.0625
+   },
+   {
+    "easing": "inOutCubic",
+    "t": 0.5,
+    "expect": 0.5
+   },
+   {
+    "easing": "inOutCubic",
+    "t": 0.75,
+    "expect": 0.9375
+   },
+   {
+    "easing": "inOutCubic",
+    "t": 1,
+    "expect": 1
+   }
+  ],
+  "cell_steps": [
+   {
+    "name": "grow-to-expanded",
+    "from": [
+     0,
+     12,
+     80,
+     11
+    ],
+    "to": [
+     0,
+     4,
+     80,
+     19
+    ],
+    "steps": 4,
+    "expect": [
+     [
+      0,
+      10,
+      80,
+      13
+     ],
+     [
+      0,
+      8,
+      80,
+      15
+     ],
+     [
+      0,
+      6,
+      80,
+      17
+     ],
+     [
+      0,
+      4,
+      80,
+      19
+     ]
+    ]
+   },
+   {
+    "name": "shrink-to-compact",
+    "from": [
+     0,
+     4,
+     80,
+     19
+    ],
+    "to": [
+     0,
+     17,
+     80,
+     6
+    ],
+    "steps": 4,
+    "expect": [
+     [
+      0,
+      7,
+      80,
+      16
+     ],
+     [
+      0,
+      11,
+      80,
+      13
+     ],
+     [
+      0,
+      14,
+      80,
+      9
+     ],
+     [
+      0,
+      17,
+      80,
+      6
+     ]
+    ]
+   }
+  ],
+  "panels_opacity": [
+   {
+    "progress": 0,
+    "to_expanded": true,
+    "expect": 1.0
+   },
+   {
+    "progress": 0.25,
+    "to_expanded": true,
+    "expect": 0.75
+   },
+   {
+    "progress": 1,
+    "to_expanded": true,
+    "expect": 0.0
+   },
+   {
+    "progress": 0.25,
+    "to_expanded": false,
+    "expect": 0.25
+   },
+   {
+    "progress": 1,
+    "to_expanded": false,
+    "expect": 1.0
+   }
+  ]
+ },
  "toggles": [
   {
-   "name": "log-toggles-compact-and-expanded",
+   "name": "log-toggles-balanced-and-expanded",
    "start_collapsed": false,
    "events": [
     "log_toggle",
@@ -601,12 +1238,50 @@
    ],
    "expect": [
     "expanded",
-    "default"
+    "balanced"
+   ]
+  },
+  {
+   "name": "log-returns-to-the-players-setting",
+   "textport_default": "compact",
+   "events": [
+    "log_toggle",
+    "log_toggle"
+   ],
+   "expect": [
+    "expanded",
+    "compact"
+   ]
+  },
+  {
+   "name": "large-setting",
+   "textport_default": "large",
+   "events": [
+    "log_toggle",
+    "log_toggle"
+   ],
+   "expect": [
+    "expanded",
+    "large"
+   ]
+  },
+  {
+   "name": "setting-change-takes-effect-at-rest",
+   "events": [
+    "setting:large",
+    "log_toggle",
+    "setting:compact",
+    "log_toggle"
+   ],
+   "expect": [
+    "large",
+    "expanded",
+    "expanded",
+    "compact"
    ]
   },
   {
    "name": "screen-off-hides-everything",
-   "start_collapsed": false,
    "events": [
     "screen_toggle",
     "data",
@@ -615,24 +1290,22 @@
    "expect": [
     "off",
     "off",
-    "default"
+    "balanced"
    ]
   },
   {
    "name": "log-while-off-restores-the-screen",
-   "start_collapsed": false,
    "events": [
     "screen_toggle",
     "log_toggle"
    ],
    "expect": [
     "off",
-    "default"
+    "balanced"
    ]
   },
   {
    "name": "expanded-survives-console-switch-and-screen-off",
-   "start_collapsed": false,
    "events": [
     "log_toggle",
     "console_switch",
@@ -657,12 +1330,11 @@
    "expect": [
     "off",
     "off",
-    "default"
+    "balanced"
    ]
   },
   {
    "name": "theme-change-keeps-state",
-   "start_collapsed": false,
    "events": [
     "log_toggle",
     "theme_change",

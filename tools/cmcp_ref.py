@@ -1437,56 +1437,108 @@ def redirect_ok(origin: str, location: str) -> bool:
 # ----------------------------------------------------------------------------- textport geometry (spec 6.13)
 # The textport is the point of a text game: screens arrange around it. `area` is (w, h) of the space available to the
 # client's content (cells for `cell`, scene pixels for `gpu`), EXCLUDING the real input line. `layout` is "stacked"
-# (panels above/below the text) or "side" (panels beside it). `state` is "default", "expanded" (the LOG toggle) or "off"
+# (panels above/below the text) or "side" (panels beside it). `state` is "compact", "balanced" (the default), "large" (the player's textport_default), "expanded" (the LOG toggle) or "off"
 # (the screen-off toggle).
-TEXTPORT_MIN = {  # fraction of the stacked height / side width the textport rectangle must reach
-    ("stacked", "default"): 0.45, ("side", "default"): 0.60,
-    ("stacked", "expanded"): 0.80, ("side", "expanded"): 0.80,
+TEXTPORT_MIN = {  # fraction of the stacked height / side width the textport rectangle must reach, per state
+    ("stacked", "compact"): 0.20, ("side", "compact"): 0.40,        # the theme's own compact size (needs the animated LOG toggle)
+    ("stacked", "balanced"): 0.45, ("side", "balanced"): 0.60,      # the default setting
+    ("stacked", "large"): 0.60, ("side", "large"): 0.70,
+    ("stacked", "expanded"): 0.80, ("side", "expanded"): 0.80,      # the LOG toggle's expanded state
     ("stacked", "off"): 1.0, ("side", "off"): 1.0,
 }
+CELL_COMPACT_MIN_ROWS = 6      # a compact cell textport never shows fewer rows than this (stacked)
+TEXTPORT_SETTINGS = ("compact", "balanced", "large")
 
 
-def textport_min(area, layout, state):
-    """Smallest legal textport extent (along height if stacked, along width if side), rounded UP to whole units."""
+def textport_min(area, layout, state, cls=None):
+    """Smallest legal textport extent (height if stacked, width if side), rounded UP to whole units. `cls` is the
+    renderer class: a cell textport in the compact state keeps at least CELL_COMPACT_MIN_ROWS rows."""
     w, h = area
     frac = TEXTPORT_MIN[(layout, state)]
-    return math.ceil(frac * (h if layout == "stacked" else w) - 1e-9)
+    n = math.ceil(frac * (h if layout == "stacked" else w) - 1e-9)
+    if cls == "cell" and state == "compact" and layout == "stacked":
+        n = max(n, CELL_COMPACT_MIN_ROWS)
+    return n
 
 
-def textport_rect(area, layout, state, strip=1):
+def textport_rect(area, layout, state, strip=1, cls=None):
     """Reference geometry: the smallest legal textport rect [x, y, w, h] and the rect left for panels (None when off).
     Expanded leaves a one-line `strip` (a summary strip) for the panels when there is room for it."""
     w, h = area
-    n = textport_min(area, layout, state)
+    n = textport_min(area, layout, state, cls)
     if state == "off":
         return {"textport": [0, 0, w, h], "panels": None}
+    full = state != "expanded"
     if layout == "stacked":
-        return {"textport": [0, h - n, w, n], "panels": [0, 0, w, h - n] if state == "default" else [0, 0, w, min(strip, h - n)]}
-    return {"textport": [w - n, 0, n, h], "panels": [0, 0, w - n, h] if state == "default" else [0, 0, min(strip, w - n), h]}
+        return {"textport": [0, h - n, w, n], "panels": [0, 0, w, h - n] if full else [0, 0, w, min(strip, h - n)]}
+    return {"textport": [w - n, 0, n, h], "panels": [0, 0, w - n, h] if full else [0, 0, min(strip, w - n), h]}
 
 
-def textport_ok(rect, area, layout, state):
+def textport_ok(rect, area, layout, state, cls=None):
     """True when `rect` ([x,y,w,h]) lies inside the area and is at least the stated fraction of it."""
     w, h = area
     x, y, rw, rh = rect
     if x < 0 or y < 0 or x + rw > w or y + rh > h:
         return False
-    need = textport_min(area, layout, state)
+    need = textport_min(area, layout, state, cls)
     return (rh if layout == "stacked" else rw) >= need
 
 
-class ViewState:
-    """Textport view state (spec 6.13): LOG toggle and screen-off toggle. Both are per SESSION and survive console
-    switches, context pushes and theme changes; `start_collapsed` (a player setting) only sets the initial screen-off."""
+# ---- the animated LOG toggle (6.13.1): durations, easing, stepwise cell tween, panel fade
+GPU_TWEEN_MS = 320          # normative range 250..400
+CELL_TWEEN_MS = 200         # normative range 150..250
+CELL_TWEEN_STEPS = 4
+CALM_TWEEN_FACTOR = 1.5     # calm mode may slow the tween (never above 2x)
 
-    def __init__(self, start_collapsed=False):
+
+def tween_plan(cls, reduced=False, calm=False, slow=False, same=False):
+    """How the textport moves between two states. Reduced motion, a slow terminal (cell) or no change: instant."""
+    if same or reduced or (cls == "cell" and slow):
+        return {"duration_ms": 0, "steps": 1, "easing": "none"}
+    if cls == "gpu":
+        ms = round(GPU_TWEEN_MS * (CALM_TWEEN_FACTOR if calm else 1))
+        return {"duration_ms": ms, "steps": 0, "easing": "inOutCubic"}      # steps 0 = continuous
+    ms = round(CELL_TWEEN_MS * (CALM_TWEEN_FACTOR if calm else 1))
+    return {"duration_ms": ms, "steps": CELL_TWEEN_STEPS, "easing": "linear"}
+
+
+def ease(name, t):
+    if name == "inOutCubic":
+        return 4 * t * t * t if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+    return t
+
+
+def tween_rects(a, b, steps, easing="linear"):
+    """The rectangles a stepwise (cell) tween passes through, whole units, ending EXACTLY on b."""
+    out = []
+    for i in range(1, steps + 1):
+        e = ease(easing, i / steps)
+        out.append(b[:] if i == steps else [int(Decimal(str(a[k] + (b[k] - a[k]) * e)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for k in range(4)])
+    return out
+
+
+def panels_opacity(progress, to_expanded):
+    """Panels fade out while the textport grows (to expanded or off) and back in on the way back."""
+    p = min(1.0, max(0.0, progress))
+    return round(1 - p if to_expanded else p, 6)
+
+
+class ViewState:
+    """Textport view state (spec 6.13.1): LOG toggle, screen-off toggle and the player's `textport_default` setting.
+    Both toggles are per SESSION and survive console switches, context pushes and theme changes; `start_collapsed`
+    only sets the initial screen-off."""
+
+    def __init__(self, start_collapsed=False, textport_default="balanced"):
+        if textport_default not in TEXTPORT_SETTINGS:
+            raise ValueError(textport_default)
+        self.setting = textport_default
         self.expanded = False
         self.screen_off = bool(start_collapsed)
         self.data_applied = 0
 
     @property
     def state(self):
-        return "off" if self.screen_off else ("expanded" if self.expanded else "default")
+        return "off" if self.screen_off else ("expanded" if self.expanded else self.setting)
 
     def event(self, ev):
         if ev == "log_toggle":                 # while the screen is off, LOG first brings the screen back
@@ -1498,6 +1550,11 @@ class ViewState:
             self.screen_off = not self.screen_off
         elif ev == "data":                     # the data plane keeps streaming whatever the state
             self.data_applied += 1
+        elif ev.startswith("setting:"):        # the player changes textport_default
+            v = ev.split(":", 1)[1]
+            if v not in TEXTPORT_SETTINGS:
+                raise ValueError(ev)
+            self.setting = v
         elif ev in ("console_switch", "context_push", "context_pop", "theme_change"):
             pass                               # state is remembered across all of these
         else:
@@ -1649,10 +1706,28 @@ def theme_problems(t, size=0):
             except ExprError:
                 out.append("%s: bad bind expression" % sid)
     W, H = t["scene"]["w"], t["scene"]["h"]
-    for key, state in (("rect", "default"), ("expanded", "expanded")):
+    lay = t["port"].get("layout", "stacked")
+    for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
         r = t["port"].get(key)
         if r is None:
+            if key == "compact":
+                out.append("port.compact missing")
             continue
-        if not textport_ok(r, [W, H], t["port"].get("layout", "stacked"), state):
+        if not textport_ok(r, [W, H], lay, state):
             out.append("port.%s below the floors" % key)
+    pc, pr = t["port"].get("compact"), t["port"].get("rect")
+    if pc and pr and (pc[3] > pr[3] if lay == "stacked" else pc[2] > pr[2]):
+        out.append("port.compact larger than port.rect")
+    lg = t.get("log")
+    if not lg or any(k not in lg for k in ("x", "y", "w", "h")) or "label" not in lg:
+        out.append("log toggle missing or without place and labels")
+    else:
+        if lg["w"] < 80 or lg["h"] < 28 or lg["x"] < 0 or lg["y"] < 0 or lg["x"] + lg["w"] > W or lg["y"] + lg["h"] > H:
+            out.append("log toggle not prominent (at least 80x28, inside the scene)")
+        for k in ("shrink", "expand"):
+            if "LOG" not in lg["label"].get(k, ""):
+                out.append("log label %s must contain LOG" % k)
+        px, py, pw, ph = t["port"]["expanded"]
+        if not (lg["x"] + lg["w"] <= px or px + pw <= lg["x"] or lg["y"] + lg["h"] <= py or py + ph <= lg["y"]):
+            out.append("log toggle overlaps the expanded textport")
     return out

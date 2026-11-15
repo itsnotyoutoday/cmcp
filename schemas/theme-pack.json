@@ -897,6 +897,15 @@
             "side"
           ]
         },
+        "compact": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x, y, w, h]"
+        },
         "rect": {
           "type": "array",
           "items": {
@@ -937,7 +946,13 @@
           }
         }
       },
-      "description": "the textport: layout says whether the panels are stacked above it or beside it; rect and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"
+      "required": [
+        "layout",
+        "compact",
+        "rect",
+        "expanded"
+      ],
+      "description": "the textport: layout says whether the panels are stacked above it or beside it; compact (the theme's own small size, used only for the player's compact setting), rect (balanced) and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"
     },
     "status": {
       "type": "array",
@@ -1624,6 +1639,7 @@
     "needs",
     "pal",
     "port",
+    "log",
     "cell"
   ]
 }

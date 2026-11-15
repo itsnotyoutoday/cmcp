@@ -458,7 +458,7 @@ def check_theme(t, label, size):
         ref.render_template(st["text"], {v: 1 for v in ref.THEME_VARS})
     # 6.13.1: the preferred textport rectangles meet the floors; the theme only decorates around them
     W, H = t["scene"]["w"], t["scene"]["h"]
-    for key, state in (("rect", "default"), ("expanded", "expanded")):
+    for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
         r = t["port"][key]
         if not ref.textport_ok(r, [W, H], t["port"].get("layout", "stacked"), state):
             fail("%s: port.%s %r is below the 6.13.1 floors" % (label, key, r))
@@ -481,9 +481,9 @@ def check_theme(t, label, size):
     for _, cols, rows in THEME_AREAS:
         cx, cy, cw, ch = ref.cell_content_area(cols, rows, cell)
         for lay in ("stacked", "side"):
-            for st in ("default", "expanded"):
-                tp = ref.textport_rect([cw, ch], lay, st)["textport"]
-                if not ref.textport_ok(tp, [cw, ch], lay, st) or tp[2] < 20 or tp[3] < 8:
+            for st in ("compact", "balanced", "large", "expanded"):
+                tp = ref.textport_rect([cw, ch], lay, st, cls="cell")["textport"]
+                if not ref.textport_ok(tp, [cw, ch], lay, st, "cell") or tp[2] < 20 or tp[3] < 6:
                     fail("%s cell %dx%d %s %s: textport %r too small" % (label, cols, rows, lay, st, tp))
                 else:
                     ok()
@@ -803,23 +803,50 @@ def run_conformance():
                 fail("focus:%s step %d key %s got %r expected %r" % (sc["name"], i + 1, st["key"], got, st["expect"]))
             else:
                 ok()
-    # textport.json: the textport floors and the LOG / screen-off toggles (spec 6.13)
+    # textport.json: floors, textport_default, the animated LOG toggle, screen-off (spec 6.13.1)
     tj = load(os.path.join(cdir, "textport.json"))
     for v in tj["vectors"]:
-        if ref.textport_rect(v["area"], v["layout"], v["state"])["textport"] != v["textport"] or not ref.textport_ok(v["textport"], v["area"], v["layout"], v["state"]):
+        if ref.textport_rect(v["area"], v["layout"], v["state"], cls=v["class"])["textport"] != v["textport"] or not ref.textport_ok(v["textport"], v["area"], v["layout"], v["state"], v["class"]):
             fail("textport:%s geometry" % v["name"])
         else:
             ok()
         pa = v["panels"]
-        if pa is not None and v["state"] == "default" and v["layout"] == "stacked" and pa[3] + v["textport"][3] != v["area"][1]:
+        if pa is not None and v["state"] in ("compact", "balanced", "large") and v["layout"] == "stacked" and pa[3] + v["textport"][3] != v["area"][1]:
             fail("textport:%s panels and textport do not tile the area" % v["name"])
     for b in tj["bad"]:
-        if ref.textport_ok(b["rect"], b["area"], b["layout"], b["state"]):
+        if ref.textport_ok(b["rect"], b["area"], b["layout"], b["state"], b.get("class")):
             fail("textport:%s should have been rejected" % b["name"])
         else:
             ok()
+    tw = tj["tween"]
+    for pl in tw["plans"]:
+        if ref.tween_plan(pl["class"], pl.get("reduced", False), pl.get("calm", False), pl.get("slow", False), pl.get("same", False)) != pl["expect"]:
+            fail("textport tween:%s" % pl["name"])
+        else:
+            ok()
+        d = pl["expect"]["duration_ms"]
+        if d and pl["class"] == "gpu" and not pl.get("calm") and not 250 <= d <= 400:
+            fail("textport tween:%s gpu duration outside 250-400 ms" % pl["name"])
+        if d and pl["class"] == "cell" and not pl.get("calm") and not 150 <= d <= 250:
+            fail("textport tween:%s cell duration outside 150-250 ms" % pl["name"])
+    for e in tw["ease"]:
+        if abs(ref.ease(e["easing"], e["t"]) - e["expect"]) > 1e-9:
+            fail("textport tween ease %s(%s)" % (e["easing"], e["t"]))
+        else:
+            ok()
+    for c in tw["cell_steps"]:
+        got = ref.tween_rects(c["from"], c["to"], c["steps"])
+        if got != c["expect"] or got[-1] != c["to"]:
+            fail("textport tween steps:%s got %r" % (c["name"], got))
+        else:
+            ok()
+    for c in tw["panels_opacity"]:
+        if ref.panels_opacity(c["progress"], c["to_expanded"]) != c["expect"]:
+            fail("textport panels_opacity %r" % c)
+        else:
+            ok()
     for t in tj["toggles"]:
-        vs = ref.ViewState(t["start_collapsed"])
+        vs = ref.ViewState(t.get("start_collapsed", False), t.get("textport_default", "balanced"))
         got = [vs.event(e) for e in t["events"]]
         if got != t["expect"]:
             fail("textport toggles:%s got %r expected %r" % (t["name"], got, t["expect"]))
@@ -845,7 +872,7 @@ def run_conformance():
                 par[key] = op["value"]
             elif op["op"] == "delete":
                 parent, _, key = op["path"].rpartition("/")
-                del walk(t, parent)[key]
+                del (walk(t, parent) if parent else t)[key]
             elif op["op"] == "append":
                 walk(t, op["path"]).append(op["value"])
             elif op["op"] == "repeat":

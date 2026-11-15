@@ -786,8 +786,8 @@ add("theme-pack", obj({
     "log": obj({"x": N, "y": N, "w": N, "h": N, "r": N, "role": ROLE, "size": N, "align": enum("left", "center", "right"), "skewX": N,
                 "color": SCOLOR, "label": obj({"shrink": {"type": "string", "maxLength": 24}, "expand": {"type": "string", "maxLength": 24}})},
                desc="the LOG toggle's look and place (6.13.1)"),
-    "port": obj({"layout": enum("stacked", "side"), "rect": RECT, "expanded": RECT, "frame": obj({"role": ROLE, "r": N, "width": N, "glow": c("unit"), "inset": N})},
-                desc="the textport: layout says whether the panels are stacked above it or beside it; rect and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"),
+    "port": obj({"layout": enum("stacked", "side"), "compact": RECT, "rect": RECT, "expanded": RECT, "frame": obj({"role": ROLE, "r": N, "width": N, "glow": c("unit"), "inset": N})},
+                ["layout", "compact", "rect", "expanded"], desc="the textport: layout says whether the panels are stacked above it or beside it; compact (the theme's own small size, used only for the player's compact setting), rect (balanced) and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"),
     "status": arr(obj({"x": N, "y": N, "text": TEXT, "size": N, "align": enum("left", "center", "right"), "role": ROLE}, ["text"]), maxItems=16),
     "content": obj({"rect": RECT}),
     "slots": mp(RECT, r"^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"),
@@ -797,7 +797,7 @@ add("theme-pack", obj({
     "motion": obj({"calm": {"type": "number", "minimum": 0, "maximum": 1, "description": "speed factor in calm mode"}, "alert_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
     "effects": mp(c("unit"), r"^(bloom|crt|cloak_shimmer|vignette|grain)$"),
     "cell": CELL, "created": c("ts")},
-    ["format", "kind", "id", "version", "needs", "pal", "port", "cell"]), "CMCP theme pack (format 1): a look as data")
+    ["format", "kind", "id", "version", "needs", "pal", "port", "log", "cell"]), "CMCP theme pack (format 1): a look as data")
 index["documents"]["theme-pack"] = "theme-pack.json"
 
 adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])
