@@ -1432,3 +1432,74 @@ def redirect_ok(origin: str, location: str) -> bool:
     """A redirect is followed only when its target has the same scheme, host and port as the origin (at most two redirects: counted by the caller)."""
     a, b = urlsplit(origin), urlsplit(location)
     return (a.scheme, (a.hostname or "").lower(), a.port) == (b.scheme, (b.hostname or "").lower(), b.port)
+
+
+# ----------------------------------------------------------------------------- textport geometry (spec 6.13)
+# The textport is the point of a text game: screens arrange around it. `area` is (w, h) of the space available to the
+# client's content (cells for `cell`, scene pixels for `gpu`), EXCLUDING the real input line. `layout` is "stacked"
+# (panels above/below the text) or "side" (panels beside it). `state` is "default", "expanded" (the LOG toggle) or "off"
+# (the screen-off toggle).
+TEXTPORT_MIN = {  # fraction of the stacked height / side width the textport rectangle must reach
+    ("stacked", "default"): 0.45, ("side", "default"): 0.60,
+    ("stacked", "expanded"): 0.80, ("side", "expanded"): 0.80,
+    ("stacked", "off"): 1.0, ("side", "off"): 1.0,
+}
+
+
+def textport_min(area, layout, state):
+    """Smallest legal textport extent (along height if stacked, along width if side), rounded UP to whole units."""
+    w, h = area
+    frac = TEXTPORT_MIN[(layout, state)]
+    return math.ceil(frac * (h if layout == "stacked" else w) - 1e-9)
+
+
+def textport_rect(area, layout, state, strip=1):
+    """Reference geometry: the smallest legal textport rect [x, y, w, h] and the rect left for panels (None when off).
+    Expanded leaves a one-line `strip` (a summary strip) for the panels when there is room for it."""
+    w, h = area
+    n = textport_min(area, layout, state)
+    if state == "off":
+        return {"textport": [0, 0, w, h], "panels": None}
+    if layout == "stacked":
+        return {"textport": [0, h - n, w, n], "panels": [0, 0, w, h - n] if state == "default" else [0, 0, w, min(strip, h - n)]}
+    return {"textport": [w - n, 0, n, h], "panels": [0, 0, w - n, h] if state == "default" else [0, 0, min(strip, w - n), h]}
+
+
+def textport_ok(rect, area, layout, state):
+    """True when `rect` ([x,y,w,h]) lies inside the area and is at least the stated fraction of it."""
+    w, h = area
+    x, y, rw, rh = rect
+    if x < 0 or y < 0 or x + rw > w or y + rh > h:
+        return False
+    need = textport_min(area, layout, state)
+    return (rh if layout == "stacked" else rw) >= need and (rw == w if layout == "stacked" else rh == h)
+
+
+class ViewState:
+    """Textport view state (spec 6.13): LOG toggle and screen-off toggle. Both are per SESSION and survive console
+    switches, context pushes and theme changes; `start_collapsed` (a player setting) only sets the initial screen-off."""
+
+    def __init__(self, start_collapsed=False):
+        self.expanded = False
+        self.screen_off = bool(start_collapsed)
+        self.data_applied = 0
+
+    @property
+    def state(self):
+        return "off" if self.screen_off else ("expanded" if self.expanded else "default")
+
+    def event(self, ev):
+        if ev == "log_toggle":                 # while the screen is off, LOG first brings the screen back
+            if self.screen_off:
+                self.screen_off = False
+            else:
+                self.expanded = not self.expanded
+        elif ev == "screen_toggle":
+            self.screen_off = not self.screen_off
+        elif ev == "data":                     # the data plane keeps streaming whatever the state
+            self.data_applied += 1
+        elif ev in ("console_switch", "context_push", "context_pop", "theme_change"):
+            pass                               # state is remembered across all of these
+        else:
+            raise ValueError(ev)
+        return self.state

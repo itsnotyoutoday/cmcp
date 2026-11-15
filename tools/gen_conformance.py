@@ -866,6 +866,34 @@ dump("focus.json", {
         {"name": "shift-and-alt-arrows-are-never-bound", "steps": [{"key": "shift_up", "expect": ["input:shift_up"]}, {"key": "tab", "expect": ["enter_focus", "focus:orders"]},
                                                                   {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
         {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
+
+# ---- textport.json: geometry floors and the LOG / screen-off toggles (spec 6.13)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cmcp_ref as _ref
+TP_AREAS = [{"name": "cell-80x24", "class": "cell", "area": [80, 23]}, {"name": "cell-120x40", "class": "cell", "area": [120, 39]},
+            {"name": "gpu-1100x720", "class": "gpu", "area": [1100, 720]}, {"name": "gpu-1600x900", "class": "gpu", "area": [1600, 900]}]
+tp_vecs = []
+for a in TP_AREAS:
+    for lay in ("stacked", "side"):
+        for st in ("default", "expanded", "off"):
+            r = _ref.textport_rect(a["area"], lay, st)
+            tp_vecs.append({"name": "%s-%s-%s" % (a["name"], lay, st), "class": a["class"], "area": a["area"], "layout": lay, "state": st,
+                            "min_extent": _ref.textport_min(a["area"], lay, st), "textport": r["textport"], "panels": r["panels"]})
+dump("textport.json", {
+    "description": "Textport geometry (spec 6.13). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The textport is at least 45% of the height (stacked) or 60% of the width (side) by default, at least 80% when the LOG toggle has expanded it, and the whole area when the screen is off; `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected.",
+    "vectors": tp_vecs,
+    "bad": [{"name": "stacked-default-too-short", "area": [80, 23], "layout": "stacked", "state": "default", "rect": [0, 14, 80, 9]},
+            {"name": "side-default-too-narrow", "area": [1100, 720], "layout": "side", "state": "default", "rect": [500, 0, 600, 720]},
+            {"name": "expanded-must-be-80pct", "area": [1600, 900], "layout": "stacked", "state": "expanded", "rect": [0, 360, 1600, 540]},
+            {"name": "off-must-fill-the-area", "area": [120, 39], "layout": "stacked", "state": "off", "rect": [0, 4, 120, 35]},
+            {"name": "outside-the-area", "area": [80, 23], "layout": "stacked", "state": "default", "rect": [0, 10, 80, 20]}],
+    "toggles": [
+        {"name": "log-toggles-compact-and-expanded", "start_collapsed": False, "events": ["log_toggle", "log_toggle"], "expect": ["expanded", "default"]},
+        {"name": "screen-off-hides-everything", "start_collapsed": False, "events": ["screen_toggle", "data", "screen_toggle"], "expect": ["off", "off", "default"]},
+        {"name": "log-while-off-restores-the-screen", "start_collapsed": False, "events": ["screen_toggle", "log_toggle"], "expect": ["off", "default"]},
+        {"name": "expanded-survives-console-switch-and-screen-off", "start_collapsed": False, "events": ["log_toggle", "console_switch", "screen_toggle", "screen_toggle"], "expect": ["expanded", "expanded", "off", "expanded"]},
+        {"name": "start-collapsed-begins-off", "start_collapsed": True, "events": ["data", "context_push", "screen_toggle"], "expect": ["off", "off", "default"]},
+        {"name": "theme-change-keeps-state", "start_collapsed": False, "events": ["log_toggle", "theme_change", "context_pop"], "expect": ["expanded", "expanded", "expanded"]}]})
 ORIGIN = []
 
 

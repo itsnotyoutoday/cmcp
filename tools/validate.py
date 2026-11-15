@@ -694,6 +694,28 @@ def run_conformance():
                 fail("focus:%s step %d key %s got %r expected %r" % (sc["name"], i + 1, st["key"], got, st["expect"]))
             else:
                 ok()
+    # textport.json: the textport floors and the LOG / screen-off toggles (spec 6.13)
+    tj = load(os.path.join(cdir, "textport.json"))
+    for v in tj["vectors"]:
+        if ref.textport_rect(v["area"], v["layout"], v["state"])["textport"] != v["textport"] or not ref.textport_ok(v["textport"], v["area"], v["layout"], v["state"]):
+            fail("textport:%s geometry" % v["name"])
+        else:
+            ok()
+        pa = v["panels"]
+        if pa is not None and v["state"] == "default" and v["layout"] == "stacked" and pa[3] + v["textport"][3] != v["area"][1]:
+            fail("textport:%s panels and textport do not tile the area" % v["name"])
+    for b in tj["bad"]:
+        if ref.textport_ok(b["rect"], b["area"], b["layout"], b["state"]):
+            fail("textport:%s should have been rejected" % b["name"])
+        else:
+            ok()
+    for t in tj["toggles"]:
+        vs = ref.ViewState(t["start_collapsed"])
+        got = [vs.event(e) for e in t["events"]]
+        if got != t["expect"]:
+            fail("textport toggles:%s got %r expected %r" % (t["name"], got, t["expect"]))
+        else:
+            ok()
     # Hello.input: keyboard is always true
     for p_ in glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Hello--*.json")):
         inp = load(p_)["payload"].get("input")
