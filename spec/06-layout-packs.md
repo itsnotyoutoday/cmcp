@@ -20,10 +20,11 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 |---|---|
 | `format` | always `1` in this edition. A client MUST refuse a pack with a higher `format`. |
 | `id`, `version` | identity; `version` is semver. A pack file is addressed by the SHA-256 of its exact bytes (chapter 8). |
-| `needs` | `proto` (CMCP version) and `widgets` (widget name → minimum version). A client that lacks a needed widget MAY still use the pack: each node can name a `fallback` chain (6.5). Only a missing `textport` makes a screen unusable. |
+| `needs` | `proto` (CMCP version) and optionally `widgets` (**optional** widget name → minimum version; core widgets are always present, 2.3.1). A client that lacks a needed optional widget MAY still use the pack: each node can name a `fallback` chain (6.5). |
 | `tokens` | default design tokens (6.7); client themes override them. |
 | `screens` | map screen id → screen (6.2). |
 | `sprites` | inline sprites (chapter 7). |
+| `scenes` | viewscreen scene definitions (7.8): backdrop, contact art, view blending, effects |
 | `sound_pack` | which sound pack this ship/empire uses; also see 9.4 for an inline `sounds` map. |
 
 ## 6.2 Screens
@@ -56,7 +57,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 
 ## 6.4 The widget vocabulary (version 1)
 
-(`schemas/widgets.catalogue.json` is normative for names, props and events; this table explains them.)
+(`schemas/widgets.catalogue.json` is normative for names, props, events and the `core` flag; this table explains them. **Core** widgets are required of every client with a renderer (2.3.1, 7.11); only `scope` and `lights` are optional.)
 
 | Widget | Shows | Key props | Events (`on`) | Fallback |
 |---|---|---|---|---|
@@ -68,26 +69,26 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `table` | columns × rows | `rows`*, `columns`*, `selectable`, `sort` | `click`, `select` | `list` |
 | `gauge` | round or arc gauge | `value`*, `max`, `label` | – | `bar` |
 | `graph` | rolling history of a value | `value`*, `min`, `max`, `samples`, `label` | – | `bar` |
-| `lights` | decorative status lights | `count`, `tone`, `pattern` | – | nothing drawn |
+| `lights` *(optional)* | decorative status lights | `count`, `tone`, `pattern` | – | nothing drawn |
 | `button` | a button | `text`*, `tone`, `enabled` | `click` | – |
 | `toggle` | on/off | `text`*, `value`* | `change` | `button` |
 | `slider` | a number in a range | `value`*, `min`, `max`, `step`, `label` | `change` (`$value` = number) | `button` |
 | `joystick` | 2-axis stick plus throttle | `label` | `change`, `release` (`$value` = `{yaw,pitch,throttle}`) | – |
 | `radar` | plot of contacts around the ship | `contacts`*, `range_m`, `selected` | `select` (`$value` = cid) | `contact-picker`, `table` |
-| `scope` | 3-D-ish sensor scope | `contacts`*, `selected` | `select` | `radar`, `contact-picker` |
+| `scope` *(optional)* | 3-D-ish sensor scope | `contacts`*, `selected` | `select` | `radar`, `contact-picker` |
 | `schematic` | a sprite with damage/power zones | `sprite`*, `overlay` | `click` (`$value` = zone name) | `bar-list` |
-| `viewscreen` | forward view: backdrop, planets, ships | `contacts`, `backdrop`, `heading` | – | `label` |
+| `viewscreen` | forward view: backdrop, planets, ships with turning views, effects (7.8) | `scene`*, `contacts`, `heading` | – | – (core) |
 | `contact-picker` | pick a contact | `contacts`*, `selected` | `select` | `table` |
 | `team-assigner` | pick a team, then a target system | `teams`*, `systems` | `assign` (`$value` = `{team, system}`) | `table` |
 | `group-picker` | pick a power group | `groups`*, `selected` | `select` (`$value` = group id) | `list` |
 
-`*` required (as a literal prop or a bound one). A client reports unsupported widgets to the server only through `Hello.widgets`; it never fails a screen because of a missing decorative widget (`lights`, `graph`, `viewscreen`): those are simply omitted.
+`*` required (as a literal prop or a bound one). A client advertises the optional widgets it implements in `Hello.widgets`; a missing optional widget never fails a screen (`lights` is simply omitted, `scope` falls back to `radar`).
 
 **Interaction contracts.** A widget that selects something does not send a command by itself. It emits an event; the node's `on` decides what happens (`set` UI state, `cmd`, `sound`). This keeps the vocabulary small and the pack in control of the verbs. A client MUST implement keyboard operation of every interactive widget (tab order, Enter/Space), and screen-reader names from `label`/`text`.
 
 ## 6.5 Fallback chains and missing widgets
 
-For a node whose `widget` the client does not implement: try each name in `fallback` in order, using the same `props` and `bind` (the catalogue says which props carry over: `contacts`, `rows`, `value`, `text`); if none is available, omit the node (its children are still laid out if it is a container). A client records missing widgets for the next `Hello` only to inform the server; the server MUST still work.
+Fallbacks apply only to **optional** widgets (`scope`, `lights`) and to widgets added by a later edition of CMCP (11.1): for a node whose `widget` the client does not implement, try each name in `fallback` in order, using the same `props` and `bind` (`contacts`, `rows`, `value`, `text` carry over); if none is available, omit the node (its children are still laid out if it is a container). Core widgets have no fallback because every client has them.
 
 ## 6.6 Screens versus themes
 
@@ -149,17 +150,20 @@ An action is one of four forms (`on` events and `bind` never mix with code):
 
 A `cmd` action whose verb is not in the current console's `commands`, or whose arguments do not satisfy the verb spec, is **not sent**: the widget is shown disabled. `mutating` verbs are echoed (4.5).
 
-## 6.10 How each client interprets a pack
+## 6.10 How each renderer class interprets a pack
 
-| Aspect | SquatClient (WebGL) | gtf (cells) |
+There are exactly two renderer classes (7.1). Both implement the whole core widget set; the table says how.
+
+| Aspect | `gpu` (SquatClient, WebGL) | `cell` (gtf, 24-bit UTF-8 cells) |
 |---|---|---|
-| Rendering | WebGL scene ops via the theme renderers (Lua themes stay trusted local code selected by `theme`); full widget set | 24-bit UTF-8 cells via the layout panels (`{radar}`, `{scope}`, `{ansi}`, `{canvas}`); vector sprites rasterised to half-blocks (7.5) |
-| Widgets | all 20 | text, bar, bar-list, list, table, gauge, graph, button, slider (keys), radar (cell plot), contact-picker, group-picker, team-assigner, schematic (half-block); no `joystick`/`viewscreen`/`lights` (omitted) |
+| Surface | a WebGL scene (theme renderers; the Lua themes stay trusted local code selected by `theme`) | a character grid with 24-bit colours; panels from the layout engine (`/layout`, `/panel`) |
+| Widgets | all core widgets and the optional `scope`, `lights` | all core widgets; `joystick` operated with arrow keys and `+`/`-`; `viewscreen` and `schematic` drawn by the rasteriser into cells (7.3); `scope` falls back to `radar`, `lights` omitted |
+| Pictures | Canvas2D → offscreen canvas → texture (7.4) | `internal/raster` → half-blocks (7.3) |
 | Interaction | mouse, touch, keyboard | keyboard first, mouse where the terminal reports it |
-| Shaders, bloom, 60 fps animation, fonts | yes (theme-dependent) | not applicable; the pack never requires them |
+| Shaders, bloom, 60 fps motion, fonts | yes, theme-dependent | not applicable; packs never require them |
 | Text pane | the real DOM text pane, always visible | the real scrollback region, always visible |
 
-**Non-portable by design:** shaders, bloom, motion, font choice, exact colours. They live in themes, never in packs. A pack describes structure and data; "looks identical" is not a goal, "same console, same data, same commands" is.
+**Non-portable by design:** shaders, bloom, motion, font choice, exact colours. They live in themes, never in packs. A pack describes structure and data; "looks identical" is not a goal, "same console, same data, same commands" is. (Terminals that cannot do truecolor should degrade gracefully, 7.1; that is outside CMCP.)
 
 ## 6.11 The reference screens
 

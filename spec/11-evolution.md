@@ -34,6 +34,7 @@ A server may speak several versions (`Cobra.Server.proto: [1,2]`); the client pi
 | `Cobra.*` | CMCP control plane (handshake, console, subscriptions, commands, events, packs) |
 | `Space.*` | CMCP space-game data |
 | `Sound.*` | CMCP audio |
+| `Voice.*` | **reserved** for voice signalling (chapter 17); not used in v1 |
 | `Client.*`, `Char.*`, `Room.*`, `Comm.*`, `Group.*` | other GMCP standards; CMCP does not use them |
 | `Xp.*` | experimental, any implementer, no stability promise (the segment is two letters to stay inside the name rule) |
 | `Game.<Name>.*` | a game's own additions (e.g. `Game.Fspace.Hud`), outside CMCP |

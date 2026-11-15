@@ -66,7 +66,7 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 | `cmcp/msg` | typed messages generated from `schemas/` |
 | `cmcp/session` | client and server endpoint state machines (1.6), capability handling, console state (`ClientModel` semantics), command table, id mapping for squatters |
 | `cmcp/data` | per-package store: sequence tracker, merge patch, resync scheduling, epoch handling (3.2) |
-| `cmcp/pack` | pack verification, schema validation, expression parser/evaluator (6.8), sprite and raster decoding, half-block mapper (7.5), cache keyed by host+hash |
+| `cmcp/pack` | pack verification, schema validation, expression parser/evaluator (6.8), token resolution and `tint`/`bind` evaluation for sprites (7.2.3), view selection, projection and apparent size (7.7, 7.8), raster decoding, cache keyed by host+hash |
 | `cmcp/audio` | sound-map resolution (9.8), era selection, recipe parser and value mapping, mulberry32 |
 | `cmcp/fetch` | the origin-pinned HTTPS fetcher with all limits (8.4) and fault handling |
 | `cmcp/conformance` | a runner that executes every file in `conformance/` against the library |
@@ -78,7 +78,7 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 
 **Client rendering.**
 - *SquatClient*: the existing WebGL scene renderer and the Lua theme renderers (trusted local code, selected by the player's theme) implement widgets; the pack is interpreted in Go/TypeScript, bindings drive scene ops. The built-in `std.*` screens are the current LCARS consoles (`sens`, `eng/power`, `tac`, `dc/damage`, `ops/operations`) re-expressed against this protocol; their commands (`dmg assign`, `power`, `hatch`, `dd`, `tractor ...`) are exactly the verbs of 4.8. The real text pane and input bar invariants of SquatClient's graphics host are unchanged.
-- *gtf*: `/layout` and `/panel` plus the `{radar} {scope} {ansi} {canvas}` widgets implement the cell versions; vector sprites use the rasteriser of 7.5 on top of the existing `/canvas` half-block code.
+- *gtf*: `/layout` and `/panel` plus the `{radar} {scope} {ansi} {canvas}` widgets implement the cell versions; vector sprites use `internal/raster` (commit `e8ff9ce`, the `/sprite`, `{sprite NAME}` and `/canvas sprite` commands), whose JSON form is the CMCP sprite format (7.2; differences and actions in 7.2.4).
 
 ## 12.4 Implementation order that keeps everything testable
 

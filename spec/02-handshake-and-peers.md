@@ -34,15 +34,24 @@ A server that receives a `proto` it does not speak sends `Cobra.Bye{no_common_ve
 | `proto` | yes | chosen version |
 | `client` | yes | `{name, version, kind}`; `kind` is `gui`, `tty`, `squatter` or `headless` |
 | `max` | no | largest body the client accepts from the server (default 16 384) |
-| `render` | no | `{kind: webgl|cell|none, color: truecolor|256|16|mono, fps}` |
-| `widgets` | no | map widget name → highest widget version implemented (`{"bar":1,"radar":1}`) |
-| `screens` | no | built-in screens implemented without a pack (`std.sensors`, `std.power`, `std.tactical`, `std.damage`, `std.operations`, `std.helm`) |
+| `render` | no | `{kind: cell|gpu, fps}`: the two renderer classes (`cell` = gtf, 24-bit UTF-8 cells; `gpu` = SquatClient, WebGL). Absent: no renderer |
+| `widgets` | no | the **optional** widgets implemented, name → version (`{"scope":1,"lights":1}`); core widgets are implied (2.3.1) |
 | `themes`, `theme` | no | theme names the client has, and the player's current choice (informational; the server may use it to pick `suggest_theme`) |
 | `audio` | no | `{play, formats[ogg|wav], recipes, voices}`; absent or `play:false` means the server MUST NOT expect sound |
 | `packs` | no | `{formats[1], inline, https, cache[{id,version,sha256}]}`: which pack mechanisms the client supports and which packs it already holds |
 | `peers` | no | squatter only (2.7) |
 
-The server MUST treat every absent capability as "not supported": no widgets means built-in screens only, no `audio` means no `Sound.*`.
+The server MUST treat every absent capability as "not supported": no optional widgets means `scope`/`lights` are not drawn, no `audio` means no `Sound.*`.
+
+### 2.3.1 Required, not negotiated
+
+Because both clients are ours, what every client needs is **required** rather than negotiated. A client that speaks CMCP v1 **and has a renderer** (`render.kind` present) MUST implement:
+
+- the **core widget set** (7.11: `textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button`, `toggle`, `slider`, `joystick`, `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`);
+- the **core packages**: `Space.Ship.Status`, `Space.Damage.Stat`, `Space.Damage.Teams`, `Space.Power`, `Space.Power.Group`, `Space.Ops.Stat`, `Space.Tractor`, `Space.Contacts`, `Space.Nav`, `Space.Weapons`, `Space.Shields`, `Space.Scan.Report`, plus `Cobra.Event`;
+- the **built-in `std.*` screens** (`std.sensors`, `std.power`, `std.tactical`, `std.damage`, `std.operations`, `std.helm`) — there is therefore no `screens` capability field.
+
+What stays negotiated is only what is genuinely optional: **audio** (`Hello.audio`), the optional widgets `scope` and `lights` (`Hello.widgets`), the optional packages `Space.Fuel` and `Space.Comms` (a client that does not use them simply never subscribes), and the pack mechanisms (`Hello.packs`). A client without a renderer (a headless script client, a squatter without peers) omits `render`; the server then sends it no screens, no packs it cannot use, and no sound.
 
 ## 2.4 `Cobra.Welcome`
 
@@ -77,7 +86,7 @@ A squatter (the built-in squatter of gtf and SquatClient, or `squatterd`) owns t
 
 **Handshake.** The squatter performs layers 1 to 4 with the game on behalf of its peers:
 
-- `Cobra.Hello.client.kind = "squatter"`; `Hello.widgets` is the **union** of what attached peers implement; `Hello.screens`, `audio`, `render` likewise (`audio.play` is true if any peer can play). `Hello.peers` lists `{id, kind, role, widgets}` per peer. The squatter sends a new `Hello` (2.5) whenever a peer attaches or detaches. With no peers attached it still declares CMCP and keeps its caches warm, but sets `audio.play:false` and an empty `widgets`.
+- `Cobra.Hello.client.kind = "squatter"`; `Hello.widgets` is the **union** of the optional widgets attached peers implement; `audio` likewise (`audio.play` is true if any peer can play); `render` is present if any peer has a renderer (the richest class, `gpu` over `cell`). `Hello.peers` lists `{id, kind, role, widgets}` per peer. The squatter sends a new `Hello` (2.5) whenever a peer attaches or detaches. With no peers attached it still declares CMCP and keeps its caches warm, but omits `render` and sets `audio.play:false`.
 - The squatter MUST keep, per connection and per package, the latest full state and `seq` (the existing `state.get` snapshot of the squatter protocol already stores the latest GMCP value per package), and the current `Cobra.Console`, `Welcome`, and the set of packs.
 
 **Fan-out downstream.** Every game→client CMCP message is delivered to every peer that has declared CMCP, filtered by that peer's own interest:
@@ -97,4 +106,4 @@ A peer that attaches late receives the cached `Welcome`, `Cobra.Console`, and a 
 
 ## 2.8 What a minimal client does
 
-A text-only client that cannot draw anything MAY still declare CMCP to receive `Space.*` data for scripting (`gmcp_get` in gtf) and `Cobra.Event`; it sends `Hello` with no `widgets` and no `audio`, and the server will not expect screens. A client that does not want CMCP at all simply never sends `Core.Supports.Set` with `Cobra`.
+A client without a renderer (a script) MAY still declare CMCP to receive `Space.*` data for scripting (`gmcp_get` in gtf) and `Cobra.Event`; it sends `Hello` with no `render`, no `widgets` and no `audio`, and the server will not expect screens. A client that does not want CMCP at all simply never sends `Core.Supports.Set` with `Cobra`.

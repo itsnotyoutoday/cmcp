@@ -14,9 +14,8 @@ Version of this document: **CMCP 1** (draft 1, 2026-11-14). Status of every stat
 1. **Carry state and actions, not pictures.** The server sends data and semantic events; the client draws.
 2. **Strictly separate three planes** (chapter 3): *layout and art packs* (static, versioned, cached), *console control*
    (which screen is active and what it needs), and *live data* (subscriptions, snapshots, deltas).
-3. **Never break stock clients.** A client that does not declare CMCP never receives a CMCP message (chapter 1).
-4. **One game, many clients.** SquatClient (WebGL), gtf (24-bit UTF-8 cells), a squatter with several attached UI clients,
-   and later a web client interpret the same packs and data (chapters 2, 6, 7).
+3. **Never break stock clients.** Any telnet or GMCP client that does not declare CMCP just plays the text game: it never receives a CMCP message (chapter 1). Only the server, gtf and SquatClient are in the conformance scope.
+4. **Two clients, one game.** The graphical features are designed for exactly two clients: **gtf** (a terminal of 24-bit-colour UTF-8 cells) and **SquatClient** (WebGL), including a squatter with several attached UI clients of either kind. They are the two *renderer classes* (`cell`, `gpu`, chapter 7.1) and they interpret the same packs and data (chapters 2, 6, 7). What every such client needs is **required**, not negotiated (2.3.1); only audio and a few optional widgets are optional.
 5. **The player stays in control.** The real text pane and input bar are never covered; the player picks the theme, the
    sounds and whether remote content is trusted (chapters 6, 9, 10).
 6. **Same code path as typed commands.** A click is a command; the server runs it exactly as if it had been typed (chapter 4).
@@ -24,7 +23,7 @@ Version of this document: **CMCP 1** (draft 1, 2026-11-14). Status of every stat
 ## 0.2 Non-goals of version 1
 
 - Remote code. No Lua or script is downloaded and run in v1 (a jailed-Lua extension is reserved, chapter 9.10).
-- Voice/streaming media, video, file transfer other than packs and sounds.
+- Voice, streaming media, video, file transfer other than packs and sounds. (Voice is reserved as a future edition: chapter 17.)
 - Replacing GMCP's standard packages (`Char.*`, `Room.*`, `Comm.*`); CMCP coexists with them.
 - A web-socket transport (a GMCP-over-WebSocket client such as Evennia's can carry CMCP unchanged; no extra rules).
 

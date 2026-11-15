@@ -42,7 +42,7 @@ The server should compute these documents from the engine's own state (the space
 | `Space.Scan.Report` | ✔ | ✔ | | | event | live-verified (`passive`) |
 
 A console may subscribe only to its column; `Cobra.Subscribe` for anything else is rejected with `not_subscribable`. A game may widen the table; `Welcome.consoles` and `Cobra.Console.subscribe` are authoritative.
-(Observed on the dev game: `dmg stat` from the Tactical console answers "That function is not available from this console." — the table mirrors that rule.)
+(In the session the project owner supplied, `dmg team stat` typed before manning the Operations console answered "That function is not available from this console.", and the same text appeared when functions were tried from the Tactical console on the dev game; the table mirrors that rule. Which exact commands produced which refusals in my own probe could not be attributed because replies lagged; see chapter 15, Q4.)
 
 ## 5.4 Documents
 
@@ -137,8 +137,8 @@ Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|co
 ### `Space.Fuel`, `Space.Comms` (proposed)
 `tanks` keyed by fuel type with `cur`, `max`, `unit`; `channels` keyed by number with `name`, `freq`, `active`, plus `transmitting`.
 
-### `Space.Scan.Report` (event; live-verified, from `passive`)
-`ship`, `epoch`, `cid`, `kind` (`passive|internal|dock|land|life|tactical|transporter`), `transponder_id`, `position`, `fields` (object of the report's labelled values: heading, speed, angular size/velocity, visibility, power output, radius, type, class, other), and `text` (the report's lines as printed). The structured `fields` are optional; `text` lets any client show the report.
+### `Space.Scan.Report` (event; report format observed live)
+(A passive scan report in exactly this layout appeared in the live session; the command that produced it was not recorded, and the typed form `passive <contact>` is confirmed by the game's own Operations help, which also lists `internal` and `dockscan`.) `ship`, `epoch`, `cid`, `kind` (`passive|internal|dock|land|life|tactical|transporter`), `transponder_id`, `position`, `fields` (object of the report's labelled values: heading, speed, angular size/velocity, visibility, power output, radius, type, class, other), and `text` (the report's lines as printed). The structured `fields` are optional; `text` lets any client show the report.
 
 ## 5.5 Console to screen mapping
 

@@ -47,7 +47,7 @@ Client behaviour (normative; vectors in `conformance/scenarios.json`, run by `Cl
 
 1. If `ship.id` or `ship.epoch` differs from the current ones: discard **all** CMCP state (every package document, sequence counters, subscriptions), then continue as a fresh start (chapter 16).
 2. Replace the implicit subscription set. For every package that was in the old set and is not in the new one: discard its state (the server has stopped it).
-3. Show the screen: if `console` is null and `readonly` is not set, show no console screen (the normal text UI). Otherwise show `screen`; if it is a pack screen whose pack is not available yet, show the built-in screen of the same console meanwhile (16.5) and fetch the pack.
+3. Show the screen: if `console` is null and `readonly` is not set, show no console screen (the normal text UI). Otherwise show `screen`; if it is a pack screen whose pack is not available yet, show the built-in screen of the same console meanwhile (16.6) and fetch the pack.
 4. `readonly` (or `ship.ai`) → the UI MUST NOT offer commands; the screen stays, data keeps updating.
 5. A command not in `commands` MUST NOT be sent (the server would answer `not_available`).
 

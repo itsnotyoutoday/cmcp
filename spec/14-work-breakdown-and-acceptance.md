@@ -13,9 +13,12 @@ Policy reminders: protocol logic lives in the **shared Go core** (L); clients ad
 | **S** | SquatClient: CMCP session in the engine (`onGmcp` plug-in), WebGL widgets via themes, built-in `std.*` screens re-expressed on the protocol, pack interpreter, per-session surfaces (already), audio engine (samples + recipes + era maps + local folder + categories), Settings (theme/era/folder/volumes), squatter relay peers | `~/mush/squat/squatClient`, `squatClientDaemon` | passes E1-E12 for all four packs | L |
 | **P** | The five layout packs: `fspace-std`, `fspace-federation`, `fspace-klingon`, `fspace-romulan`, `fspace-ferengi` (JSON screens + tokens + sprites per empire, sound pack references) | `cmcp/packs/` (new) | packs that validate (`tools/validate.py`), render in both clients, and carry per-ship sprites with damage zones | spec 6, 7; renderers from S, G for review |
 | **A** | Audio: sound pack per empire (CC0 or generated; manifest with provenance), era maps for tos/tng/ds9/voy/klingon/romulan/ferengi (names only), recipes, a better `red_alert` if the generated one does not convey alarm | `cmcp/assets/` | `sound-pack.json` per empire, era maps, tools; no third-party audio | spec 9 |
+| **V** | `svg2sprite` (7.10): SVG → sprite JSON converter with `--check` using the rasteriser; the SVG subset, markers and warnings as specified; plus any rasteriser adjustments listed in 7.2.4 | `cmcp/tools/` (Go or Python) | the tool, golden SVG→JSON tests, the reference ship sprites authored in a vector editor and converted | spec 7; gtf's `internal/raster` |
 | **T** | `cmcp-host` (8.6): static + FastCGI modes, local TLS, fault injection, JSON logs | `cmcp/tools/` or a Go module | the tool; its fault modes drive `conformance/faults.json` | spec 8 |
 | **W** | SWP extension `cmcp` for squatter peers (2.7) | squatter docs in gtf and squatClientDaemon | the message definitions, id rewriting, snapshot replay, role rules | spec 2.7 |
 | **C** | CobraMUSH hooks (12.2) | `~/mush/CobraMUSH` (owner) | `WILL GMCP`, SB reader, state machine, console hooks, data from the space engine | the PoC proving the protocol |
+
+Conformance scope: **the server** (the Evennia PoC, later CobraMUSH), **gtf** and **SquatClient** only. Stock telnet/GMCP clients are covered by one server-side test (E2: nothing CMCP is ever sent to them); no other client is tested.
 
 Order that unblocks the most: **L** (frames, session, data) and **E** in parallel → G and S → P and A and T → W → C.
 
@@ -46,7 +49,8 @@ Each scenario is run for each client (S, G, and G/S through a squatter with two 
 | E12 ★ | **AI takeover with a screen open** | `ship.ai on` on the ship being watched; click FIRE during the race; `ship.ai off` | screen stays, data flows, no commands offered, the raced command gets `ship_on_ai`, control returns |
 | E13 | **Console taken by someone else** | a second player takes the console | read-only screen with the other's name, `console_taken`, stream reduced; recovers on re-man |
 | E14 | **Local sounds** | local folder with a partly filled `tng/` set; era `tng`, then `klingon`; empty folder | resolution per `sound-resolution.json`; nothing uploaded; no network access caused by the local folder |
-| E15 | **Themes and layout** | each theme in S and `plain` in G on all screens | same data, same commands; text pane never covered; keyboard-only operation; the geometry test (no decorative layer over a control or text) |
+| E15 | **Themes and layout** | each theme in S and `plain` in G on all screens | same data, same commands; text pane never covered; keyboard-only operation; the geometry test (no decorative layer over a control or text); every core widget present in both classes |
+| E17 | **Sprites and the viewscreen** | render `marauder` in all three views in S and G; run `sprite-parity.json`; `views.json`; a scripted fly-by (a contact turning from head-on to tail-on) on the viewscreen; zone tints follow `Space.Damage.Stat`; glows follow power; `fire`/`hit`/`destroyed` events draw their effects | parity bounds met; view switches at the specified angles; apparent size and projection follow `views.json`; effects drawn and skipped under reduced motion |
 | E16 | **Hostile server** | a test server sends oversize/malformed frames, a bad expression pack, a 50-voice recipe, huge sprites, a cross-origin pack URL | per chapter 10: rejected whole, session continues, nothing fetched from the other origin |
 
 ## 14.4 Definition of done

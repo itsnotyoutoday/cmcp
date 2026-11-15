@@ -103,8 +103,8 @@ A repeated `id` within 60 seconds MUST NOT run the command twice: the server ans
 | `tractor.lock` | operations | `tractor lock {cid}` | cid | live-verified |
 | `tractor.dest` | operations | `tractor dest {room}` | room string | live-verified |
 | `tractor.engage` / `tractor.reset` | operations | `tractor engage` / `tractor reset` | | live-verified |
-| `scan.srs` / `scan.lrs` | operations, science | `srs` / `lrs` | | live-verified (`srs`), `lrs` listed in the game's own help |
-| `scan.passive` / `scan.internal` / `scan.dock` | operations, science | `passive {cid}` / `internal {cid}` / `dockscan {cid}` | cid | live-verified (`passive`) |
+| `scan.srs` / `scan.lrs` | operations, science | `srs` / `lrs` | | `srs` run live; `lrs` listed in the game's own Operations help |
+| `scan.passive` / `scan.internal` / `scan.dock` | operations, science | `passive {cid}` / `internal {cid}` / `dockscan {cid}` | cid | listed in the game's own Operations help (text forms), report output seen live |
 | `target.lock` | tactical | `lock {cid}` | cid | component-model |
 | `weapon.fire` | tactical | `fire {mount}` | mount name or `all` | component-model |
 | `weapon.torpedo` | tactical | `launch {tube}` | tube int | component-model |

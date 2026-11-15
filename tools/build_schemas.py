@@ -150,6 +150,9 @@ add("cobra.hello", obj({
     "audio": obj({"play": B, "formats": arr(enum("ogg", "wav")), "recipes": B, "voices": I}, ["play"]),
     "packs": obj({"formats": arr(I), "inline": B, "https": B,
                   "cache": arr(obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"]))}),
+    "voice": obj({"mode": enum("none", "p2p", "sfu"), "mic": enum("unknown", "denied", "granted", "unavailable"),
+                  "relay": enum("always", "on-demand", "never")}, ["mode"],
+                 "RESERVED for a future edition (spec/17): voice capability. v1 servers ignore it; absent means none."),
     "peers": arr(obj({"id": S, "kind": S, "role": enum("viewer", "operator", "admin"), "widgets": c("widgetmap")}),
                  description="squatter only: the attached UI clients")},
     ["proto", "client"]), "Cobra.Hello: the client chooses a version and states what it can do", "Cobra.Hello", "c2s", "control")

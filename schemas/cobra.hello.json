@@ -139,6 +139,37 @@
         }
       }
     },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "p2p",
+            "sfu"
+          ]
+        },
+        "mic": {
+          "enum": [
+            "unknown",
+            "denied",
+            "granted",
+            "unavailable"
+          ]
+        },
+        "relay": {
+          "enum": [
+            "always",
+            "on-demand",
+            "never"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "description": "RESERVED for a future edition (spec/17): voice capability. v1 servers ignore it; absent means none."
+    },
     "peers": {
       "type": "array",
       "items": {
