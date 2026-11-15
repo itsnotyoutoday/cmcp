@@ -1,0 +1,498 @@
+{
+  "format": 1,
+  "description": "The v1 widget vocabulary. props: name -> {type, required, doc}; events: what on{} may bind; fallback: the chain a client uses when it lacks the widget. 'core': true widgets MUST be implemented by every CMCP v1 client that has a renderer; the others are optional and advertised in Cobra.Hello.widgets.",
+  "widgets": {
+    "textport": {
+      "props": {},
+      "events": [],
+      "doc": "The player's real text pane. Exactly one per screen; never covered; the client always draws it.",
+      "fallback": [],
+      "core": true
+    },
+    "label": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "style": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [],
+      "core": true
+    },
+    "bar": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "max": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "label"
+      ],
+      "core": true
+    },
+    "bar-list": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true,
+          "doc": "a map key -> {cur,max}; one bar per row"
+        },
+        "label": {
+          "type": "string"
+        },
+        "selectable": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ],
+      "core": true
+    },
+    "list": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true
+        },
+        "columns": {
+          "type": "array"
+        },
+        "selectable": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": [],
+      "core": true
+    },
+    "table": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true
+        },
+        "columns": {
+          "type": "array",
+          "required": true
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "click",
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ],
+      "core": true
+    },
+    "gauge": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "max": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "bar"
+      ],
+      "core": true
+    },
+    "graph": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "samples": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [
+        "bar"
+      ],
+      "core": true
+    },
+    "lights": {
+      "props": {
+        "count": {
+          "type": "integer"
+        },
+        "tone": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "doc": "decorative status lights; clients MAY draw nothing",
+      "fallback": [],
+      "core": false
+    },
+    "button": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "tone": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "hold_ms": {
+          "type": "integer",
+          "doc": "press and hold this long before click fires (the transporter's energize control)"
+        }
+      },
+      "events": [
+        "click"
+      ],
+      "fallback": [],
+      "core": true
+    },
+    "toggle": {
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "value": {
+          "type": "boolean",
+          "required": true
+        }
+      },
+      "events": [
+        "change"
+      ],
+      "fallback": [
+        "button"
+      ],
+      "core": true
+    },
+    "slider": {
+      "props": {
+        "value": {
+          "type": "number",
+          "required": true
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "change"
+      ],
+      "output": "$value is the new number",
+      "fallback": [
+        "button"
+      ],
+      "core": true
+    },
+    "joystick": {
+      "props": {
+        "label": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "change",
+        "release"
+      ],
+      "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)",
+      "fallback": [],
+      "core": true
+    },
+    "radar": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "range_m": {
+          "type": "number"
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "contact-picker",
+        "table"
+      ],
+      "core": true
+    },
+    "scope": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "radar",
+        "contact-picker"
+      ],
+      "core": false
+    },
+    "schematic": {
+      "props": {
+        "sprite": {
+          "type": "string",
+          "required": true
+        },
+        "overlay": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "click"
+      ],
+      "output": "$value is the zone name that was clicked",
+      "fallback": [
+        "bar-list"
+      ],
+      "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone",
+      "core": true
+    },
+    "viewscreen": {
+      "props": {
+        "scene": {
+          "type": "string",
+          "required": true,
+          "doc": "id of a scene in the pack's scenes map"
+        },
+        "contacts": {
+          "type": "object"
+        },
+        "heading": {
+          "type": "object"
+        }
+      },
+      "events": [],
+      "fallback": [],
+      "core": true
+    },
+    "contact-picker": {
+      "props": {
+        "contacts": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the contact cid",
+      "fallback": [
+        "table"
+      ],
+      "core": true
+    },
+    "team-assigner": {
+      "props": {
+        "teams": {
+          "type": "object",
+          "required": true
+        },
+        "systems": {
+          "type": "array"
+        }
+      },
+      "events": [
+        "assign"
+      ],
+      "output": "$value is {team, system}",
+      "fallback": [
+        "table"
+      ],
+      "core": true
+    },
+    "sector-map": {
+      "props": {
+        "map": {
+          "type": "object",
+          "required": true,
+          "doc": "the Space.Map document"
+        },
+        "contacts": {
+          "type": "object"
+        },
+        "course": {
+          "type": "object"
+        },
+        "selected": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "select",
+        "plot"
+      ],
+      "output": "select: $value is a body or waypoint id; plot: $value is a [x,y,z] position in metres (a click on empty space)",
+      "fallback": [],
+      "core": true
+    },
+    "portrait": {
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "sprite": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object"
+        },
+        "mood": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [],
+      "doc": "a face for a hail: a sprite id from the pack, or a parametric model from the client library",
+      "core": true
+    },
+    "log": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true,
+          "doc": "a map id -> {t, kind, text, from, severity}; shown oldest first"
+        },
+        "kinds": {
+          "type": "string",
+          "doc": "comma list of kinds to show"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ],
+      "core": true
+    },
+    "pad-diagram": {
+      "props": {
+        "pads": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "string"
+        },
+        "progress": {
+          "type": "number"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the pad number",
+      "fallback": [
+        "table"
+      ],
+      "doc": "transporter pads drawn as a diagram, with occupants and the energizing progress",
+      "core": true
+    },
+    "group-picker": {
+      "props": {
+        "groups": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the group id",
+      "fallback": [
+        "list"
+      ],
+      "core": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cmcp-index.json",
+  "title": "/cmcp/v1/index.json: optional listing of packs and sound packs (Cobra.Welcome carries the same entries)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "game": {
+      "type": "string"
+    },
+    "generated": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+      }
+    },
+    "sounds": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "packs"
+  ]
+}

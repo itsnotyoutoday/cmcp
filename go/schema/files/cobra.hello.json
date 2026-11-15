@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.hello.json",
+  "title": "Cobra.Hello: the client chooses a version and states what it can do",
+  "type": "object",
+  "properties": {
+    "proto": {
+      "type": "integer"
+    },
+    "client": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "gui",
+            "tty",
+            "squatter",
+            "headless"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "kind"
+      ]
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 4096,
+      "maximum": 1048576,
+      "description": "largest GMCP body in bytes the client accepts from the server"
+    },
+    "render": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "cell",
+            "gpu"
+          ]
+        },
+        "fps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "description": "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."
+    },
+    "widgets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      }
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "theme": {
+      "type": "string"
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "type": "boolean"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ogg",
+              "wav"
+            ]
+          }
+        },
+        "recipes": {
+          "type": "boolean"
+        },
+        "voices": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "play"
+      ]
+    },
+    "packs": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "inline": {
+          "type": "boolean"
+        },
+        "https": {
+          "type": "boolean"
+        },
+        "cache": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+              },
+              "version": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+              },
+              "sha256": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "sha256"
+            ]
+          }
+        }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "p2p",
+            "sfu"
+          ]
+        },
+        "mic": {
+          "enum": [
+            "unknown",
+            "denied",
+            "granted",
+            "unavailable"
+          ]
+        },
+        "relay": {
+          "enum": [
+            "always",
+            "on-demand",
+            "never"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "description": "RESERVED for a future edition (spec/17): voice capability. v1 servers ignore it; absent means none."
+    },
+    "peers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "widgets": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+          }
+        }
+      },
+      "description": "squatter only: the attached UI clients"
+    }
+  },
+  "required": [
+    "proto",
+    "client"
+  ]
+}

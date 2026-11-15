@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.subscribe.json",
+  "title": "Cobra.Subscribe: ask for more packages",
+  "type": "object",
+  "properties": {
+    "subs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "subs"
+  ]
+}

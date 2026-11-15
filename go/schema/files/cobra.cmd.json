@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.cmd.json",
+  "title": "Cobra.Cmd: a command the player clicked",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "cmd": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+    },
+    "args": {
+      "type": "object"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "the ship epoch the client believes it is on; a mismatch gets stale_ship"
+    }
+  },
+  "required": [
+    "id",
+    "cmd"
+  ]
+}

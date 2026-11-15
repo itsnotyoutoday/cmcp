@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.event.json",
+  "title": "Cobra.Event: a one-off happening (not state)",
+  "type": "object",
+  "properties": {
+    "type": {
+      "enum": [
+        "alert",
+        "hit",
+        "fire",
+        "destroyed",
+        "docked",
+        "undocked",
+        "comm",
+        "notice",
+        "denied"
+      ]
+    },
+    "level": {
+      "enum": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "text": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object"
+    },
+    "t": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    }
+  },
+  "required": [
+    "type"
+  ]
+}

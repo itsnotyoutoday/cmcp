@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/space.comms.json",
+  "title": "Space.Comms: state and deltas (plane c)",
+  "type": "object",
+  "properties": {
+    "seq": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/seq"
+    },
+    "ship": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "full": {
+      "type": "boolean",
+      "description": "true: d is the whole state; false: d is an RFC 7386 merge patch"
+    },
+    "d": {
+      "type": "object"
+    },
+    "t": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "seq",
+    "ship",
+    "epoch",
+    "full",
+    "d"
+  ],
+  "if": {
+    "properties": {
+      "full": {
+        "const": true
+      }
+    },
+    "required": [
+      "full"
+    ]
+  },
+  "then": {
+    "properties": {
+      "d": {
+        "$ref": "https://schemas.cmcp.invalid/states.json#/$defs/comms"
+      }
+    }
+  }
+}

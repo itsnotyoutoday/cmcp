@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.pack.cancel.json",
+  "title": "Cobra.Pack.Cancel: stop sending this pack",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "sha256": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+    }
+  },
+  "required": [
+    "id",
+    "sha256"
+  ]
+}

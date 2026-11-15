@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/sound-pack.json",
+  "title": "CMCP sound pack manifest (format 1)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+    },
+    "title": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2097152
+          },
+          "format": {
+            "enum": [
+              "ogg",
+              "wav"
+            ]
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60000
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "channels": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "rate": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "description": "where it came from: a URL, or 'generated' for our own synthesised files"
+          },
+          "author": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "SPDX identifier, e.g. CC0-1.0, CC-BY-4.0"
+          },
+          "license_url": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "size",
+          "format",
+          "duration_ms",
+          "source",
+          "author",
+          "license"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+      }
+    },
+    "recipes": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://schemas.cmcp.invalid/sound-recipe.json"
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "recipe": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "sample": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "recipe"
+                  ]
+                },
+                {
+                  "required": [
+                    "sample"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "stages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                      },
+                      "sample": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                      },
+                      "at_s": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 3600,
+                        "description": "seconds after the event started; the stage replaces the previous one then"
+                      },
+                      "loop": {
+                        "type": "boolean"
+                      },
+                      "gain": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "crossfade_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      }
+                    },
+                    "required": [
+                      "at_s"
+                    ],
+                    "anyOf": [
+                      {
+                        "required": [
+                          "recipe"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "sample"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                },
+                "on_stop": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                    },
+                    "sample": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "recipe"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "sample"
+                      ]
+                    }
+                  ]
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "required": [
+                "stages"
+              ]
+            }
+          ]
+        },
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "version",
+    "files",
+    "events"
+  ]
+}

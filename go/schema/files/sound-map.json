@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/sound-map.json",
+  "title": "CMCP sound map",
+  "type": "object",
+  "properties": {
+    "events": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "recipe": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "sample": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "recipe"
+                  ]
+                },
+                {
+                  "required": [
+                    "sample"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "stages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                      },
+                      "sample": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                      },
+                      "at_s": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 3600,
+                        "description": "seconds after the event started; the stage replaces the previous one then"
+                      },
+                      "loop": {
+                        "type": "boolean"
+                      },
+                      "gain": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "crossfade_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      }
+                    },
+                    "required": [
+                      "at_s"
+                    ],
+                    "anyOf": [
+                      {
+                        "required": [
+                          "recipe"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "sample"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                },
+                "on_stop": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                    },
+                    "sample": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "recipe"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "sample"
+                      ]
+                    }
+                  ]
+                },
+                "when": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+                    },
+                    "in": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "in"
+                  ]
+                }
+              },
+              "required": [
+                "stages"
+              ]
+            }
+          ]
+        },
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    }
+  },
+  "required": [
+    "events"
+  ],
+  "description": "event id -> preference-ordered options. An option is {recipe|sample}, optionally guarded by when{param,in}, or a staged option {stages[], on_stop}. The first option whose guard matches and whose assets are usable wins."
+}

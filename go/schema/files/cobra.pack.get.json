@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.pack.get.json",
+  "title": "Cobra.Pack.Get: send me this pack inline",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+    },
+    "sha256": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "sha256"
+  ]
+}

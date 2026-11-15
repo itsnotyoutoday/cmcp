@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.welcome.json",
+  "title": "Cobra.Welcome: the server's capabilities and the commands it will accept",
+  "type": "object",
+  "properties": {
+    "proto": {
+      "type": "integer"
+    },
+    "session": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        }
+      }
+    },
+    "ship": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pkgname"
+      },
+      "description": "data and event packages the server can send"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/commandspec"
+      }
+    },
+    "commands_parts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "description": "the catalogue is split over this many messages: this one carries part 1, Cobra.Commands carries 2..n (default 1)"
+    },
+    "consoles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/console_id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "max_subs": {
+          "type": "integer"
+        },
+        "cmd_rate_per_s": {
+          "type": "number"
+        },
+        "max_msg": {
+          "type": "integer"
+        },
+        "max_resync_per_s": {
+          "type": "number"
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "pattern": "^https://[^/?#]+$"
+        },
+        "base": {
+          "type": "string",
+          "pattern": "^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$",
+          "default": "/cmcp/v1",
+          "description": "path prefix of the content-addressed files: <origin><base>/index.json and <origin><base>/blob/<sha256>"
+        }
+      },
+      "required": [
+        "origin"
+      ]
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "proto",
+    "session",
+    "packages",
+    "commands"
+  ]
+}

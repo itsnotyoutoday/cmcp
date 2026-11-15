@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/space.scan.report.json",
+  "title": "Space.Scan.Report: the result of a scan the player ran (event, no seq)",
+  "type": "object",
+  "properties": {
+    "ship": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cid": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "enum": [
+        "passive",
+        "internal",
+        "dock",
+        "land",
+        "life",
+        "tactical",
+        "transporter"
+      ]
+    },
+    "transponder_id": {
+      "type": "string"
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "quadrant": {
+          "type": "string"
+        },
+        "sector": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "system": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "text": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "the report as the game prints it, one entry per line"
+    },
+    "t": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    }
+  },
+  "required": [
+    "kind",
+    "fields"
+  ]
+}

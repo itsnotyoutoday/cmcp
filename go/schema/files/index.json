@@ -1,0 +1,390 @@
+{
+  "format": 1,
+  "base": "https://schemas.cmcp.invalid/",
+  "packages": {
+    "Cobra.Server": {
+      "schema": "cobra.server.json",
+      "direction": "s2c",
+      "plane": "control"
+    },
+    "Cobra.Hello": {
+      "schema": "cobra.hello.json",
+      "direction": "c2s",
+      "plane": "control"
+    },
+    "Cobra.Welcome": {
+      "schema": "cobra.welcome.json",
+      "direction": "s2c",
+      "plane": "control"
+    },
+    "Cobra.Commands": {
+      "schema": "cobra.commands.json",
+      "direction": "s2c",
+      "plane": "control"
+    },
+    "Cobra.Bye": {
+      "schema": "cobra.bye.json",
+      "direction": "both",
+      "plane": "control"
+    },
+    "Cobra.Error": {
+      "schema": "cobra.error.json",
+      "direction": "s2c",
+      "plane": "control"
+    },
+    "Cobra.Console": {
+      "schema": "cobra.console.json",
+      "direction": "s2c",
+      "plane": "console"
+    },
+    "Cobra.Context": {
+      "schema": "cobra.context.json",
+      "direction": "s2c",
+      "plane": "console"
+    },
+    "Cobra.Subscribe": {
+      "schema": "cobra.subscribe.json",
+      "direction": "c2s",
+      "plane": "data"
+    },
+    "Cobra.Unsubscribe": {
+      "schema": "cobra.unsubscribe.json",
+      "direction": "c2s",
+      "plane": "data"
+    },
+    "Cobra.Subscribed": {
+      "schema": "cobra.subscribed.json",
+      "direction": "s2c",
+      "plane": "data"
+    },
+    "Cobra.Resync": {
+      "schema": "cobra.resync.json",
+      "direction": "c2s",
+      "plane": "data"
+    },
+    "Cobra.Cmd": {
+      "schema": "cobra.cmd.json",
+      "direction": "c2s",
+      "plane": "command"
+    },
+    "Cobra.Reply": {
+      "schema": "cobra.reply.json",
+      "direction": "s2c",
+      "plane": "command"
+    },
+    "Cobra.Event": {
+      "schema": "cobra.event.json",
+      "direction": "s2c",
+      "plane": "data"
+    },
+    "Cobra.Pack.Get": {
+      "schema": "cobra.pack.get.json",
+      "direction": "c2s",
+      "plane": "pack"
+    },
+    "Cobra.Pack.Data": {
+      "schema": "cobra.pack.data.json",
+      "direction": "s2c",
+      "plane": "pack"
+    },
+    "Cobra.Pack.Cancel": {
+      "schema": "cobra.pack.cancel.json",
+      "direction": "c2s",
+      "plane": "pack"
+    },
+    "Cobra.Pack.Fail": {
+      "schema": "cobra.pack.fail.json",
+      "direction": "s2c",
+      "plane": "pack"
+    },
+    "Sound.Play": {
+      "schema": "sound.play.json",
+      "direction": "s2c",
+      "plane": "audio"
+    },
+    "Sound.Stop": {
+      "schema": "sound.stop.json",
+      "direction": "s2c",
+      "plane": "audio"
+    },
+    "Space.Damage.Stat": {
+      "schema": "space.damage.stat.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "engineering"
+      ]
+    },
+    "Space.Damage.Teams": {
+      "schema": "space.damage.teams.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "operations",
+        "engineering"
+      ]
+    },
+    "Space.Power": {
+      "schema": "space.power.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "engineering"
+      ]
+    },
+    "Space.Power.Group": {
+      "schema": "space.power.group.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "operations",
+        "engineering"
+      ]
+    },
+    "Space.Ops.Stat": {
+      "schema": "space.ops.stat.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "security"
+      ]
+    },
+    "Space.Tractor": {
+      "schema": "space.tractor.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "operations"
+      ]
+    },
+    "Space.Contacts": {
+      "schema": "space.contacts.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "tactical",
+        "operations",
+        "science",
+        "communications",
+        "security"
+      ]
+    },
+    "Space.Ship.Status": {
+      "schema": "space.ship.status.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Space.Nav": {
+      "schema": "space.nav.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "tactical",
+        "science"
+      ]
+    },
+    "Space.Weapons": {
+      "schema": "space.weapons.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "tactical"
+      ]
+    },
+    "Space.Shields": {
+      "schema": "space.shields.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "tactical",
+        "engineering"
+      ]
+    },
+    "Space.Fuel": {
+      "schema": "space.fuel.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "engineering"
+      ]
+    },
+    "Space.Comms": {
+      "schema": "space.comms.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "science",
+        "communications"
+      ]
+    },
+    "Ship.Orders": {
+      "schema": "ship.orders.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Target": {
+      "schema": "ship.target.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Viewscreen": {
+      "schema": "ship.viewscreen.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Log": {
+      "schema": "ship.log.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Cargo": {
+      "schema": "ship.cargo.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations"
+      ]
+    },
+    "Crew.Roster": {
+      "schema": "crew.roster.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Crew.Medical": {
+      "schema": "crew.medical.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "medical"
+      ]
+    },
+    "Crew.Security": {
+      "schema": "crew.security.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "security"
+      ]
+    },
+    "Crew.Away": {
+      "schema": "crew.away.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "security"
+      ]
+    },
+    "Comms.Hails": {
+      "schema": "comms.hails.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "communications"
+      ]
+    },
+    "Comms.Treaties": {
+      "schema": "comms.treaties.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "communications"
+      ]
+    },
+    "Mission.Objectives": {
+      "schema": "mission.objectives.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "science"
+      ]
+    },
+    "Space.Map": {
+      "schema": "space.map.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "science"
+      ]
+    },
+    "Space.Analysis": {
+      "schema": "space.analysis.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "tactical",
+        "science"
+      ]
+    },
+    "Space.Transporter": {
+      "schema": "space.transporter.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "security"
+      ]
+    },
+    "Space.Scan.Report": {
+      "schema": "space.scan.report.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "operations",
+        "science"
+      ]
+    }
+  },
+  "documents": {
+    "layout-pack": "layout-pack.json",
+    "sprite": "sprite.json",
+    "sound-recipe": "sound-recipe.json",
+    "sound-pack": "sound-pack.json",
+    "era-map": "era-map.json",
+    "cmcp-index": "cmcp-index.json"
+  }
+}

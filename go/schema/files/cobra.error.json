@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.error.json",
+  "title": "Cobra.Error: a message could not be processed (no id to reply to)",
+  "type": "object",
+  "properties": {
+    "code": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/errcode"
+    },
+    "text": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code"
+  ]
+}

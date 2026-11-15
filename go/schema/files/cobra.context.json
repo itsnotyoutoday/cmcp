@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.context.json",
+  "title": "Cobra.Context: the context stack changed (room entered, away team, docking, event); generalises Cobra.Console",
+  "type": "object",
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ship": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "epoch"
+      ]
+    },
+    "op": {
+      "enum": [
+        "push",
+        "pop",
+        "clear",
+        "set"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "entered",
+        "left",
+        "manned",
+        "unmanned",
+        "resume",
+        "event",
+        "expired",
+        "boarded",
+        "docked",
+        "away",
+        "ship_hop",
+        "reset"
+      ]
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$",
+          "maxLength": 64,
+          "description": "identity within the stack: 'console', 'room:transporter', 'away:alpha', 'event:boarding'"
+        },
+        "ctx": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "instance serial, increasing per push on this connection; a pop names the instance it removes"
+        },
+        "kind": {
+          "enum": [
+            "console",
+            "room",
+            "away",
+            "dock",
+            "event"
+          ]
+        },
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "screen": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "default by kind: console 100, event 80, away 60, room 50, dock 40"
+        },
+        "subscribe": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+          }
+        },
+        "readonly": {
+          "type": "boolean"
+        },
+        "manned_by": {
+          "type": "string"
+        },
+        "ttl_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "description": "the client removes this context by itself after this many seconds"
+        },
+        "theme": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "ctx",
+        "kind",
+        "id",
+        "screen"
+      ]
+    },
+    "key": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "ctx": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$",
+            "maxLength": 64,
+            "description": "identity within the stack: 'console', 'room:transporter', 'away:alpha', 'event:boarding'"
+          },
+          "ctx": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "instance serial, increasing per push on this connection; a pop names the instance it removes"
+          },
+          "kind": {
+            "enum": [
+              "console",
+              "room",
+              "away",
+              "dock",
+              "event"
+            ]
+          },
+          "id": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "screen": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+          },
+          "title": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "default by kind: console 100, event 80, away 60, room 50, dock 40"
+          },
+          "subscribe": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+            }
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+            }
+          },
+          "readonly": {
+            "type": "boolean"
+          },
+          "manned_by": {
+            "type": "string"
+          },
+          "ttl_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 86400,
+            "description": "the client removes this context by itself after this many seconds"
+          },
+          "theme": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "ctx",
+          "kind",
+          "id",
+          "screen"
+        ]
+      },
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "rev",
+    "ship",
+    "op"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "push"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "context"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "pop"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "key",
+          "ctx"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "set"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "stack"
+        ]
+      }
+    }
+  ]
+}

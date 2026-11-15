@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/common.json",
+  "title": "CMCP common definitions",
+  "$defs": {
+    "pkgname": {
+      "type": "string",
+      "pattern": "^[A-Z][a-z0-9]*(\\.[A-Z][a-z0-9]*)*$",
+      "maxLength": 64
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "base64": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "ident": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "intid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "watts": {
+      "type": "number",
+      "minimum": 0
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "milliseconds since the Unix epoch"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?|@[a-z][a-z0-9_.]*)$",
+      "description": "#rrggbb[aa] or @token (a theme token name)"
+    },
+    "bearing": {
+      "type": "object",
+      "properties": {
+        "az": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "mark": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "az",
+        "mark"
+      ],
+      "description": "Azimuth and elevation (mark) in degrees, as the game prints them: 333+22 is az 333, mark +22"
+    },
+    "cmdname": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_]*)+$",
+      "maxLength": 48
+    },
+    "console_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "perm_token": {
+      "type": "string",
+      "pattern": "^(\\*|[a-z][a-z0-9_]{0,31}|(room|away|event|dock):(\\*|[a-z][a-z0-9_]{0,31}))$",
+      "description": "who may use a verb: '*' any manned console, a console id, or 'room:<id>' / 'away:<id|*>' / 'event:<id>' / 'dock:<id>' for a context"
+    },
+    "screen_id": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9_-]{0,31}/)?[a-z][a-z0-9_.-]{0,47}$",
+      "description": "std.<name> for a built-in screen, or <packid>/<screen> for a pack screen"
+    },
+    "errcode": {
+      "enum": [
+        "bad_request",
+        "unknown_cmd",
+        "not_available",
+        "bad_args",
+        "not_permitted",
+        "not_ready",
+        "rate_limited",
+        "too_large",
+        "no_such_package",
+        "not_subscribable",
+        "too_many_subs",
+        "busy",
+        "conflict",
+        "not_connected",
+        "unsupported_version",
+        "not_found",
+        "ship_on_ai",
+        "console_taken",
+        "stale_ship",
+        "internal"
+      ]
+    },
+    "widgetmap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      }
+    },
+    "argspec": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "int",
+            "number",
+            "string",
+            "bool",
+            "enum",
+            "cid",
+            "list",
+            "pos",
+            "id",
+            "text"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "maxlen": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": true
+        },
+        "doc": {
+          "type": "string"
+        },
+        "items": {
+          "$ref": "#/$defs/argspec"
+        },
+        "maxitems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "commandspec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/cmdname"
+        },
+        "consoles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/perm_token"
+          }
+        },
+        "mutating": {
+          "type": "boolean"
+        },
+        "class": {
+          "enum": [
+            "action",
+            "continuous"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "the equivalent typed command with {arg} placeholders; shown to the player"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/argspec"
+          }
+        },
+        "rate_per_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "live-verified",
+            "designed",
+            "component-model",
+            "proposed"
+          ]
+        },
+        "doc": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "consoles",
+        "mutating",
+        "text",
+        "args"
+      ]
+    },
+    "subspec": {
+      "type": "object",
+      "properties": {
+        "pkg": {
+          "$ref": "#/$defs/pkgname"
+        },
+        "rate_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "args": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "pkg"
+      ]
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "alg": {
+          "enum": [
+            "ed25519"
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/base64"
+        },
+        "sig": {
+          "$ref": "#/$defs/base64"
+        }
+      },
+      "required": [
+        "alg",
+        "key",
+        "sig"
+      ]
+    },
+    "packref": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "layout",
+            "sounds",
+            "art"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inline": {
+          "type": "boolean"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        },
+        "needs": {
+          "type": "object",
+          "properties": {
+            "proto": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "sha256",
+        "size"
+      ]
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "param": {
+              "$ref": "#/$defs/ident"
+            },
+            "map": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2,
+              "maxItems": 16
+            },
+            "default": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "param",
+            "map"
+          ]
+        }
+      ],
+      "description": "A number, or a number computed from an event parameter by a piecewise-linear map (clamped at the ends)"
+    }
+  }
+}

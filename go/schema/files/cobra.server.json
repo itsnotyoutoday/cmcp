@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.server.json",
+  "title": "Cobra.Server: the server offers CMCP",
+  "type": "object",
+  "properties": {
+    "proto": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1
+    },
+    "server": {
+      "type": "string"
+    },
+    "game": {
+      "type": "string"
+    },
+    "build": {
+      "type": "string"
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 4096,
+      "maximum": 1048576,
+      "description": "largest GMCP body in bytes the server accepts from the client"
+    }
+  },
+  "required": [
+    "proto",
+    "server",
+    "max"
+  ]
+}

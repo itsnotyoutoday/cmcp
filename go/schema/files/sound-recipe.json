@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/sound-recipe.json",
+  "title": "CMCP sound recipe (data-only synth patch, format 1)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 10
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "voices": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "osc"
+              },
+              "wave": {
+                "enum": [
+                  "sine",
+                  "square",
+                  "saw",
+                  "triangle"
+                ]
+              },
+              "freq": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "end": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "curve": {
+                    "enum": [
+                      "lin",
+                      "exp"
+                    ]
+                  },
+                  "time": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "start"
+                ]
+              },
+              "amp": {
+                "type": "object",
+                "properties": {
+                  "peak": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "a": {
+                    "type": "number"
+                  },
+                  "d": {
+                    "type": "number"
+                  },
+                  "s": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "r": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "peak"
+                ]
+              },
+              "detune_cents": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+              },
+              "delay": {
+                "type": "number"
+              },
+              "pan": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+              },
+              "gain": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+              },
+              "lfo": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "enum": [
+                      "freq",
+                      "amp",
+                      "cutoff"
+                    ]
+                  },
+                  "rate": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "depth": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "wave": {
+                    "enum": [
+                      "sine",
+                      "triangle",
+                      "square"
+                    ]
+                  }
+                },
+                "required": [
+                  "target",
+                  "rate",
+                  "depth"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "wave",
+              "freq",
+              "amp"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "noise"
+              },
+              "color": {
+                "enum": [
+                  "white",
+                  "pink",
+                  "brown"
+                ]
+              },
+              "filter": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "lowpass",
+                      "highpass",
+                      "bandpass"
+                    ]
+                  },
+                  "cutoff": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                      },
+                      "end": {
+                        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                      },
+                      "curve": {
+                        "enum": [
+                          "lin",
+                          "exp"
+                        ]
+                      },
+                      "time": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "start"
+                    ]
+                  },
+                  "q": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cutoff"
+                ]
+              },
+              "amp": {
+                "type": "object",
+                "properties": {
+                  "peak": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "a": {
+                    "type": "number"
+                  },
+                  "d": {
+                    "type": "number"
+                  },
+                  "s": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "r": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "peak"
+                ]
+              },
+              "delay": {
+                "type": "number"
+              },
+              "pan": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+              },
+              "gain": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+              },
+              "lfo": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "enum": [
+                      "amp",
+                      "cutoff"
+                    ]
+                  },
+                  "rate": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "depth": {
+                    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+                  },
+                  "wave": {
+                    "enum": [
+                      "sine",
+                      "triangle",
+                      "square"
+                    ]
+                  }
+                },
+                "required": [
+                  "target",
+                  "rate",
+                  "depth"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "color",
+              "amp"
+            ]
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "master": {
+      "type": "object",
+      "properties": {
+        "gain": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+        },
+        "pan": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/value"
+        }
+      }
+    },
+    "vary": {
+      "type": "object",
+      "properties": {
+        "pitch_cents": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "time_pct": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "gain_db": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "seed": {
+          "oneOf": [
+            {
+              "const": "event"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "default": {
+            "type": "number"
+          },
+          "doc": {
+            "type": "string"
+          }
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "duration",
+    "voices"
+  ]
+}
