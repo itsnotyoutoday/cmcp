@@ -14,7 +14,10 @@ type Zone struct {
 	ID    string
 	Color string // literal "#rrggbb[aa]" or "@token"
 	Label string
-	Tint  *Expr // 0..1, 1 = fully damaged; nil = untinted
+	Tint  *Expr // 0..1, 1 = fully damaged; nil = untinted. Reads the OWN ship's data: own-ship art only.
+	// ContactTint is the expression for contact art: it may read only $contact.* (for example
+	// $contact.integrity.<zone_id>, 0..1 when known). nil: contacts are drawn untinted there.
+	ContactTint *Expr
 }
 
 // Glow is an additive radial light anchored at a point.
@@ -23,7 +26,9 @@ type Glow struct {
 	X, Y, R   float64
 	Color     string
 	Intensity float64 // own default intensity (0 means 1, as in the rasteriser)
-	Bind      *Expr
+	Bind      *Expr   // own ship only
+	// ContactBind is the contact-art expression ($contact.* only); nil: the glow stays at its own intensity.
+	ContactBind *Expr
 }
 
 // SpriteBody is one view of a sprite (or the whole of a single-view sprite).
@@ -164,6 +169,13 @@ func parseBody(name string, m map[string]any, tk Tokens) (*SpriteBody, error) {
 		for _, z := range zs {
 			zm := z.(map[string]any)
 			zone := Zone{ID: str(zm["id"]), Color: str(zm["color"]), Label: str(zm["label"])}
+			if t := str(zm["contact_tint"]); t != "" {
+				e, err := ParseExpr(t)
+				if err != nil {
+					return nil, fmt.Errorf("zone %s contact_tint: %v", zone.ID, err)
+				}
+				zone.ContactTint = e
+			}
 			if t := str(zm["tint"]); t != "" {
 				e, err := ParseExpr(t)
 				if err != nil {
@@ -178,6 +190,13 @@ func parseBody(name string, m map[string]any, tk Tokens) (*SpriteBody, error) {
 		for _, g := range gs {
 			gm := g.(map[string]any)
 			glow := Glow{ID: str(gm["id"]), X: num(gm["x"]), Y: num(gm["y"]), R: num(gm["r"]), Color: str(gm["color"]), Intensity: num(gm["intensity"])}
+			if t := str(gm["contact_bind"]); t != "" {
+				e, err := ParseExpr(t)
+				if err != nil {
+					return nil, fmt.Errorf("glow %s contact_bind: %v", glow.ID, err)
+				}
+				glow.ContactBind = e
+			}
 			if t := str(gm["bind"]); t != "" {
 				e, err := ParseExpr(t)
 				if err != nil {
@@ -209,7 +228,42 @@ func clamp01(f float64) float64 {
 	return f
 }
 
-// Evaluate evaluates zone tint and glow bind expressions of a view against env. A null result
+// EvaluateContact evaluates the contact_tint and contact_bind expressions of a view for one contact
+// (its Space.Contacts entry). Own-ship tint/bind are NOT evaluated and every @ reference reads
+// null (spec 7.2.3): never call Evaluate for another ship's art, it would show the own ship's damage.
+func (s *Sprite) EvaluateContact(view string, contact any) Amounts {
+	a := Amounts{Zones: map[string]float64{}, Glows: map[string]float64{}}
+	b := s.Body(view)
+	if b == nil {
+		return a
+	}
+	env := &Env{Contact: contact}
+	for _, z := range b.Zones {
+		v := 0.0
+		if z.ContactTint != nil {
+			if f, ok := z.ContactTint.Eval(env).(float64); ok {
+				v = clamp01(f)
+			}
+		}
+		a.Zones[z.ID] = v
+	}
+	for _, g := range b.Glows {
+		v := g.Intensity
+		if v == 0 {
+			v = 1
+		}
+		if g.ContactBind != nil {
+			if f, ok := g.ContactBind.Eval(env).(float64); ok {
+				v = f
+			}
+		}
+		a.Glows[g.ID] = clamp01(v)
+	}
+	return a
+}
+
+// Evaluate evaluates zone tint and glow bind expressions of a view against env. OWN SHIP ONLY (the
+// schematic widget); for contact art use EvaluateContact. A null result
 // leaves a zone untinted (0) and a glow at its own default intensity (spec 7.2.3). Results are
 // clamped to 0..1.
 func (s *Sprite) Evaluate(view string, env *Env) Amounts {

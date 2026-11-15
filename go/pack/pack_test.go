@@ -310,3 +310,28 @@ func TestBuiltinIsGeneratedFromReferencePacks(t *testing.T) {
 		t.Errorf("%d built-in screens, want 14: %v", len(BuiltinScreenIDs()), BuiltinScreenIDs())
 	}
 }
+
+func TestContactTintIsSeparateFromOwnShip(t *testing.T) {
+	raw := `{"format":1,"id":"c","kind":"ship","size_m":50,"viewBox":[0,0,100,100],
+	"layers":[{"id":"l","shapes":[{"type":"rect","x":10,"y":10,"w":50,"h":50,"fill":"#ffffff","zone":"hull"}]}],
+	"zones":[{"id":"hull","color":"#ff0000","tint":"1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max","contact_tint":"1 - $contact.integrity.hull"}],
+	"glows":[{"id":"eng","x":10,"y":10,"r":5,"color":"#00ffff","bind":"@Space.Power:groups.6.pct/100","contact_bind":"$contact.speed > 0 ? 1 : 0.2"}]}`
+	sp, err := ParseSprite("c", []byte(raw), Tokens{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contact := map[string]any{"integrity": map[string]any{"hull": 0.25}, "speed": 10.0}
+	a := sp.EvaluateContact("", contact)
+	if math.Abs(a.Zones["hull"]-0.75) > 1e-9 || a.Glows["eng"] != 1 {
+		t.Errorf("contact amounts %+v", a)
+	}
+	own := sp.Evaluate("", &Env{Docs: damageDocs()})
+	if math.Abs(own.Zones["hull"]-(1-806.16/875)) > 1e-9 {
+		t.Errorf("own amounts %+v", own)
+	}
+	// a contact without data stays untinted; @ refs are null on contacts
+	none := sp.EvaluateContact("", nil)
+	if none.Zones["hull"] != 0 || none.Glows["eng"] != 0.2 {
+		t.Errorf("empty contact: %+v", none)
+	}
+}

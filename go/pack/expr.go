@@ -61,6 +61,9 @@ type Env struct {
 	UI map[string]any
 	// Row, Value and Index are the locals $row, $value, $index of an event or a list row.
 	Row, Value, Index any
+	// Contact is $contact: the Space.Contacts entry of the contact being drawn. Only sprite
+	// contact_tint / contact_bind expressions use it (spec 7.2.3); there @ references are null.
+	Contact any
 	// Budget, when non-nil, is decremented per node evaluated; at zero evaluation yields null and
 	// Exhausted is set (spec 10.3: 4096 node evaluations per frame per screen).
 	Budget    *int
@@ -578,6 +581,8 @@ func (env *Env) eval(n *enode) any {
 			root = env.Value
 		case "index":
 			root = env.Index
+		case "contact":
+			root = env.Contact
 		}
 		return lookup(root, n.path)
 	case nTern:
