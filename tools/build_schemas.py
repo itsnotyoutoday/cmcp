@@ -759,7 +759,9 @@ ERA_OPTION = {"oneOf": [
 add("era-map", obj({
     "format": {"const": 1}, "id": c("ident"), "title": S,
     "folder": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$", "description": "conventional sub-folder of the local sound folder"},
-    "notes": S, "events": mp(arr(ERA_OPTION, minItems=1, maxItems=6), r"^[a-z][a-z0-9_]{0,31}$")},
+    "notes": S, "events": mp(arr(ERA_OPTION, minItems=1, maxItems=6), r"^[a-z][a-z0-9_]{0,31}$"),
+    "unmapped": arr(c("ident"), description="events the map deliberately leaves out (informational)"),
+    "confidence": mp({"type": "number", "minimum": 0, "maximum": 1}, r"^[a-z][a-z0-9_]{0,31}$")},
     ["format", "id", "events"]),
     "CMCP era sound map: event -> file names in the player's own local sound folder. Contains no audio.")
 index["documents"]["era-map"] = "era-map.json"

@@ -528,10 +528,15 @@ eras = {
                                                                          {"at_s": 45, "file": "klingon/red_alert_b.wav", "loop": True, "crossfade_ms": 800}]),
     "romulan": era("romulan", "Romulan-style", "romulan", [{"at_s": 0, "file": "romulan/red_alert.wav", "loop": True}]),
     "ferengi": era("ferengi", "Ferengi-style", "ferengi", [{"at_s": 0, "file": "ferengi/red_alert.wav", "loop": True}]),
+    "any": era("any", "Generic fallback (era-independent sounds)", "any", [{"at_s": 0, "file": "any/red_alert.wav", "loop": True}],
+               "The generic era: tried when the active era has no usable file for an event."),
 }
+eras["any"]["unmapped"] = ["torpedo_travel", "tractor_release"]
+for _ev in ("torpedo_travel", "tractor_release"):
+    eras["any"]["events"].pop(_ev, None)
 for k, v in eras.items():
     dump(os.path.join(EX, "era-maps", k + ".json"), v)
-dump(os.path.join(EX, "era-maps", "index.json"), {"format": 1, "theme_to_era": {"tos": "tos", "tng": "tng", "soft": "tng", "ops": "tng", "ds9": "ds9", "voy": "voy",
+dump(os.path.join(EX, "era-maps", "index.json"), {"format": 1, "generic_era": "any", "theme_to_era": {"tos": "tos", "tng": "tng", "soft": "tng", "ops": "tng", "ds9": "ds9", "voy": "voy",
                                                                            "klingon": "klingon", "romulan": "romulan", "ferengi": "ferengi"}, "default": "tng"})
 
 # ----------------------------------------------------------------------------- control messages

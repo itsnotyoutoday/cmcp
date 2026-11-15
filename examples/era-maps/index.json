@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "generic_era": "any",
   "theme_to_era": {
     "tos": "tos",
     "tng": "tng",
