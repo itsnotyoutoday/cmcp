@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 100 60" data-id="markers" data-size-m="30">
+  <g id="a" data-fill="@color.panel" data-stroke="@color.accent2" stroke-width="1">
+    <g data-zone="wing" data-zone-color="#f003" data-tint="1 - @Space.Damage.Stat:systems.Wing.cur / @Space.Damage.Stat:systems.Wing.max" data-label="Wing">
+      <rect x="0" y="0" width="30" height="20"/>
+      <path d="M0 30 L30 30 L15 50 Z" data-fill="@color.warn"/>
+    </g>
+    <rect x="40" y="0" width="20" height="20" inkscape:label="zone:core"/>
+    <rect x="70" y="0" width="20" height="20" id="zone:invisible" fill="none" stroke="none"/>
+    <g transform="translate(50 30) scale(2)"><circle data-glow="lamp" cx="2" cy="2" r="3" fill="#ff0" data-intensity="0.5" data-bind="@Space.Power:groups.1.pct / 100"/></g>
+    <circle inkscape:label="glow:beam" cx="90" cy="50" r="4" data-fill="@color.ok"/>
+    <rect x="80" y="30" width="10" height="10" fill="#00f" fill-opacity="0.5" stroke="#fff" opacity="0.5"/>
+    <rect x="80" y="45" width="5" height="5" display="none"/>
+  </g>
+</svg>

@@ -1,0 +1,97 @@
+{
+  "format": 1,
+  "id": "features",
+  "kind": "ship",
+  "size_m": 40,
+  "viewBox": [0,0,100,60],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "hull",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M 10 10 H 50 V 30 A 10 10 0 0 1 40 40 L 10 40 Z",
+          "fill": {
+            "type": "linear",
+            "x1": 10,
+            "y1": 10,
+            "x2": 10,
+            "y2": 40,
+            "stops": [[0,"#8899aa"],[1,"#22334480"]]
+          },
+          "stroke": {"paint":"#112233","width":1.5,"join":"round"},
+          "zone": "hull_a"
+        },
+        {
+          "type": "rect",
+          "x": 60,
+          "y": 10,
+          "w": 20,
+          "h": 10,
+          "rx": 3,
+          "ry": 3,
+          "fill": "#ff0000",
+          "opacity": 0.5,
+          "transform": "translate(3.66818 -11.927489) rotate(10)",
+          "clip": {"type":"rect","x":0,"y":0,"w":60,"h":30}
+        },
+        {
+          "type": "group",
+          "opacity": 0.8,
+          "transform": "translate(5 5) scale(2)",
+          "children": [{"type":"path","d":"M 0 0 L 10 0 L 10 -5 Z","fill":"#ffd700"}]
+        },
+        {"type":"circle","cx":20,"cy":50,"r":3,"fill":"@color.accent2","zone":"nacelle"},
+        {
+          "type": "ellipse",
+          "cx": 70,
+          "cy": 45,
+          "rx": 8,
+          "ry": 4,
+          "fill": {"type":"radial","cx":230,"cy":45,"r":5.657,"stops":[[0,"#ffffff"],[1,"#000080"]]}
+        },
+        {
+          "type": "polygon",
+          "points": [80,50,90,50,85,58],
+          "fill": "#00ff00",
+          "fillRule": "evenodd",
+          "stroke": {"paint":"#000000","width":0.5}
+        },
+        {
+          "type": "polyline",
+          "points": [1,1,5,5,9,1],
+          "fill": "none",
+          "stroke": {"paint":"#ff0000","width":1}
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 59,
+          "x2": 100,
+          "y2": 59,
+          "fill": "none",
+          "stroke": {"paint":"#ffffff","width":1,"cap":"round"}
+        }
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "hull_a",
+      "tint": "1 - @Space.Damage.Stat:systems.Hull.cur / @Space.Damage.Stat:systems.Hull.max",
+      "label": "Hull"
+    },
+    {"id":"nacelle"}
+  ],
+  "glows": [
+    {
+      "id": "engine",
+      "x": 10,
+      "y": 25,
+      "r": 6,
+      "color": "#66ccff",
+      "bind": "@Space.Power:groups.6.pct / 100"
+    }
+  ]
+}

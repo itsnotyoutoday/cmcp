@@ -77,7 +77,17 @@ func parseXML(data []byte, lim Limits, warn func(int, string, ...any)) (*Node, e
 	var root, cur *Node
 	elems := 0
 	declaredEntities := 0
-	line := func(off int64) int { return 1 + bytes.Count(data[:min(int(off), len(data))], []byte{'\n'}) }
+	// line numbers are computed incrementally: offsets only grow, so the whole
+	// file is scanned once (a per-element rescan would be quadratic)
+	lastOff, lastLine := 0, 1
+	line := func(off int64) int {
+		o := min(int(off), len(data))
+		if o > lastOff {
+			lastLine += bytes.Count(data[lastOff:o], []byte{'\n'})
+			lastOff = o
+		}
+		return lastLine
+	}
 	for {
 		off := d.InputOffset()
 		tok, err := d.Token()

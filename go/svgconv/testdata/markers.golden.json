@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "id": "markers",
+  "kind": "ship",
+  "size_m": 30,
+  "viewBox": [0,0,100,60],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "a",
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 30,
+          "h": 20,
+          "fill": "@color.panel",
+          "stroke": {"paint":"@color.accent2","width":1},
+          "zone": "wing"
+        },
+        {
+          "type": "path",
+          "d": "M 0 30 L 30 30 L 15 50 Z",
+          "fill": "@color.warn",
+          "stroke": {"paint":"@color.accent2","width":1},
+          "zone": "wing"
+        },
+        {
+          "type": "rect",
+          "x": 40,
+          "y": 0,
+          "w": 20,
+          "h": 20,
+          "fill": "@color.panel",
+          "stroke": {"paint":"@color.accent2","width":1},
+          "zone": "core"
+        },
+        {"type":"rect","x":70,"y":0,"w":20,"h":20,"fill":"none","zone":"invisible"},
+        {
+          "type": "group",
+          "opacity": 0.5,
+          "children": [
+            {
+              "type": "rect",
+              "x": 80,
+              "y": 30,
+              "w": 10,
+              "h": 10,
+              "fill": "#0000ff80",
+              "stroke": {"paint":"#ffffff","width":1}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "wing",
+      "color": "#f003",
+      "tint": "1 - @Space.Damage.Stat:systems.Wing.cur / @Space.Damage.Stat:systems.Wing.max",
+      "label": "Wing"
+    },
+    {"id":"core"},
+    {"id":"invisible"}
+  ],
+  "glows": [
+    {
+      "id": "lamp",
+      "x": 54,
+      "y": 34,
+      "r": 6,
+      "color": "#ffff00",
+      "intensity": 0.5,
+      "bind": "@Space.Power:groups.1.pct / 100"
+    },
+    {"id":"beam","x":90,"y":50,"r":4,"color":"@color.ok"}
+  ]
+}

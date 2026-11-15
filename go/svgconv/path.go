@@ -31,7 +31,7 @@ var argCount = map[byte]int{'M': 2, 'L': 2, 'H': 1, 'V': 1, 'C': 6, 'S': 4, 'Q':
 // commands, explicit repetition and numbers rounded to 3 decimals. It returns
 // the new data, the number of segments (arcs counted as 4), and the bounding
 // box (curves sampled).
-func normalizePath(d string, maxSeg int) (string, int, bbox, error) {
+func normalizePath(d string, maxSeg int, maxCoord float64) (string, int, bbox, error) {
 	var out strings.Builder
 	var bb bbox
 	segs := 0
@@ -191,6 +191,9 @@ func normalizePath(d string, maxSeg int) (string, int, bbox, error) {
 		for _, a := range args {
 			if !finite(a) {
 				return "", 0, bb, fmt.Errorf("non-finite number in path")
+			}
+			if math.Abs(a) > maxCoord {
+				return "", 0, bb, &limitErr{fmt.Sprintf("path coordinate %g exceeds %g", a, maxCoord)}
 			}
 		}
 		if !finite(cx) || !finite(cy) {

@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "id": "gradients",
+  "kind": "icon",
+  "viewBox": [0,0,100,100],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "g",
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 40,
+          "h": 40,
+          "fill": {
+            "type": "linear",
+            "x1": 0,
+            "y1": 0,
+            "x2": 40,
+            "y2": 40,
+            "stops": [[0,"#ff0000"],[0.5,"#00ff0080"],[0.5,"#0000ff"]],
+            "spread": "reflect"
+          }
+        },
+        {
+          "type": "rect",
+          "x": 50,
+          "y": 0,
+          "w": 40,
+          "h": 40,
+          "fill": {
+            "type": "linear",
+            "x1": 15,
+            "y1": 5,
+            "x2": 95,
+            "y2": 5,
+            "stops": [[0,"#ff000080"],[0.5,"#00ff0040"],[0.5,"#0000ff80"]],
+            "spread": "repeat"
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 75,
+          "cy": 75,
+          "r": 20,
+          "fill": {"type":"radial","cx":77.745,"cy":85.245,"r":22,"stops":[[0,"#ffffff"],[1,"#000000"]]},
+          "stroke": {
+            "paint": {
+              "type": "linear",
+              "x1": 55,
+              "y1": 55,
+              "x2": 95,
+              "y2": 95,
+              "stops": [[0,"#ff0000"],[0.5,"#00ff0080"],[0.5,"#0000ff"]],
+              "spread": "reflect"
+            },
+            "width": 3
+          }
+        },
+        {"type":"rect","x":0,"y":50,"w":20,"h":20,"fill":"#ffa500"},
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 75,
+          "w": 20,
+          "h": 20,
+          "fill": {
+            "type": "linear",
+            "x1": 0,
+            "y1": 75,
+            "x2": 20,
+            "y2": 75,
+            "stops": [[0,"@color.accent"],[1,"#000000"]]
+          }
+        },
+        {"type":"rect","x":25,"y":50,"w":20,"h":20,"fill":"#123456"}
+      ]
+    }
+  ]
+}

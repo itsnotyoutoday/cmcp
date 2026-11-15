@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-id="paths" data-kind="icon">
+  <g id="p">
+    <!-- compact numbers, implicit lineto after M, relative commands, repeated args -->
+    <path d="m10 10 20 0 0 20-20 0z M50.5.5.5 10.25h10v10H40V30z" fill="#fff"/>
+    <!-- cubic, smooth cubic, quad, smooth quad -->
+    <path d="M10 60C20 40 40 40 50 60s30 20 40 0 q10 -20 20 0 t20 0" fill="none" stroke="#0f0"/>
+    <!-- arcs with flags packed against numbers, relative and absolute -->
+    <path d="M20 80a5 5 0 1 0 10 0a5 5 0 10-10 0M60 80A10 5 30 0 1 80 80" fill="none" stroke="red" stroke-width="2"/>
+    <!-- exponent numbers and plus signs -->
+    <path d="M1e1 +5.0e0 L2.5E1,+10" fill="none" stroke="#00f"/>
+  </g>
+</svg>

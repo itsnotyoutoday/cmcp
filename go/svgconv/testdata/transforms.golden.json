@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "transforms",
+  "kind": "icon",
+  "viewBox": [0,0,100,100],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "t",
+      "transform": "translate(10 10)",
+      "shapes": [
+        {
+          "type": "group",
+          "transform": "rotate(90) scale(2)",
+          "children": [
+            {
+              "type": "rect",
+              "x": 0,
+              "y": 0,
+              "w": 5,
+              "h": 5,
+              "fill": "#ff0000",
+              "transform": "translate(1 1)"
+            }
+          ]
+        },
+        {
+          "type": "rect",
+          "x": 20,
+          "y": 0,
+          "w": 10,
+          "h": 10,
+          "fill": "#00ff00",
+          "transform": "matrix(1 0 0.57735 1 0 0)"
+        },
+        {
+          "type": "rect",
+          "x": 40,
+          "y": 0,
+          "w": 10,
+          "h": 10,
+          "fill": "#0000ff",
+          "transform": "translate(5 5) scale(2 3)"
+        },
+        {
+          "type": "rect",
+          "x": 60,
+          "y": 0,
+          "w": 10,
+          "h": 10,
+          "fill": "#808080",
+          "transform": "matrix(0.353553 0.353553 -1.414214 1.414214 22.573593 -44.497475)"
+        },
+        {"type":"rect","x":0,"y":40,"w":10,"h":10,"fill":"#ffd700","transform":"scale(-1 1)"},
+        {
+          "type": "rect",
+          "x": 30,
+          "y": 40,
+          "w": 10,
+          "h": 10,
+          "fill": "#008080",
+          "transform": "translate(10 0)"
+        }
+      ]
+    }
+  ]
+}

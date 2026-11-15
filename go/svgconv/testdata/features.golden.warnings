@@ -1,0 +1,3 @@
+line 21: radial gradient #rg is stretched or skewed (non-uniform scale): drawn as a circle of the mean radius
+line 23: stroke-dasharray is not supported: <polyline> is drawn with a solid stroke
+line 24: text is not supported: <text> dropped (convert text to paths in the editor)

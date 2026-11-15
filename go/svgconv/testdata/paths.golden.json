@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "paths",
+  "kind": "icon",
+  "viewBox": [0,0,100,100],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "p",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M 10 10 L 30 10 L 30 30 L 10 30 Z M 50.5 0.5 L 0.5 10.25 H 10.5 V 20.25 H 40 V 30 Z",
+          "fill": "#ffffff"
+        },
+        {
+          "type": "path",
+          "d": "M 10 60 C 20 40 40 40 50 60 S 80 80 90 60 Q 100 40 110 60 T 130 60",
+          "fill": "none",
+          "stroke": {"paint":"#00ff00","width":1}
+        },
+        {
+          "type": "path",
+          "d": "M 20 80 A 5 5 0 1 0 30 80 A 5 5 0 1 0 20 80 M 60 80 A 10 5 30 0 1 80 80",
+          "fill": "none",
+          "stroke": {"paint":"#ff0000","width":2}
+        },
+        {
+          "type": "path",
+          "d": "M 10 5 L 25 10",
+          "fill": "none",
+          "stroke": {"paint":"#0000ff","width":1}
+        }
+      ]
+    }
+  ]
+}
