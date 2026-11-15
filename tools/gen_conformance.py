@@ -1073,13 +1073,45 @@ for _m in ("full", "edge", "off"):
             _rc.append({"name": "%s-%s%s" % (_m, _a, "-with-yellow-set" if _y else ""), "mode": _m, "alert": _a, "yellow": bool(_y),
                         "expect": _ref.alert_palette(_N, _R, _m, _a, _y), "edge": _ref.alert_edge_colour("#ff7a3a", _m, _a, _y)})
 dump("recolour.json", {
-    "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; a pulsing theme (alert_pulse) pulses the frame on red + full, slower in calm mode, not at all under reduced motion.",
+    "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; the pulse (alert-pulse.json) runs in every mode but off, on red and yellow.",
     "normal": _N, "red": _R, "yellow": _Y, "theme_edge": "#ff7a3a", "edge_roles": list(_ref.EDGE_ROLES),
     "effective": [{"player": p_, "theme": t_, "expect": _ref.effective_recolour(p_, t_)} for p_ in (None, "theme", "full", "edge", "off") for t_ in ("full", "edge", "off")],
     "palettes": _rc,
     "plans": [{"name": "%s-%s%s%s" % (m_, a_, "-calm" if c_ else "", "-reduced" if r_ else ""), "alert": a_, "mode": m_, "calm": c_, "reduced": r_, "pulse": True, "expect": _ref.alert_plan(a_, m_, c_, r_, 800, True)}
               for m_ in ("full", "edge", "off") for a_ in ("yellow", "red") for c_, r_ in ((False, False), (True, False), (False, True))],
-    "reference_themes": {"tng": ["full", False], "soft": ["full", False], "ops": ["full", False], "tos": ["full", False], "klingon": ["full", True], "romulan": ["edge", False], "ferengi": ["edge", False], "frontier": ["full", False]}})
+    "reference_themes": {"tng": "full", "soft": "full", "ops": "full", "tos": "full", "klingon": "full", "romulan": "edge", "ferengi": "edge", "frontier": "full"}})
+
+# ---- alert-pulse.json: the red-alert pulse (19.3, 6.17)
+_PT = {"default": None, "klingon": {"period_ms": 800, "depth": 0.5}, "soft": {"period_ms": 1400, "depth": 0.25}, "yellow-off": {"yellow": "off"}, "disabled": {"enabled": False}}
+_TS = [0, 250, 500, 750, 1000, 1500, 2000, 2500]
+_ap = []
+for _cls in ("gpu", "cell"):
+    for _al in ("red", "yellow"):
+        for _calm in (False, True):
+            for _k, _tp in _PT.items():
+                if _k in ("yellow-off", "disabled") and (_al == "red" or _calm):
+                    continue
+                for _pl in ((None,) if _k not in ("disabled",) else (None, "on")):
+                    _ap.append({"name": "%s-%s%s-%s%s" % (_cls, _al, "-calm" if _calm else "", _k, "-player-on" if _pl else ""), "cls": _cls, "alert": _al, "calm": _calm, "theme_pulse": _tp, "player": _pl,
+                                "samples": [{"t": t_, "expect": _ref.alert_pulse(_al, t_, _cls, _tp, _pl, _calm)} for t_ in _TS]})
+_steady = []
+for _n_, _kw in [("reduced-motion-is-steady", {"reduced": True}), ("green-never-pulses", {"alert": "green"}), ("recolour-off-never-pulses", {"mode": "off"}), ("player-off", {"player": "off"}),
+                 ("theme-disabled", {"theme_pulse": {"enabled": False}}), ("player-on-overrides-a-disabled-theme", {"theme_pulse": {"enabled": False}, "player": "on"}),
+                 ("player-theme-is-the-default", {"player": "theme"})]:
+    _a = dict({"alert": "red", "cls": "gpu", "theme_pulse": None, "player": None, "calm": False, "reduced": False, "mode": "full"}, **_kw)
+    _steady.append({"name": _n_, "args": _a, "t": 250, "expect": _ref.alert_pulse(_a["alert"], 250, _a["cls"], _a["theme_pulse"], _a["player"], _a["calm"], _a["reduced"], _a["mode"])})
+_cols = []
+for _hexa, _hexbg in [("#ff2a2a", "#120204"), ("#c47a2c", "#020805"), ("#ff5a2a", "#0e0502"), ("#ffd24a", "#120204"), ("#ff3b1f", "#140808"), ("#5a2a2a", "#140808")]:
+    for _lv in (1.0, 0.65, 0.5, 0.2):
+        _c = _ref.pulse_colour(_hexa, _hexbg, _lv)
+        _cols.append({"alert": _hexa, "bg": _hexbg, "level": _lv, "expect": _c, "contrast": round(_ref.contrast(_c, _hexbg), 2)})
+dump("alert-pulse.json", {
+    "description": "The red-alert pulse (spec 19.3, 6.17). Red alert pulses by DEFAULT in every theme and both render classes; yellow is slower and gentler. It drives the alert pill, the alert edge/frame and the roles r and x, identically in `full` and `edge` recolour mode. `t` is the time (ms) since the CURRENT alert level started (it restarts at every level change). Theme field `alert_pulse` {enabled (default true), period_ms (1000; 400-4000), depth (0.35; 0.1-0.8), yellow (gentle|off)}; player setting `alert_pulse` theme (default) | on | off. Formulas: period P = period_ms, yellow x2, calm x2, cell P = max(P, 1000 x calm x yellow-factor); depth D = depth, yellow x0.5; gpu level = 1 - D (1 - cos(2 pi t / P)) / 2 (smooth, 1 at t = 0); cell phase on while (t mod P) < P/2 then dim, level 1 on and 1 - D dim (a 1 s cadence: 500 ms on, 500 ms dim). Steady (level 1) for green alert, recolour off, pulse disabled, and REDUCED MOTION. The pulsing colour is a blend from the background (level 0) to the alert colour (level 1), raised until its contrast against the background is at least 3:1 so the dim phase stays readable (pulse_colour).",
+    "default": _ref.PULSE_DEFAULT, "range": _ref.PULSE_RANGE, "roles": list(_ref.PULSE_ROLES), "cell_min_ms": _ref.CELL_PULSE_MIN_MS, "contrast_floor": _ref.PULSE_CONTRAST_FLOOR,
+    "enabled": [{"player": p_, "theme": t_, "expect": _ref.pulse_enabled(p_, t_)} for p_ in (None, "theme", "on", "off") for t_ in (None, {"enabled": True}, {"enabled": False})],
+    "cell_boundaries": [{"t": t_, "expect": _ref.alert_pulse("red", t_, "cell")["phase"]} for t_ in (0, 499, 500, 999, 1000, 1499, 1500)],
+    "cases": _ap, "steady": _steady, "colours": _cols,
+    "reference_themes": {k: v for k, v in {"tng": {"enabled": True, "period_ms": 1000, "depth": 0.35, "yellow": "gentle"}, "soft": {"enabled": True, "period_ms": 1400, "depth": 0.25, "yellow": "gentle"}, "ops": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}, "tos": {"enabled": True, "period_ms": 800, "depth": 0.45, "yellow": "gentle"}, "klingon": {"enabled": True, "period_ms": 800, "depth": 0.5, "yellow": "gentle"}, "romulan": {"enabled": True, "period_ms": 1400, "depth": 0.3, "yellow": "gentle"}, "ferengi": {"enabled": True, "period_ms": 1200, "depth": 0.3, "yellow": "gentle"}, "frontier": {"enabled": True, "period_ms": 1000, "depth": 0.4, "yellow": "gentle"}}.items()}})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {

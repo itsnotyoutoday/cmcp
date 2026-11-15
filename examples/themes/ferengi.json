@@ -3508,6 +3508,12 @@
   "mono": 16
  },
  "alert_recolour": "edge",
+ "alert_pulse": {
+  "enabled": true,
+  "period_ms": 1200,
+  "depth": 0.3,
+  "yellow": "gentle"
+ },
  "alert_control": {
   "x": 40,
   "y": 476,

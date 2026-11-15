@@ -2146,6 +2146,12 @@
   }
  },
  "alert_recolour": "full",
+ "alert_pulse": {
+  "enabled": true,
+  "period_ms": 1000,
+  "depth": 0.4,
+  "yellow": "gentle"
+ },
  "alert_control": {
   "x": 30,
   "y": 388,

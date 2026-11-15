@@ -1,0 +1,3014 @@
+{
+ "description": "The red-alert pulse (spec 19.3, 6.17). Red alert pulses by DEFAULT in every theme and both render classes; yellow is slower and gentler. It drives the alert pill, the alert edge/frame and the roles r and x, identically in `full` and `edge` recolour mode. `t` is the time (ms) since the CURRENT alert level started (it restarts at every level change). Theme field `alert_pulse` {enabled (default true), period_ms (1000; 400-4000), depth (0.35; 0.1-0.8), yellow (gentle|off)}; player setting `alert_pulse` theme (default) | on | off. Formulas: period P = period_ms, yellow x2, calm x2, cell P = max(P, 1000 x calm x yellow-factor); depth D = depth, yellow x0.5; gpu level = 1 - D (1 - cos(2 pi t / P)) / 2 (smooth, 1 at t = 0); cell phase on while (t mod P) < P/2 then dim, level 1 on and 1 - D dim (a 1 s cadence: 500 ms on, 500 ms dim). Steady (level 1) for green alert, recolour off, pulse disabled, and REDUCED MOTION. The pulsing colour is a blend from the background (level 0) to the alert colour (level 1), raised until its contrast against the background is at least 3:1 so the dim phase stays readable (pulse_colour).",
+ "default": {
+  "enabled": true,
+  "period_ms": 1000,
+  "depth": 0.35,
+  "yellow": "gentle"
+ },
+ "range": {
+  "period_ms": [
+   400,
+   4000
+  ],
+  "depth": [
+   0.1,
+   0.8
+  ]
+ },
+ "roles": [
+  "r",
+  "x"
+ ],
+ "cell_min_ms": 1000,
+ "contrast_floor": 3.0,
+ "enabled": [
+  {
+   "player": null,
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": null,
+   "theme": {
+    "enabled": true
+   },
+   "expect": true
+  },
+  {
+   "player": null,
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "theme",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "enabled": true
+   },
+   "expect": true
+  },
+  {
+   "player": "theme",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  },
+  {
+   "player": "on",
+   "theme": null,
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "enabled": true
+   },
+   "expect": true
+  },
+  {
+   "player": "on",
+   "theme": {
+    "enabled": false
+   },
+   "expect": true
+  },
+  {
+   "player": "off",
+   "theme": null,
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "enabled": true
+   },
+   "expect": false
+  },
+  {
+   "player": "off",
+   "theme": {
+    "enabled": false
+   },
+   "expect": false
+  }
+ ],
+ "cell_boundaries": [
+  {
+   "t": 0,
+   "expect": "on"
+  },
+  {
+   "t": 499,
+   "expect": "on"
+  },
+  {
+   "t": 500,
+   "expect": "dim"
+  },
+  {
+   "t": 999,
+   "expect": "dim"
+  },
+  {
+   "t": 1000,
+   "expect": "on"
+  },
+  {
+   "t": 1499,
+   "expect": "on"
+  },
+  {
+   "t": 1500,
+   "expect": "dim"
+  }
+ ],
+ "cases": [
+  {
+   "name": "gpu-red-default",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-red-klingon",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.6543,
+      "phase": "dim",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.5732,
+      "phase": "dim",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.981,
+      "phase": "on",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "on",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9268,
+      "phase": "on",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 800
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9268,
+      "phase": "on",
+      "period_ms": 800
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-red-soft",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9292,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.7971,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.7531,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.8472,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9876,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.7624,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9028,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-red-calm-default",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9487,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.7013,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-red-calm-klingon",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.8889,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.6543,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.5048,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.5732,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.981,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.519,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-red-calm-soft",
+   "cls": "gpu",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9808,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9292,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.861,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.7971,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.7531,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.8472,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9727,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-default",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9744,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.8506,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-klingon",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9444,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.8272,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.7524,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.7866,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9905,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.875,
+      "phase": "on",
+      "period_ms": 1600
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.7595,
+      "phase": "dim",
+      "period_ms": 1600
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-soft",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9904,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9646,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.9305,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.8985,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.8766,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.9236,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9864,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-yellow-off",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "yellow": "off"
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-disabled",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "enabled": false
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-disabled-player-on",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "enabled": false
+   },
+   "player": "on",
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9744,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.8506,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-calm-default",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9933,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9744,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.946,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.9125,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.8506,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.8506,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-calm-klingon",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9852,
+      "phase": "on",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9444,
+      "phase": "on",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.8873,
+      "phase": "on",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.8272,
+      "phase": "dim",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.7524,
+      "phase": "dim",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.7866,
+      "phase": "dim",
+      "period_ms": 3200
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.8994,
+      "phase": "on",
+      "period_ms": 3200
+     }
+    }
+   ]
+  },
+  {
+   "name": "gpu-yellow-calm-soft",
+   "cls": "gpu",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 0.9976,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.9904,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.9791,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.9646,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.9305,
+      "phase": "dim",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.8985,
+      "phase": "dim",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.8785,
+      "phase": "dim",
+      "period_ms": 5600
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-default",
+   "cls": "cell",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-klingon",
+   "cls": "cell",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 1000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-soft",
+   "cls": "cell",
+   "alert": "red",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 1400
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 1400
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-calm-default",
+   "cls": "cell",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.65,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-calm-klingon",
+   "cls": "cell",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.5,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-red-calm-soft",
+   "cls": "cell",
+   "alert": "red",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-default",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-klingon",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-soft",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.875,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.875,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.875,
+      "phase": "dim",
+      "period_ms": 2800
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-yellow-off",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "yellow": "off"
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-disabled",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "enabled": false
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": false,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-disabled-player-on",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": false,
+   "theme_pulse": {
+    "enabled": false
+   },
+   "player": "on",
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 2000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-calm-default",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": null,
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.825,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-calm-klingon",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 800,
+    "depth": 0.5
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 0.75,
+      "phase": "dim",
+      "period_ms": 4000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cell-yellow-calm-soft",
+   "cls": "cell",
+   "alert": "yellow",
+   "calm": true,
+   "theme_pulse": {
+    "period_ms": 1400,
+    "depth": 0.25
+   },
+   "player": null,
+   "samples": [
+    {
+     "t": 0,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 250,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 750,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 1000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 1500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 2000,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    },
+    {
+     "t": 2500,
+     "expect": {
+      "active": true,
+      "level": 1.0,
+      "phase": "on",
+      "period_ms": 5600
+     }
+    }
+   ]
+  }
+ ],
+ "steady": [
+  {
+   "name": "reduced-motion-is-steady",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": null,
+    "player": null,
+    "calm": false,
+    "reduced": true,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": false,
+    "level": 1.0,
+    "phase": "on",
+    "period_ms": null
+   }
+  },
+  {
+   "name": "green-never-pulses",
+   "args": {
+    "alert": "green",
+    "cls": "gpu",
+    "theme_pulse": null,
+    "player": null,
+    "calm": false,
+    "reduced": false,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": false,
+    "level": 1.0,
+    "phase": "on",
+    "period_ms": null
+   }
+  },
+  {
+   "name": "recolour-off-never-pulses",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": null,
+    "player": null,
+    "calm": false,
+    "reduced": false,
+    "mode": "off"
+   },
+   "t": 250,
+   "expect": {
+    "active": false,
+    "level": 1.0,
+    "phase": "on",
+    "period_ms": null
+   }
+  },
+  {
+   "name": "player-off",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": null,
+    "player": "off",
+    "calm": false,
+    "reduced": false,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": false,
+    "level": 1.0,
+    "phase": "on",
+    "period_ms": null
+   }
+  },
+  {
+   "name": "theme-disabled",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": {
+     "enabled": false
+    },
+    "player": null,
+    "calm": false,
+    "reduced": false,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": false,
+    "level": 1.0,
+    "phase": "on",
+    "period_ms": null
+   }
+  },
+  {
+   "name": "player-on-overrides-a-disabled-theme",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": {
+     "enabled": false
+    },
+    "player": "on",
+    "calm": false,
+    "reduced": false,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": true,
+    "level": 0.825,
+    "phase": "on",
+    "period_ms": 1000
+   }
+  },
+  {
+   "name": "player-theme-is-the-default",
+   "args": {
+    "alert": "red",
+    "cls": "gpu",
+    "theme_pulse": null,
+    "player": "theme",
+    "calm": false,
+    "reduced": false,
+    "mode": "full"
+   },
+   "t": 250,
+   "expect": {
+    "active": true,
+    "level": 0.825,
+    "phase": "on",
+    "period_ms": 1000
+   }
+  }
+ ],
+ "colours": [
+  {
+   "alert": "#ff2a2a",
+   "bg": "#120204",
+   "level": 1.0,
+   "expect": "#ff2a2a",
+   "contrast": 5.42
+  },
+  {
+   "alert": "#ff2a2a",
+   "bg": "#120204",
+   "level": 0.65,
+   "expect": "#b31d1e",
+   "contrast": 3.0
+  },
+  {
+   "alert": "#ff2a2a",
+   "bg": "#120204",
+   "level": 0.5,
+   "expect": "#b31d1e",
+   "contrast": 3.0
+  },
+  {
+   "alert": "#ff2a2a",
+   "bg": "#120204",
+   "level": 0.2,
+   "expect": "#b31d1e",
+   "contrast": 3.0
+  },
+  {
+   "alert": "#c47a2c",
+   "bg": "#020805",
+   "level": 1.0,
+   "expect": "#c47a2c",
+   "contrast": 5.93
+  },
+  {
+   "alert": "#c47a2c",
+   "bg": "#020805",
+   "level": 0.65,
+   "expect": "#80521e",
+   "contrast": 3.02
+  },
+  {
+   "alert": "#c47a2c",
+   "bg": "#020805",
+   "level": 0.5,
+   "expect": "#80521e",
+   "contrast": 3.02
+  },
+  {
+   "alert": "#c47a2c",
+   "bg": "#020805",
+   "level": 0.2,
+   "expect": "#80521e",
+   "contrast": 3.02
+  },
+  {
+   "alert": "#ff5a2a",
+   "bg": "#0e0502",
+   "level": 1.0,
+   "expect": "#ff5a2a",
+   "contrast": 6.48
+  },
+  {
+   "alert": "#ff5a2a",
+   "bg": "#0e0502",
+   "level": 0.65,
+   "expect": "#ab3c1c",
+   "contrast": 3.26
+  },
+  {
+   "alert": "#ff5a2a",
+   "bg": "#0e0502",
+   "level": 0.5,
+   "expect": "#a33a1b",
+   "contrast": 3.05
+  },
+  {
+   "alert": "#ff5a2a",
+   "bg": "#0e0502",
+   "level": 0.2,
+   "expect": "#a33a1b",
+   "contrast": 3.05
+  },
+  {
+   "alert": "#ffd24a",
+   "bg": "#120204",
+   "level": 1.0,
+   "expect": "#ffd24a",
+   "contrast": 14.06
+  },
+  {
+   "alert": "#ffd24a",
+   "bg": "#120204",
+   "level": 0.65,
+   "expect": "#ac8932",
+   "contrast": 6.16
+  },
+  {
+   "alert": "#ffd24a",
+   "bg": "#120204",
+   "level": 0.5,
+   "expect": "#896a27",
+   "contrast": 4.01
+  },
+  {
+   "alert": "#ffd24a",
+   "bg": "#120204",
+   "level": 0.2,
+   "expect": "#735721",
+   "contrast": 3.01
+  },
+  {
+   "alert": "#ff3b1f",
+   "bg": "#140808",
+   "level": 1.0,
+   "expect": "#ff3b1f",
+   "contrast": 5.52
+  },
+  {
+   "alert": "#ff3b1f",
+   "bg": "#140808",
+   "level": 0.65,
+   "expect": "#b12a17",
+   "contrast": 3.01
+  },
+  {
+   "alert": "#ff3b1f",
+   "bg": "#140808",
+   "level": 0.5,
+   "expect": "#b12a17",
+   "contrast": 3.01
+  },
+  {
+   "alert": "#ff3b1f",
+   "bg": "#140808",
+   "level": 0.2,
+   "expect": "#b12a17",
+   "contrast": 3.01
+  },
+  {
+   "alert": "#5a2a2a",
+   "bg": "#140808",
+   "level": 1.0,
+   "expect": "#5a2a2a",
+   "contrast": 1.68
+  },
+  {
+   "alert": "#5a2a2a",
+   "bg": "#140808",
+   "level": 0.65,
+   "expect": "#5a2a2a",
+   "contrast": 1.68
+  },
+  {
+   "alert": "#5a2a2a",
+   "bg": "#140808",
+   "level": 0.5,
+   "expect": "#5a2a2a",
+   "contrast": 1.68
+  },
+  {
+   "alert": "#5a2a2a",
+   "bg": "#140808",
+   "level": 0.2,
+   "expect": "#5a2a2a",
+   "contrast": 1.68
+  }
+ ],
+ "reference_themes": {
+  "tng": {
+   "enabled": true,
+   "period_ms": 1000,
+   "depth": 0.35,
+   "yellow": "gentle"
+  },
+  "soft": {
+   "enabled": true,
+   "period_ms": 1400,
+   "depth": 0.25,
+   "yellow": "gentle"
+  },
+  "ops": {
+   "enabled": true,
+   "period_ms": 1000,
+   "depth": 0.4,
+   "yellow": "gentle"
+  },
+  "tos": {
+   "enabled": true,
+   "period_ms": 800,
+   "depth": 0.45,
+   "yellow": "gentle"
+  },
+  "klingon": {
+   "enabled": true,
+   "period_ms": 800,
+   "depth": 0.5,
+   "yellow": "gentle"
+  },
+  "romulan": {
+   "enabled": true,
+   "period_ms": 1400,
+   "depth": 0.3,
+   "yellow": "gentle"
+  },
+  "ferengi": {
+   "enabled": true,
+   "period_ms": 1200,
+   "depth": 0.3,
+   "yellow": "gentle"
+  },
+  "frontier": {
+   "enabled": true,
+   "period_ms": 1000,
+   "depth": 0.4,
+   "yellow": "gentle"
+  }
+ }
+}

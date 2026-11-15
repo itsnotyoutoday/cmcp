@@ -1143,17 +1143,63 @@ def run_conformance():
             fail("recolour plan:%s" % c_["name"])
         else:
             ok()
-    for tid_, (mode_, pulse_) in rcj["reference_themes"].items():
+    for tid_, mode_ in rcj["reference_themes"].items():
         for suf_ in ("", ".gpu", ".cell"):
             th_ = load(os.path.join(ROOT, "examples", "themes", tid_ + suf_ + ".json"))
-            if th_.get("alert_recolour") != mode_ or bool(th_.get("alert_pulse", False)) != pulse_:
-                fail("recolour: %s%s alert_recolour/alert_pulse differ from the owner decision" % (tid_, suf_))
+            if th_.get("alert_recolour") != mode_:
+                fail("recolour: %s%s alert_recolour differs from the owner decision" % (tid_, suf_))
             else:
                 ok()
             if "cell" in th_:
                 seg_ = [sg for sg in th_["cell"]["status"]["segments"] if sg["kind"] == "alert"]
                 if not seg_ or seg_[0].get("role") != "r":
                     fail("recolour: %s%s cell alert pill must use role r" % (tid_, suf_))
+    # alert-pulse.json (19.3, 6.17)
+    apj = load(os.path.join(cdir, "alert-pulse.json"))
+    for c_ in apj["enabled"]:
+        if ref.pulse_enabled(c_["player"], c_["theme"]) != c_["expect"]:
+            fail("alert-pulse: enabled %r" % c_)
+        else:
+            ok()
+    for c_ in apj["cell_boundaries"]:
+        if ref.alert_pulse("red", c_["t"], "cell")["phase"] != c_["expect"]:
+            fail("alert-pulse: cell boundary t=%d" % c_["t"])
+        else:
+            ok()
+    for c_ in apj["cases"]:
+        for sm_ in c_["samples"]:
+            got = ref.alert_pulse(c_["alert"], sm_["t"], c_["cls"], c_["theme_pulse"], c_["player"], c_["calm"])
+            if got != sm_["expect"]:
+                fail("alert-pulse:%s t=%d got %r" % (c_["name"], sm_["t"], got))
+            elif got["active"] and not (1 - 0.8 <= got["level"] <= 1.0):
+                fail("alert-pulse:%s level out of range" % c_["name"])
+            else:
+                ok()
+    for c_ in apj["steady"]:
+        a_ = c_["args"]
+        got = ref.alert_pulse(a_["alert"], c_["t"], a_["cls"], a_["theme_pulse"], a_["player"], a_["calm"], a_["reduced"], a_["mode"])
+        if got != c_["expect"]:
+            fail("alert-pulse steady:%s" % c_["name"])
+        else:
+            ok()
+        if c_["name"] in ("reduced-motion-is-steady", "green-never-pulses", "recolour-off-never-pulses", "player-off", "theme-disabled") and (got["active"] or got["level"] != 1.0):
+            fail("alert-pulse steady:%s must be steady" % c_["name"])
+    for c_ in apj["colours"]:
+        got = ref.pulse_colour(c_["alert"], c_["bg"], c_["level"])
+        cr_ = ref.contrast(got, c_["bg"])
+        if got != c_["expect"] or round(cr_, 2) != c_["contrast"]:
+            fail("alert-pulse colour %r" % c_)
+        elif c_["level"] >= 1.0 or cr_ + 1e-6 >= apj["contrast_floor"] or ref.contrast(c_["alert"], c_["bg"]) < apj["contrast_floor"]:
+            ok()
+        else:
+            fail("alert-pulse colour %r is below the contrast floor" % c_)
+    for tid_, tp_ in apj["reference_themes"].items():
+        for suf_ in ("", ".gpu", ".cell"):
+            th_ = load(os.path.join(ROOT, "examples", "themes", tid_ + suf_ + ".json"))
+            if th_.get("alert_pulse") != tp_:
+                fail("alert-pulse: %s%s alert_pulse differs" % (tid_, suf_))
+            else:
+                ok()
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

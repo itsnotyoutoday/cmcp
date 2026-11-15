@@ -1,5 +1,5 @@
 {
- "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; a pulsing theme (alert_pulse) pulses the frame on red + full, slower in calm mode, not at all under reduced motion.",
+ "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; the pulse (alert-pulse.json) runs in every mode but off, on red and yellow.",
  "normal": {
   "p": "#4fe39a",
   "s": "#9fd9b8",
@@ -435,7 +435,7 @@
      "x"
     ],
     "ease_ms": 800,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -452,7 +452,7 @@
      "x"
     ],
     "ease_ms": 2000,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -528,7 +528,7 @@
      "x"
     ],
     "ease_ms": 800,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -545,7 +545,7 @@
      "x"
     ],
     "ease_ms": 2000,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -579,7 +579,7 @@
      "x"
     ],
     "ease_ms": 800,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -596,7 +596,7 @@
      "x"
     ],
     "ease_ms": 2000,
-    "pulse": false
+    "pulse": true
    }
   },
   {
@@ -702,37 +702,13 @@
   }
  ],
  "reference_themes": {
-  "tng": [
-   "full",
-   false
-  ],
-  "soft": [
-   "full",
-   false
-  ],
-  "ops": [
-   "full",
-   false
-  ],
-  "tos": [
-   "full",
-   false
-  ],
-  "klingon": [
-   "full",
-   true
-  ],
-  "romulan": [
-   "edge",
-   false
-  ],
-  "ferengi": [
-   "edge",
-   false
-  ],
-  "frontier": [
-   "full",
-   false
-  ]
+  "tng": "full",
+  "soft": "full",
+  "ops": "full",
+  "tos": "full",
+  "klingon": "full",
+  "romulan": "edge",
+  "ferengi": "edge",
+  "frontier": "full"
  }
 }

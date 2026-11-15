@@ -2130,6 +2130,12 @@
   }
  },
  "alert_recolour": "full",
+ "alert_pulse": {
+  "enabled": true,
+  "period_ms": 800,
+  "depth": 0.45,
+  "yellow": "gentle"
+ },
  "alert_control": {
   "x": 1380,
   "y": 30,

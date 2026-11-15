@@ -1716,6 +1716,12 @@
   "mono": 16
  },
  "alert_recolour": "full",
+ "alert_pulse": {
+  "enabled": true,
+  "period_ms": 1000,
+  "depth": 0.35,
+  "yellow": "gentle"
+ },
  "alert_control": {
   "x": 20,
   "y": 640,

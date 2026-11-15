@@ -2483,12 +2483,86 @@ def alert_edge_colour(theme_edge, mode, alert, yellow=None):
     return theme_edge
 
 
-def alert_plan(alert, mode, calm=False, reduced=False, alert_ms=800, pulse=False):
+PULSE_DEFAULT = {"enabled": True, "period_ms": 1000, "depth": 0.35, "yellow": "gentle"}
+PULSE_RANGE = {"period_ms": (400, 4000), "depth": (0.1, 0.8)}
+PULSE_ROLES = EDGE_ROLES            # the roles that pulse (r, x) plus the alert edge/frame and the alert pill (always role r); in BOTH full and edge mode
+CELL_PULSE_MIN_MS = 1000            # a terminal repaints coarsely: the cell cadence is never faster than one cycle per second
+PULSE_CONTRAST_FLOOR = 3.0          # the dim phase of a pulsing colour keeps at least this contrast ratio against the background
+
+
+def _hex(c):
+    c = c.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _lum(c):
+    def ch(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = _hex(c)
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast(c1, c2):
+    a, b = sorted((_lum(c1), _lum(c2)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def pulse_enabled(player, theme_pulse):
+    """The player setting `alert_pulse` = theme (DEFAULT) | on | off. off: steady. on: pulse even if the theme turned it off (with the
+    theme's tuning, else the defaults). theme: the theme's own `alert_pulse.enabled` (default true: a red alert pulses by default)."""
+    tp = dict(PULSE_DEFAULT, **(theme_pulse or {}))
+    if player == "off":
+        return False
+    if player == "on":
+        return True
+    return bool(tp["enabled"])
+
+
+def alert_pulse(alert, t_ms, cls, theme_pulse=None, player=None, calm=False, reduced=False, mode="full"):
+    """The deterministic red/yellow-alert pulse. `t_ms` is the time since the CURRENT alert level started (it restarts at every level change).
+    Returns {active, level, phase, period_ms}: `level` 1.0 is the full alert colour, lower values are dimmer (see pulse_colour); the pulse
+    drives the alert pill, the alert edge/frame and the roles r and x (PULSE_ROLES), identically in `full` and `edge` recolour mode.
+      period P = theme period_ms (default 1000, 400-4000); yellow x2 (slower); calm mode x2; cell: P = max(P, 1000)
+      depth  D = theme depth (default 0.35, 0.1-0.8); yellow x0.5 (gentler; theme.yellow = off: no yellow pulse)
+      gpu:  level = 1 - D * (1 - cos(2 pi t / P)) / 2          (smooth; level 1 at t = 0, minimum 1 - D at P/2)
+      cell: phase = on while (t mod P) < P/2, then dim; level = 1 on, 1 - D dim   (a timed toggle: 500 ms on, 500 ms dim at P = 1 s)
+    Not active (level 1, steady) when: the alert is green, the recolour mode is off, the pulse is disabled, or REDUCED MOTION is on."""
+    tp = dict(PULSE_DEFAULT, **(theme_pulse or {}))
+    steady = {"active": False, "level": 1.0, "phase": "on", "period_ms": None}
+    if alert not in ("red", "yellow") or mode == "off" or reduced or not pulse_enabled(player, theme_pulse):
+        return steady
+    if alert == "yellow" and tp["yellow"] == "off":
+        return steady
+    P = tp["period_ms"] * (2 if alert == "yellow" else 1) * (2 if calm else 1)
+    D = tp["depth"] * (0.5 if alert == "yellow" else 1.0)
+    if cls == "cell":
+        P = max(P, CELL_PULSE_MIN_MS * (2 if calm else 1) * (2 if alert == "yellow" else 1))
+        on = (t_ms % P) < P / 2
+        return {"active": True, "level": 1.0 if on else round(1 - D, 4), "phase": "on" if on else "dim", "period_ms": P}
+    lv = 1 - D * (1 - math.cos(2 * math.pi * (t_ms % P) / P)) / 2
+    return {"active": True, "level": round(lv, 4), "phase": "on" if lv >= 1 - D / 2 else "dim", "period_ms": P}
+
+
+def pulse_colour(alert_hex, bg_hex, level):
+    """The colour of a pulsing element at `level`: a blend from the background (level 0) to the alert colour (level 1), RAISED if needed until
+    its contrast against the background is at least PULSE_CONTRAST_FLOOR (3:1), so the dim phase never hides text drawn in that colour."""
+    def mix(lv):
+        a, b = _hex(alert_hex), _hex(bg_hex)
+        return "#%02x%02x%02x" % tuple(int(Decimal(str(b[i] + (a[i] - b[i]) * lv)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for i in range(3))
+    lv = level
+    while lv < 1.0 and contrast(mix(lv), bg_hex) < PULSE_CONTRAST_FLOOR:
+        lv = round(lv + 0.01, 4)
+    return mix(min(lv, 1.0))
+
+
+def alert_plan(alert, mode, calm=False, reduced=False, alert_ms=800, pulse=True):
     """How the recolour is applied: the palette SET and the ROLES that change, the easing time (alert_ms; calm x2.5; reduced motion: instant),
-    and whether the frame pulses (a theme with alert_pulse, red alert, full mode: the pulse slows in calm mode and stops under reduced motion)."""
+    and whether the pulse runs (red or yellow, recolour not off, not reduced motion, pulse not disabled)."""
     base = pal_for_alert(alert, calm, reduced, alert_ms)
     if mode == "off" or alert not in ("red", "yellow"):
         return {"set": "normal", "roles": [], "ease_ms": base["ease_ms"], "pulse": False}
+    run = bool(pulse) and not reduced
     if alert == "red" and mode == "full":
-        return {"set": "red", "roles": "all", "ease_ms": base["ease_ms"], "pulse": bool(pulse) and not reduced}
-    return {"set": "yellow" if alert == "yellow" else "red", "roles": list(EDGE_ROLES), "ease_ms": base["ease_ms"], "pulse": False}
+        return {"set": "red", "roles": "all", "ease_ms": base["ease_ms"], "pulse": run}
+    return {"set": "yellow" if alert == "yellow" else "red", "roles": list(EDGE_ROLES), "ease_ms": base["ease_ms"], "pulse": run}
