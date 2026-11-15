@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/data"
+	"github.com/itsnotyoutoday/cmcp/go/data"
 )
 
 // Expression limits (spec 6.8).

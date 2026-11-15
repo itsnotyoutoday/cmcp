@@ -7,8 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 
-	"github.com/itsnotyoutoday/cmcp/fetch"
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 func init() { register("signatures.json", runSignatures) }

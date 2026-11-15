@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // As converts a generic merged document into the typed struct T. A nil document gives (nil, nil).

@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // CIDSet reports whether a contact id is known (present in Space.Contacts, or known to the server).

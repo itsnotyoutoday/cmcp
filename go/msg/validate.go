@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/itsnotyoutoday/cmcp/frame"
+	"github.com/itsnotyoutoday/cmcp/go/frame"
 )
 
 var (

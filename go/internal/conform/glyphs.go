@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/cellglyph"
+	"github.com/itsnotyoutoday/cmcp/go/cellglyph"
 )
 
 func init() { register("cell-glyphs.json", runGlyphs) }

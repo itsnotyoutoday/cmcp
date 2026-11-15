@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 func j(s string) any {

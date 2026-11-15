@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // HTTPS limits (spec 8.4, 10.4).

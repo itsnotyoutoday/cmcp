@@ -3,18 +3,18 @@ package pack
 import (
 	"bytes"
 	"fmt"
-	"github.com/itsnotyoutoday/cmcp/session"
+	"github.com/itsnotyoutoday/cmcp/go/session"
 	"strings"
 
 	"encoding/json"
-	"github.com/itsnotyoutoday/cmcp/internal/stdpack"
+	"github.com/itsnotyoutoday/cmcp/go/internal/stdpack"
 	"math"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/raster"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/raster"
 )
 
 func TestBuiltinParses(t *testing.T) {

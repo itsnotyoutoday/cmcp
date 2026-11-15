@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/svgconv"
+	"github.com/itsnotyoutoday/cmcp/go/svgconv"
 )
 
 const (

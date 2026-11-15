@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/schema"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
 )
 
 // target holds the typed struct for each package; the round trip of every full example must lose

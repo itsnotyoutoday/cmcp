@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/schema"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
 )
 
 // Limits of packs (spec 7.12, 10.3).

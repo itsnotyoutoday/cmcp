@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/frame"
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/frame"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // ServerState is the server-side connection state of spec 1.6.

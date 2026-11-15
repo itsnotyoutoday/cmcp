@@ -1,6 +1,6 @@
 package session
 
-import "github.com/itsnotyoutoday/cmcp/msg"
+import "github.com/itsnotyoutoday/cmcp/go/msg"
 
 // AlertLevels are the alert levels in cycle order (spec 6.15).
 var AlertLevels = []string{"green", "yellow", "red"}

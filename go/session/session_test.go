@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/frame"
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/frame"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 var t0 = time.Unix(1_000_000, 0)

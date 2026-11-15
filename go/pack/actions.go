@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/session"
+	"github.com/itsnotyoutoday/cmcp/go/session"
 )
 
 // Result is what performing an event's actions did.

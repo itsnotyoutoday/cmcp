@@ -13,8 +13,8 @@ import (
 	"regexp"
 	"sort"
 
-	"github.com/itsnotyoutoday/cmcp/raster"
-	"github.com/itsnotyoutoday/cmcp/svgconv"
+	"github.com/itsnotyoutoday/cmcp/go/raster"
+	"github.com/itsnotyoutoday/cmcp/go/svgconv"
 )
 
 // defaultTokens is the reference theme of conformance/sprite-parity.json.

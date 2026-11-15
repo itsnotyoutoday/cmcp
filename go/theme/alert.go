@@ -3,9 +3,9 @@ package theme
 import (
 	"encoding/json"
 
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/pulse"
-	"github.com/itsnotyoutoday/cmcp/shake"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/shake"
 )
 
 // Pulse is a theme's alert_pulse tuning (19.3) with defaults applied; see package pulse.

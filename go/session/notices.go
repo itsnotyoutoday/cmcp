@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/fetch"
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
 )
 
 // The notice line (see package notice). The host reports the pack/theme/sound fetch lifecycle through these

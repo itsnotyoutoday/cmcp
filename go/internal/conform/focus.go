@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/focus"
+	"github.com/itsnotyoutoday/cmcp/go/focus"
 )
 
 func init() {

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/schema"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
 )
 
 // ScreenInfo describes a screen the client can show: what it needs and which console it belongs to.

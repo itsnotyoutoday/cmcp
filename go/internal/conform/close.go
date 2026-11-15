@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/session"
+	"github.com/itsnotyoutoday/cmcp/go/session"
 )
 
 func init() { register("close.json", runClose) }

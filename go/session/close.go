@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
 )
 
 // Cobra.Context.Close (spec 3.3.4): the player closes the screen they are on and the client TELLS the game, which

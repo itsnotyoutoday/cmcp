@@ -3,9 +3,9 @@ package session
 import (
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/shake"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/shake"
 )
 
 // AmbientConfig configures the ship-wide alert ambience (spec 6.17.1): the theme's alert_ambient tuning, the

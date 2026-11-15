@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"sort"
 
-	"github.com/itsnotyoutoday/cmcp/session"
+	"github.com/itsnotyoutoday/cmcp/go/session"
 )
 
 // Packages returns the data packages the expression reads (@Package: references), sorted.

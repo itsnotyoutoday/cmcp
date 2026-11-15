@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/fetch"
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 const repoDir = "../../.."

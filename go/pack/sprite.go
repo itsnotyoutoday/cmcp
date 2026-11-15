@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/raster"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/raster"
 )
 
 // Zone is a tintable region of a sprite (spec 7.2.1, 7.2.3).

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/itsnotyoutoday/cmcp/internal/stdpack"
+	"github.com/itsnotyoutoday/cmcp/go/internal/stdpack"
 )
 
 func main() {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/cellglyph"
-	"github.com/itsnotyoutoday/cmcp/textport"
+	"github.com/itsnotyoutoday/cmcp/go/cellglyph"
+	"github.com/itsnotyoutoday/cmcp/go/textport"
 )
 
 // Cell is the typed cell rendition of a theme (spec 19.8): the margins reserved for decoration, the

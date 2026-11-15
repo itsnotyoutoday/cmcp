@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/raster"
+	"github.com/itsnotyoutoday/cmcp/go/raster"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")

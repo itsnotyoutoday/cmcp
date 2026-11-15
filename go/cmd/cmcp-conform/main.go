@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/itsnotyoutoday/cmcp/internal/conform"
+	"github.com/itsnotyoutoday/cmcp/go/internal/conform"
 )
 
 func main() {

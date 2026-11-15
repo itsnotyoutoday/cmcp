@@ -5,8 +5,8 @@ import (
 	"math"
 	"reflect"
 
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/shake"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/shake"
 )
 
 func init() {

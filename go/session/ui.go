@@ -1,12 +1,12 @@
 package session
 
 import (
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/notice"
-	"github.com/itsnotyoutoday/cmcp/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // State is the client-side connection state (spec 1.6).

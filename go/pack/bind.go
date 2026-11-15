@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/focus"
+	"github.com/itsnotyoutoday/cmcp/go/focus"
 )
 
 // Caps says which widgets a client implements (to apply `fallback` chains, spec 6.5).

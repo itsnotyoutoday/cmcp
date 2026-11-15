@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // Model is the console, context and data half of the client (spec 3.1, 3.2, 3.3, 16): which ship,

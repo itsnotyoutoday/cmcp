@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // DefaultCacheBytes is the cache cap (spec 8.7).

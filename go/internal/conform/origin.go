@@ -3,7 +3,7 @@ package conform
 import (
 	"encoding/json"
 
-	"github.com/itsnotyoutoday/cmcp/fetch"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
 )
 
 func init() { register("origin.json", runOrigin) }

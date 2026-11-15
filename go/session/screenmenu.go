@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // ConsoleOrder is the order of the nine consoles used to pick "who to man" for a locked screen (spec 18.1).

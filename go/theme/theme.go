@@ -7,17 +7,17 @@ package theme
 
 import (
 	"fmt"
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/shake"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/shake"
 	"math"
 	"regexp"
 	"sort"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/pack"
-	"github.com/itsnotyoutoday/cmcp/schema"
-	"github.com/itsnotyoutoday/cmcp/textport"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/pack"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
+	"github.com/itsnotyoutoday/cmcp/go/textport"
 )
 
 // Limits of 19.10, per file form.

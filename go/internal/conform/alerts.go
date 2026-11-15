@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/itsnotyoutoday/cmcp/pulse"
-	"github.com/itsnotyoutoday/cmcp/theme"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/theme"
 )
 
 func init() {

@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 func sortStrings(s []string) { sort.Strings(s) }

@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/data"
-	"github.com/itsnotyoutoday/cmcp/frame"
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/notice"
-	"github.com/itsnotyoutoday/cmcp/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/data"
+	"github.com/itsnotyoutoday/cmcp/go/frame"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
 )
 
 // TelnetEvent is a change of the state of telnet option 201 (GMCP).

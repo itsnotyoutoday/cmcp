@@ -3,7 +3,7 @@ package session
 import (
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
 )
 
 // PulseConfig is what the client needs to compute the red-alert pulse (spec 19.3, 6.17): the render class, the

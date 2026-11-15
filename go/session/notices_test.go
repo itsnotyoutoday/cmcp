@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/ambient"
-	"github.com/itsnotyoutoday/cmcp/fetch"
-	"github.com/itsnotyoutoday/cmcp/msg"
-	"github.com/itsnotyoutoday/cmcp/notice"
-	"github.com/itsnotyoutoday/cmcp/pulse"
-	"github.com/itsnotyoutoday/cmcp/shake"
+	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
+	"github.com/itsnotyoutoday/cmcp/go/pulse"
+	"github.com/itsnotyoutoday/cmcp/go/shake"
 )
 
 func TestNoticeLifecycle(t *testing.T) {

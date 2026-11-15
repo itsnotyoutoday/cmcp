@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // VerifySignature checks an Ed25519 signature (spec 8.8): sig is over the 32 raw bytes of the

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/focus"
+	"github.com/itsnotyoutoday/cmcp/go/focus"
 )
 
 func hintPack(t *testing.T) *Pack {

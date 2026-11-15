@@ -3,7 +3,7 @@ package session
 import (
 	"sort"
 
-	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/go/msg"
 )
 
 // AttachData is one package of a replay: the cached full document and its seq.

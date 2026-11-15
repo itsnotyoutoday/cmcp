@@ -3,7 +3,7 @@ package pack
 import (
 	"encoding/json"
 
-	"github.com/itsnotyoutoday/cmcp/schema"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
 )
 
 func jsonMarshal(v any) ([]byte, error) { return json.Marshal(v) }

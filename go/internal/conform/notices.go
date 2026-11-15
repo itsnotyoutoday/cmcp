@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/go/notice"
 )
 
 func init() { register("notices.json", runNotices) }

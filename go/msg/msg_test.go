@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/schema"
+	"github.com/itsnotyoutoday/cmcp/go/schema"
 )
 
 type example struct {

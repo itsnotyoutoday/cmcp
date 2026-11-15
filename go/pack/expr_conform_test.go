@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/data"
+	"github.com/itsnotyoutoday/cmcp/go/data"
 )
 
 func TestExprVectors(t *testing.T) {

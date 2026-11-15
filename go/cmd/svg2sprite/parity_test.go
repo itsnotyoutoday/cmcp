@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/itsnotyoutoday/cmcp/svgconv"
+	"github.com/itsnotyoutoday/cmcp/go/svgconv"
 )
 
 // The numbers -check prints are those of tools/sprite_metrics: running the check on the reference

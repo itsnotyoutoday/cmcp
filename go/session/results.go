@@ -1,6 +1,6 @@
 package session
 
-import "github.com/itsnotyoutoday/cmcp/msg"
+import "github.com/itsnotyoutoday/cmcp/go/msg"
 
 // Text policy values of Cobra.Reply.text (spec 4.3.1).
 const (
