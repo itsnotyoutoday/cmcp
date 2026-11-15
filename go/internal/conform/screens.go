@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -120,7 +121,7 @@ func runScreens(root string, raw []byte, rep *Report) {
 	}
 	_ = json.Unmarshal(top["menus"], &menus)
 	for _, m := range menus {
-		menu := session.AvailableScreens(m.Console, sm, catalogue, permitted, order, m.Contexts)
+		menu := session.MenuOf(session.AvailableScreens(m.Console, sm, catalogue, permitted, order, m.Contexts))
 		ok := len(menu) == len(m.Expect)
 		for i := 0; ok && i < len(menu); i++ {
 			ok = menu[i].Screen == m.Expect[i].Screen && menu[i].State == m.Expect[i].State && menu[i].Hint == m.Expect[i].Hint
@@ -151,7 +152,7 @@ func runScreens(root string, raw []byte, rep *Report) {
 			return s
 		}
 		menuFor := func(c string) []session.MenuEntry {
-			return session.AvailableScreens(c, sm, catalogue, permitted, order, nil)
+			return session.MenuOf(session.AvailableScreens(c, sm, catalogue, permitted, order, nil))
 		}
 		v := session.NewScreenView()
 		acts := v.Man(sc.Console, sm[sc.Console].Own, impl(sc.Console), needs, menuFor(sc.Console))
@@ -184,6 +185,50 @@ func runScreens(root string, raw []byte, rep *Report) {
 			}
 		}
 		rep.Check("switching:"+sc.Name, ok, "%s", detail)
+	}
+
+	var labels map[string]string
+	_ = json.Unmarshal(top["labels"], &labels)
+	rep.Check("labels match", reflect.DeepEqual(labels, session.ScreenLabels), "session.ScreenLabels differs")
+	var dirs []struct {
+		Name       string
+		Console    string
+		Contexts   []string
+		ExpectRows []struct {
+			Screen, Label, Hint string
+			Available           bool
+		} `json:"expect_rows"`
+		ExpectLines []string `json:"expect_lines"`
+	}
+	_ = json.Unmarshal(top["directory"], &dirs)
+	for _, d := range dirs {
+		rows := session.ScreenDirectory(d.Console, sm, catalogue, permitted, order, labels, d.Contexts)
+		ok := len(rows) == len(d.ExpectRows)
+		for i := 0; ok && i < len(rows); i++ {
+			e := d.ExpectRows[i]
+			ok = rows[i].Screen == e.Screen && rows[i].Label == e.Label && rows[i].Available == e.Available && rows[i].Hint == e.Hint
+		}
+		ok = ok && strings.Join(session.DirectoryLines(rows), "\n") == strings.Join(d.ExpectLines, "\n")
+		rep.Check("directory:"+d.Name, ok, "got %v", rows)
+	}
+	var mrs []struct {
+		Name    string
+		Console string
+		Current string
+		Cursor  int
+		Expect  []struct {
+			Screen             string
+			Current, Highlight bool
+		}
+	}
+	_ = json.Unmarshal(top["menu_rows"], &mrs)
+	for _, m := range mrs {
+		rows := session.MenuRows(session.MenuOf(session.AvailableScreens(m.Console, sm, catalogue, permitted, order, nil)), m.Cursor, m.Current)
+		ok := len(rows) == len(m.Expect)
+		for i := 0; ok && i < len(rows); i++ {
+			ok = rows[i].Screen == m.Expect[i].Screen && rows[i].Current == m.Expect[i].Current && rows[i].Highlight == m.Expect[i].Highlight
+		}
+		rep.Check("menu_rows:"+m.Name, ok, "got %v", rows)
 	}
 
 	var cmds []struct {

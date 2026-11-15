@@ -57,16 +57,28 @@ func NewAreas(items []MenuItem, current string, screens map[string][]AreaPanel, 
 	if nextKey == "" {
 		nextKey = DefaultNextScreenKey
 	}
-	a := &Areas{items: items, screen: current, screens: screens, mn: mnemonics, focusKey: focusKey, prevKey: prevKey, nextKey: nextKey, area: "input", pos: map[string]int{}}
+	a := &Areas{items: availableOnly(items), screen: current, screens: screens, mn: mnemonics, focusKey: focusKey, prevKey: prevKey, nextKey: nextKey, area: "input", pos: map[string]int{}}
 	if a.screens == nil {
 		a.screens = map[string][]AreaPanel{}
 	}
-	for i, it := range items {
+	for i, it := range a.items {
 		if it.Screen == current {
 			a.cursor = i
 		}
 	}
 	return a
+}
+
+// availableOnly drops locked entries: the screen menu shows only the screens the console may use (6.14), so
+// Up/Down, the bracket aliases and the digits all count over available screens, and nothing is ever denied.
+func availableOnly(items []MenuItem) []MenuItem {
+	out := make([]MenuItem, 0, len(items))
+	for _, it := range items {
+		if !it.Locked {
+			out = append(out, it)
+		}
+	}
+	return out
 }
 
 // SetScreen replaces the panels of a screen (after the client rebuilt it).
@@ -78,8 +90,8 @@ func (a *Areas) SetMenu(items []MenuItem) {
 	if a.cursor < len(a.items) {
 		cur = a.items[a.cursor].Screen
 	}
-	a.items, a.cursor = items, 0
-	for i, it := range items {
+	a.items, a.cursor = availableOnly(items), 0
+	for i, it := range a.items {
 		if it.Screen == cur {
 			a.cursor = i
 		}

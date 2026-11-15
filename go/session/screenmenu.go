@@ -1,6 +1,7 @@
 package session
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 
@@ -255,7 +256,7 @@ func (v *ScreenView) Select(screen string, menu []MenuEntry, implicit map[string
 		}
 	}
 	if entry == nil {
-		return []string{"denied:unknown"}
+		return []string{"denied:not_listed"}
 	}
 	if entry.State == StateLocked {
 		return []string{"denied:locked", "hint:" + entry.Hint}
@@ -321,4 +322,101 @@ func CommandState(catalogue map[string]msg.CommandSpec, console, cmd string) (st
 		return "not_available", "man " + first
 	}
 	return "not_available", ""
+}
+
+// MenuOf is the screen MENU (6.14): only the screens the console may use, in order. Locked entries are never
+// listed; they appear in the directory (ScreenDirectory) on request. AvailableScreens computes both.
+func MenuOf(entries []MenuEntry) []MenuEntry {
+	out := make([]MenuEntry, 0, len(entries))
+	for _, e := range entries {
+		if e.State != StateLocked {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// ScreenLabels are the short names the menu and directory show.
+var ScreenLabels = map[string]string{
+	"std.operations": "OPS", "std.power": "POWER", "std.damage": "DAMAGE", "std.sensors": "SENSORS", "std.tactical": "TACTICAL",
+	"std.helm": "HELM", "std.command": "COMMAND", "std.engineering": "ENG", "std.communications": "COMMS", "std.medical": "MEDICAL",
+	"std.security": "SECURITY", "std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY",
+}
+
+// DirectoryRow is one line of the screen directory.
+type DirectoryRow struct {
+	Screen    string
+	Label     string
+	Available bool
+	Hint      string // "man <console> to use" when not available
+}
+
+// ScreenDirectory is the discoverability list (`/cmcp screens`, the `consoles` text command): EVERY catalogue
+// screen, whether the manned console can use it and, if not, which console provides it. Never the menu.
+func ScreenDirectory(console string, mapping map[string]ConsoleScreens, catalogue []ScreenMeta, permitted map[string]map[string]bool, consoleOrder []string, labels map[string]string, contexts []string) []DirectoryRow {
+	avail := map[string]bool{}
+	for _, e := range MenuOf(AvailableScreens(console, mapping, catalogue, permitted, consoleOrder, contexts)) {
+		avail[e.Screen] = true
+	}
+	var rows []DirectoryRow
+	for _, c := range catalogue {
+		label := labels[c.ID]
+		if label == "" {
+			label = c.ID
+		}
+		if avail[c.ID] {
+			rows = append(rows, DirectoryRow{Screen: c.ID, Label: label, Available: true})
+			continue
+		}
+		who := ""
+		for _, con := range consoleOrder {
+			if mapping[con].Own == c.ID {
+				who = con
+				break
+			}
+		}
+		if who == "" {
+			for _, con := range consoleOrder {
+				if subset(c.Needs, permitted[con]) {
+					who = con
+					break
+				}
+			}
+		}
+		hint := "not available"
+		if who != "" {
+			hint = "man " + who + " to use"
+		}
+		rows = append(rows, DirectoryRow{Screen: c.ID, Label: label, Hint: hint})
+	}
+	return rows
+}
+
+// DirectoryLines is the text the directory prints: `  LABEL     - available` or `  LABEL     - man <console> to use`.
+func DirectoryLines(rows []DirectoryRow) []string {
+	out := make([]string, 0, len(rows))
+	for _, r := range rows {
+		s := "available"
+		if !r.Available {
+			s = r.Hint
+		}
+		out = append(out, fmt.Sprintf("  %-9s - %s", r.Label, s))
+	}
+	return out
+}
+
+// MenuRow is a visible row of the screen menu.
+type MenuRow struct {
+	Screen    string
+	Current   bool // the displayed screen
+	Highlight bool // the focus cursor (only while the menu area has focus)
+}
+
+// MenuRows are the rows of the menu: only the listed screens, no dim rows and no non-screen rows.
+func MenuRows(menu []MenuEntry, cursor int, current string) []MenuRow {
+	rows := make([]MenuRow, len(menu))
+	for i, e := range menu {
+		rows[i] = MenuRow{Screen: e.Screen, Current: e.Screen == current, Highlight: i == cursor}
+	}
+	return rows
 }
