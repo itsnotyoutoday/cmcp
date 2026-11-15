@@ -392,7 +392,7 @@
     },
     "assets": {
       "origin": "https://game.example:4443",
-      "index": "/cmcp/v1/index.json"
+      "base": "/cmcp/v1"
     },
     "packs": [
       {

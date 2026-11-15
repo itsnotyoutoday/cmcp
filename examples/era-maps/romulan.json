@@ -15,7 +15,7 @@
           }
         ],
         "on_stop": {
-          "file": "romulan/alert_clear.wav"
+          "file": "romulan/alert_off.wav"
         }
       }
     ],
@@ -25,9 +25,9 @@
         "loop": true
       }
     ],
-    "alert_clear": [
+    "alert_off": [
       {
-        "file": "romulan/alert_clear.wav"
+        "file": "romulan/alert_off.wav"
       }
     ],
     "phaser_fire": [

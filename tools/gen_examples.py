@@ -397,9 +397,9 @@ os.makedirs(os.path.join(EX, "era-maps"), exist_ok=True)
 def era(id_, title, folder, alert_stages, extra_notes=""):
     f = folder
     ev = {
-        "red_alert": [{"stages": alert_stages, "on_stop": {"file": f + "/alert_clear.wav"}}],
+        "red_alert": [{"stages": alert_stages, "on_stop": {"file": f + "/alert_off.wav"}}],
         "yellow_alert": [{"file": f + "/yellow_alert.wav", "loop": True}],
-        "alert_clear": [{"file": f + "/alert_clear.wav"}],
+        "alert_off": [{"file": f + "/alert_off.wav"}],
         "phaser_fire": [{"files": [f + "/phaser_1.wav", f + "/phaser_2.wav"]}],
         "torpedo_launch": [{"file": f + "/torpedo_launch.wav"}],
         "torpedo_hit": [{"file": f + "/torpedo_hit.wav"}],
@@ -514,7 +514,7 @@ msg("Cobra.Welcome", "std", {
                  {"id": "science", "name": "Science Console", "screens": ["fspace-std/sensors"]},
                  {"id": "navigation", "name": "Navigation Console", "screens": ["fspace-std/helm"]}],
     "limits": {"max_subs": 24, "cmd_rate_per_s": 10, "max_msg": 16384, "max_resync_per_s": 1},
-    "assets": {"origin": "https://game.example:4443", "index": "/cmcp/v1/index.json"},
+    "assets": {"origin": "https://game.example:4443", "base": "/cmcp/v1"},
     "packs": [{"id": "fspace-std", "kind": "layout", "version": "1.0.0", "sha256": PACK_SHA, "size": PACK_SIZE, "inline": True,
                "url": "https://game.example:4443/cmcp/v1/blob/" + PACK_SHA, "needs": {"proto": 1}},
               {"id": "fspace-sounds", "kind": "sounds", "version": "1.0.0", "sha256": SP_SHA, "size": SP_SIZE,
@@ -584,6 +584,9 @@ msg("Space.Damage.Teams", "delta", data(2, {"teams": {"3": {"assign": "Port_Nace
 msg("Space.Power", "full", data(1, {
     "pools": {"main_w": 5.4e9, "aux_w": 1e9, "battery_w": 4e6, "total_w": 6.4e9},
     "components": {"w": 3.855e9, "pct": 60}, "repair": {"w": 0, "pct": 0}, "battery_charge": {"w": 150, "pct": 0},
+    "generators": {"Warp_Core": {"kind": "main", "setting_pct": 100, "output_w": 5.4e9, "max_w": 5.4e9, "status": "running"},
+                   "Impulse_Engine": {"kind": "aux", "setting_pct": 100, "output_w": 1e9, "max_w": 1e9, "status": "running"},
+                   "Battery": {"kind": "emergency", "setting_pct": 100, "status": "standing by"}},
     "groups": {"1": {"name": "Arrays", "pct": 5, "w": 350e6}, "2": {"name": "Cloak", "pct": 0, "w": 0}, "3": {"name": "Fuel", "pct": 0, "w": 0},
                "4": {"name": "Operations", "pct": 0, "w": 4.5e6}, "5": {"name": "Shields", "pct": 0, "w": 0},
                "6": {"name": "Warp", "pct": 55, "w": 3.5e9}, "7": {"name": "Weapons", "pct": 0, "w": 0}}}, True))

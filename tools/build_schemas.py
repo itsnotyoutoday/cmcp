@@ -162,7 +162,9 @@ add("cobra.welcome", obj({
     "commands": arr(c("commandspec")),
     "consoles": arr(obj({"id": c("console_id"), "name": S, "screens": arr(c("screen_id"))}, ["id", "name"])),
     "limits": obj({"max_subs": I, "cmd_rate_per_s": N, "max_msg": I, "max_resync_per_s": N}),
-    "assets": obj({"origin": {"type": "string", "pattern": r"^https://[^/?#]+$"}, "index": {"type": "string", "pattern": r"^/"}}, ["origin"]),
+    "assets": obj({"origin": {"type": "string", "pattern": r"^https://[^/?#]+$"},
+                   "base": {"type": "string", "pattern": r"^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$", "default": "/cmcp/v1",
+                            "description": "path prefix of the content-addressed files: <origin><base>/index.json and <origin><base>/blob/<sha256>"}}, ["origin"]),
     "packs": arr(c("packref")), "features": arr(S)},
     ["proto", "session", "packages", "commands"]), "Cobra.Welcome: the server's capabilities and the commands it will accept", "Cobra.Welcome", "s2c", "control")
 
@@ -272,6 +274,8 @@ states = {
         "components": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
         "repair": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
         "battery_charge": obj({"w": c("watts"), "pct": c("pct")}, ["w", "pct"]),
+        "generators": mp(obj({"kind": enum("main", "aux", "emergency"), "setting_pct": c("pct"), "output_w": c("watts"), "max_w": c("watts"), "status": S},
+                             ["kind", "status"]), r"^[A-Za-z0-9_]{1,64}$"),
         "groups": mp(obj({"name": S, "pct": c("pct"), "w": c("watts")}, ["name", "pct", "w"]), r"^[1-9][0-9]?$")},
         ["pools", "groups"]),
     "power_group": obj({

@@ -96,9 +96,11 @@
           "type": "string",
           "pattern": "^https://[^/?#]+$"
         },
-        "index": {
+        "base": {
           "type": "string",
-          "pattern": "^/"
+          "pattern": "^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$",
+          "default": "/cmcp/v1",
+          "description": "path prefix of the content-addressed files: <origin><base>/index.json and <origin><base>/blob/<sha256>"
         }
       },
       "required": [

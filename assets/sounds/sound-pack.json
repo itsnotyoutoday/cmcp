@@ -1,0 +1,1546 @@
+{
+  "format": 1,
+  "id": "cmcp-core-sounds",
+  "version": "1.1.0",
+  "title": "CMCP core sounds (generated, CC0)",
+  "license": "CC0-1.0",
+  "files": {
+    "red_alert.wav": {
+      "sha256": "5ee42e98055a31f89fc8a37c35b3745ca8551eb9010bfc2ddd12ab696e5b6bc4",
+      "size": 352844,
+      "format": "wav",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "red_alert.ogg": {
+      "sha256": "707803e8659888a813b09e59008ce90289a775a00d82e2309036787bd1a3f9b1",
+      "size": 23362,
+      "format": "ogg",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "yellow_alert.wav": {
+      "sha256": "1b0c27956203bb9276ed480f00800423654559b16de469896dc7efd4517a3b78",
+      "size": 264644,
+      "format": "wav",
+      "duration_ms": 3000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "yellow_alert.ogg": {
+      "sha256": "c226d967a10ebf437b8ac2cdf5eebba14d20fbef76d3a0eb898f5ef14322d655",
+      "size": 22359,
+      "format": "ogg",
+      "duration_ms": 3000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "alert_off.wav": {
+      "sha256": "c438b3767a856c5cc82ad02eacc72d3f632e867fe73dec7f3b61843dbcfe2487",
+      "size": 123524,
+      "format": "wav",
+      "duration_ms": 1400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "alert_off.ogg": {
+      "sha256": "64698758d696724cda98df302e7ee8ef9d07d8da7209a31faa257e9539e219a6",
+      "size": 14922,
+      "format": "ogg",
+      "duration_ms": 1400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "phaser_fire.wav": {
+      "sha256": "7456d9d50dd248e6ef6a23354ad87742546d7eebd7756e646ab54d345c40e5e7",
+      "size": 66194,
+      "format": "wav",
+      "duration_ms": 750,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "phaser_fire.ogg": {
+      "sha256": "c780cf5fb1f7cd0d1d3b6ad9c776fcc4b2e2cc629201df622f2e3a390c7209b6",
+      "size": 17187,
+      "format": "ogg",
+      "duration_ms": 750,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "phaser_hit.wav": {
+      "sha256": "3b29629bab3eb7ef14616587217611b880ec7967fb4a0c2cfba9e47700445c53",
+      "size": 61784,
+      "format": "wav",
+      "duration_ms": 700,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "phaser_hit.ogg": {
+      "sha256": "17a4be92133a86f535dd4f5cb75d563be5355d3c3a736736b10644455c3c6368",
+      "size": 19403,
+      "format": "ogg",
+      "duration_ms": 700,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "torpedo_launch.wav": {
+      "sha256": "97552c7fde52ae16729234c766e262c8dac6744e6df6062bfd5e650c55d01ed9",
+      "size": 158804,
+      "format": "wav",
+      "duration_ms": 1800,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "torpedo_launch.ogg": {
+      "sha256": "84fd2ad1942fec4df531921f7c7f165d8ad2c094afe4fdc96501735ac03bc525",
+      "size": 24149,
+      "format": "ogg",
+      "duration_ms": 1800,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "torpedo_travel.wav": {
+      "sha256": "99957b5d7a1b999c81cc1bdc54995048e83992491dd69f9b5e26e65c286eb1ff",
+      "size": 176444,
+      "format": "wav",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "torpedo_travel.ogg": {
+      "sha256": "13d40da1efd32bfd5cc6838ee3dc8d701c80880449bc24dbda3adb5ace3c7cf4",
+      "size": 13656,
+      "format": "ogg",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "torpedo_hit.wav": {
+      "sha256": "a4dfe782163dbbd8f1dac1ef63f9373125effb9641951cb6d42d7bbcad809193",
+      "size": 352844,
+      "format": "wav",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "torpedo_hit.ogg": {
+      "sha256": "34405ce1ce0be1790663345691fd1bdcb809b080b5207e95a19ad84358548a91",
+      "size": 28283,
+      "format": "ogg",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_hit.wav": {
+      "sha256": "4db4c8e611c3b49d417aa95c8e45c749ccedd5ac8de425b4e14fe52d111b2bfb",
+      "size": 105884,
+      "format": "wav",
+      "duration_ms": 1200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_hit.ogg": {
+      "sha256": "53492116cbad0cedf22b9b8365c2c65c5e4b967105fd493a60878928dcf8bfa7",
+      "size": 18490,
+      "format": "ogg",
+      "duration_ms": 1200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_down.wav": {
+      "sha256": "2736e931c3839cc8d2b095def0125a6280d907a1d5d3413f9e50b66affe19f97",
+      "size": 176444,
+      "format": "wav",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_down.ogg": {
+      "sha256": "297a80130bb55e0b9c02226f14418a5cc74c50d144fe0c38a479aaecb8bc0322",
+      "size": 21751,
+      "format": "ogg",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_up.wav": {
+      "sha256": "107b3af1606a5f41fd1db53660317d7b491d21accb8a97f28b98296a697bd9b7",
+      "size": 158804,
+      "format": "wav",
+      "duration_ms": 1800,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "shield_up.ogg": {
+      "sha256": "bb79f8aa9c641a0ee85e0565a15d31c37514cad3c0c8f0885de83245a768bb58",
+      "size": 21236,
+      "format": "ogg",
+      "duration_ms": 1800,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hull_hit.wav": {
+      "sha256": "972d36d3438b55109c1a64e34fd0e68d0db18c41612af7ea7cc8a99820926635",
+      "size": 176444,
+      "format": "wav",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hull_hit.ogg": {
+      "sha256": "f9a5dc250019387f9b7c3945693cfbb5b99715c3bcbe14178f2a70f2925b4800",
+      "size": 17175,
+      "format": "ogg",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "ship_destroyed.wav": {
+      "sha256": "e0e1c4a7e376a9f1f725c3a093e2b8ba169b546a2cb4a0bd4f5ea7d32a1cca9b",
+      "size": 485144,
+      "format": "wav",
+      "duration_ms": 5500,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "ship_destroyed.ogg": {
+      "sha256": "5a7530ff403b032829b55222ce6299f31b899ee4854e38f408efefd62e6d938d",
+      "size": 46278,
+      "format": "ogg",
+      "duration_ms": 5500,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "warp_engage.wav": {
+      "sha256": "ffd6d19b73489d59b269e87e8dcee75de21c1163dc955893fa9e49bc04b576b6",
+      "size": 264644,
+      "format": "wav",
+      "duration_ms": 3000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "warp_engage.ogg": {
+      "sha256": "ffb34bd1be8bd45ccb0a8f08c20c49c80244f62c912bfbc4094d790ef36cb11c",
+      "size": 23751,
+      "format": "ogg",
+      "duration_ms": 3000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "warp_disengage.wav": {
+      "sha256": "d1b66705ab452fe54b4b32a5dea2bb172e2e03dafdb5901cabb17dbe74dbf026",
+      "size": 229364,
+      "format": "wav",
+      "duration_ms": 2600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "warp_disengage.ogg": {
+      "sha256": "3dc0c19d4ed7e68f114c2b6c7c4f8a090718d19e15a01c59a472528d602783fb",
+      "size": 19347,
+      "format": "ogg",
+      "duration_ms": 2600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "impulse_loop.wav": {
+      "sha256": "187e9e14e139a293e296cc58241192a4191c4eea6764a482f72e17d33a1af366",
+      "size": 352844,
+      "format": "wav",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "impulse_loop.ogg": {
+      "sha256": "3f25b4190d961714becf6df2a63c5c11ca406f3bda397dfa5a623bacf0b40e08",
+      "size": 21997,
+      "format": "ogg",
+      "duration_ms": 4000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "warp_core_hum.wav": {
+      "sha256": "994c7f06e1852eac53e9835da5cd57660b09a06085f584316bef65ee54d0fd9f",
+      "size": 529244,
+      "format": "wav",
+      "duration_ms": 6000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "warp_core_hum.ogg": {
+      "sha256": "faf6254e9189dc5e021415b7fa2dd795ecec4821194b89007d38faf106eb728c",
+      "size": 35690,
+      "format": "ogg",
+      "duration_ms": 6000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0",
+      "loop": true
+    },
+    "tractor_engage.wav": {
+      "sha256": "badde5ec88f401951613f418790f209955f8048e970753803cd66739099d0cbb",
+      "size": 176444,
+      "format": "wav",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "tractor_engage.ogg": {
+      "sha256": "7ac19079a38dc02321786a052cfa47182da0fd61fd0099eac76e7ca1dc06abb2",
+      "size": 21518,
+      "format": "ogg",
+      "duration_ms": 2000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "tractor_release.wav": {
+      "sha256": "f7997fbdaedefd7fd5c228b80b5d84ccc12453eb5aaa58912308034a57ab5572",
+      "size": 123524,
+      "format": "wav",
+      "duration_ms": 1400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "tractor_release.ogg": {
+      "sha256": "cf6f0e7dde06c419bb782c99f298af9de2e131f61ce6a8a27aa275c712106550",
+      "size": 11467,
+      "format": "ogg",
+      "duration_ms": 1400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hatch_open.wav": {
+      "sha256": "4f1879e0b37ea11ad754440182a5a49dded99dbe853ab6687cd3cc8837585a66",
+      "size": 97064,
+      "format": "wav",
+      "duration_ms": 1100,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hatch_open.ogg": {
+      "sha256": "c58238a69c5be7ae008c5606f7bafd4c8581ed2e00a7443a7fa040bd7c5d47cb",
+      "size": 23356,
+      "format": "ogg",
+      "duration_ms": 1100,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hatch_close.wav": {
+      "sha256": "7e99e323506e905e99286fb0e0a74f7a70b1ac37a9f41a71a6cb31d0e86e82f2",
+      "size": 88244,
+      "format": "wav",
+      "duration_ms": 1000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "hatch_close.ogg": {
+      "sha256": "4f32cb05356432effc5b09d3e6750ac7660ab50b89fd874608f4961fec628de9",
+      "size": 22854,
+      "format": "ogg",
+      "duration_ms": 1000,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "docking_door.wav": {
+      "sha256": "435d1355a856f506f318214505003f584de1f4bf65cff0aae296cbbf933501bd",
+      "size": 194084,
+      "format": "wav",
+      "duration_ms": 2200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "docking_door.ogg": {
+      "sha256": "f401b4e54603f197ce9c4eead92d0bd76862201b2587aed2a4cc2387974fa3f2",
+      "size": 35724,
+      "format": "ogg",
+      "duration_ms": 2200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "comm_beep.wav": {
+      "sha256": "f0873e4ed0e9431aaed8912f756cec7b13504389817676a02e1072a9bfd70c29",
+      "size": 114704,
+      "format": "wav",
+      "duration_ms": 1300,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "comm_beep.ogg": {
+      "sha256": "9bff52119f6b2d790c9630cfc42c0da1b779504acf2ec7f84d422f682e61591b",
+      "size": 22663,
+      "format": "ogg",
+      "duration_ms": 1300,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_click.wav": {
+      "sha256": "dc763078d85a01b1cfd18b5a20758db533c996fd97d539b61afe469365d7d59e",
+      "size": 13274,
+      "format": "wav",
+      "duration_ms": 150,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_click.ogg": {
+      "sha256": "1b6cb0a7b288c642e34c3e4b6865be7a6c901056f1720b784bc8f833fbd37bbe",
+      "size": 5686,
+      "format": "ogg",
+      "duration_ms": 150,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_error.wav": {
+      "sha256": "328223c376918a7a49272df80fd11096d01731fab08962b31a6f0504091df12d",
+      "size": 52964,
+      "format": "wav",
+      "duration_ms": 600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_error.ogg": {
+      "sha256": "335505edf2293894fcfc5910e984d0b245c58c4c620598b2669eab2127070ed7",
+      "size": 6645,
+      "format": "ogg",
+      "duration_ms": 600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_confirm.wav": {
+      "sha256": "29367e4ec3a16c4857b55bb8c194125452a74c9fc456d5c5a014908fb8c4342c",
+      "size": 52964,
+      "format": "wav",
+      "duration_ms": 600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "console_confirm.ogg": {
+      "sha256": "f2dc0d44cceecd765996b53540128647eff9eab8badaeeb6834de9b40c305279",
+      "size": 9725,
+      "format": "ogg",
+      "duration_ms": 600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "beam_shimmer.wav": {
+      "sha256": "ca090682bb0624f16681cd739c3c82a5de0c6385f2597889845644f3bb3b6d08",
+      "size": 299924,
+      "format": "wav",
+      "duration_ms": 3400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "beam_shimmer.ogg": {
+      "sha256": "a9aa8e612623faa22690549e54dce5678ba2f901bf2acd370eecb170528ad399",
+      "size": 55405,
+      "format": "ogg",
+      "duration_ms": 3400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "damage_control_assign.wav": {
+      "sha256": "9f9ee74b96867afb5daea24bec1d467557040b5070637be2b8a55b4d517476a8",
+      "size": 61784,
+      "format": "wav",
+      "duration_ms": 700,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "damage_control_assign.ogg": {
+      "sha256": "65e20cffd3605089c639cbce717caeff9341e2069358a89d0f58c9da9863164c",
+      "size": 10751,
+      "format": "ogg",
+      "duration_ms": 700,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "power_up.wav": {
+      "sha256": "e6e3e26600a095650ce1fa6ee86a678228a6e09d30e263b8927c3c3586feca0b",
+      "size": 211724,
+      "format": "wav",
+      "duration_ms": 2400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "power_up.ogg": {
+      "sha256": "8325be2293a2536eb44c7dc40863250d8bb8be2143c5b6fa3b5ce7248e533ff0",
+      "size": 24729,
+      "format": "ogg",
+      "duration_ms": 2400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "power_down.wav": {
+      "sha256": "558920b2624225b635b329a4cb59045f3c5a662fd98e888f4b904e7d409606c5",
+      "size": 211724,
+      "format": "wav",
+      "duration_ms": 2400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "power_down.ogg": {
+      "sha256": "047097e134cd5c671d0ff62da518b3da42fdbef41a400ee908e595e794fe592d",
+      "size": 16825,
+      "format": "ogg",
+      "duration_ms": 2400,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "proximity_warning.wav": {
+      "sha256": "66a64b5ad0077e7465e0945df6220ac480dd890859da99ede65519f4992bfa4a",
+      "size": 141164,
+      "format": "wav",
+      "duration_ms": 1600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "proximity_warning.ogg": {
+      "sha256": "ce3d46a0753c6d59fe1125546d7378ff10bff244f4b47a99e6e67326055102e9",
+      "size": 15487,
+      "format": "ogg",
+      "duration_ms": 1600,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "lock_acquired.wav": {
+      "sha256": "f2c41504602f74f75f4e3b83868847b39dbb275a2d27bd8cf452c810a1d4c4df",
+      "size": 105884,
+      "format": "wav",
+      "duration_ms": 1200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "lock_acquired.ogg": {
+      "sha256": "1faed912cfee98d2857ab2c577eb536abc26098d0f101cd4f867833e248344a8",
+      "size": 14597,
+      "format": "ogg",
+      "duration_ms": 1200,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "lock_lost.wav": {
+      "sha256": "b9ab060829ff3c408fd8092907281a0c12e42fc6d8f6fe90c70122a9bfe2d7d6",
+      "size": 97064,
+      "format": "wav",
+      "duration_ms": 1100,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    },
+    "lock_lost.ogg": {
+      "sha256": "d4dc6fd5ee413bfc41bd2af94eeedcc5ffe5984268d1387d0600c13b8b9efa0d",
+      "size": 12931,
+      "format": "ogg",
+      "duration_ms": 1100,
+      "channels": 1,
+      "rate": 44100,
+      "source": "generated",
+      "author": "cmcp sound tools (assets/tools/gen_sounds.py)",
+      "license": "CC0-1.0"
+    }
+  },
+  "recipes": {
+    "comm_beep": {
+      "format": 1,
+      "id": "comm_beep",
+      "duration": 0.32,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1760
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.003,
+            "d": 0.04,
+            "s": 0.5,
+            "r": 0.05
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 2349
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.003,
+            "d": 0.04,
+            "s": 0.5,
+            "r": 0.08
+          },
+          "delay": 0.12
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -12,
+          12
+        ],
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    },
+    "hull_hit": {
+      "format": 1,
+      "id": "hull_hit",
+      "duration": 1.1,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": {
+                "param": "damage",
+                "map": [
+                  [
+                    0,
+                    600
+                  ],
+                  [
+                    1,
+                    2400
+                  ]
+                ],
+                "default": 1200
+              },
+              "end": 100,
+              "curve": "exp"
+            },
+            "q": 1.2
+          },
+          "amp": {
+            "peak": {
+              "param": "damage",
+              "map": [
+                [
+                  0,
+                  0.3
+                ],
+                [
+                  1,
+                  0.8
+                ]
+              ],
+              "default": 0.5
+            },
+            "a": 0.001,
+            "d": 0.2,
+            "s": 0.2,
+            "r": 0.7
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 120,
+            "end": 45,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.001,
+            "d": 0.12,
+            "s": 0.1,
+            "r": 0.4
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 1800,
+            "end": 900,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.08,
+            "a": 0.001,
+            "d": 0.2,
+            "s": 0.1,
+            "r": 0.4
+          },
+          "delay": 0.05,
+          "lfo": {
+            "target": "freq",
+            "rate": 9,
+            "depth": 120,
+            "wave": "sine"
+          }
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -35,
+          35
+        ],
+        "time_pct": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "damage": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "red_alert": {
+      "format": 1,
+      "id": "red_alert",
+      "duration": 1.6,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 880,
+            "end": 620,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": 440,
+            "end": 310,
+            "curve": "exp",
+            "time": 0.8
+          },
+          "amp": {
+            "peak": 0.15,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.8,
+            "r": 0.1
+          },
+          "detune_cents": 7,
+          "lfo": {
+            "target": "amp",
+            "rate": 1.25,
+            "depth": 0.6,
+            "wave": "square"
+          }
+        }
+      ],
+      "master": {
+        "gain": 0.8
+      },
+      "vary": {
+        "pitch_cents": [
+          -8,
+          8
+        ],
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    },
+    "shield_hit": {
+      "format": 1,
+      "id": "shield_hit",
+      "duration": 0.9,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": {
+              "param": "strength",
+              "map": [
+                [
+                  0,
+                  500
+                ],
+                [
+                  1,
+                  1100
+                ]
+              ],
+              "default": 800
+            },
+            "end": 180,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": {
+              "param": "strength",
+              "map": [
+                [
+                  0,
+                  0.15
+                ],
+                [
+                  1,
+                  0.45
+                ]
+              ],
+              "default": 0.3
+            },
+            "a": 0.002,
+            "d": 0.12,
+            "s": 0.2,
+            "r": 0.5
+          }
+        },
+        {
+          "type": "noise",
+          "color": "white",
+          "filter": {
+            "type": "highpass",
+            "cutoff": {
+              "start": 4000,
+              "end": 1500,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.001,
+            "d": 0.05,
+            "s": 0.1,
+            "r": 0.3
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 30,
+            "depth": 0.7,
+            "wave": "triangle"
+          }
+        }
+      ],
+      "master": {
+        "pan": {
+          "param": "pan",
+          "map": [
+            [
+              -1,
+              -0.7
+            ],
+            [
+              1,
+              0.7
+            ]
+          ],
+          "default": 0
+        }
+      },
+      "vary": {
+        "pitch_cents": [
+          -30,
+          30
+        ],
+        "time_pct": [
+          -6,
+          6
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "strength": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "pan": {
+          "min": -1,
+          "max": 1,
+          "default": 0
+        }
+      }
+    },
+    "torpedo_hit": {
+      "format": 1,
+      "id": "torpedo_hit",
+      "duration": 1.8,
+      "voices": [
+        {
+          "type": "noise",
+          "color": "brown",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": {
+                "param": "damage",
+                "map": [
+                  [
+                    0,
+                    900
+                  ],
+                  [
+                    1,
+                    3000
+                  ]
+                ],
+                "default": 1800
+              },
+              "end": 120,
+              "curve": "exp"
+            },
+            "q": 0.8
+          },
+          "amp": {
+            "peak": {
+              "param": "damage",
+              "map": [
+                [
+                  0,
+                  0.4
+                ],
+                [
+                  1,
+                  0.9
+                ]
+              ],
+              "default": 0.6
+            },
+            "a": 0.002,
+            "d": 0.3,
+            "s": 0.2,
+            "r": 1.0
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 70,
+            "end": 28,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.6,
+            "a": 0.002,
+            "d": 0.3,
+            "s": 0.3,
+            "r": 0.9
+          }
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -30,
+          30
+        ],
+        "time_pct": [
+          -5,
+          5
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      },
+      "params": {
+        "damage": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "torpedo_launch": {
+      "format": 1,
+      "id": "torpedo_launch",
+      "duration": 1.4,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 90,
+            "end": 40,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": 0.5,
+            "a": 0.01,
+            "d": 0.2,
+            "s": 0.4,
+            "r": 0.6
+          }
+        },
+        {
+          "type": "noise",
+          "color": "pink",
+          "filter": {
+            "type": "lowpass",
+            "cutoff": {
+              "start": 2500,
+              "end": 300,
+              "curve": "exp"
+            },
+            "q": 1
+          },
+          "amp": {
+            "peak": 0.3,
+            "a": 0.01,
+            "d": 0.4,
+            "s": 0.2,
+            "r": 0.7
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 300,
+            "end": 1200,
+            "curve": "exp",
+            "time": 0.5
+          },
+          "amp": {
+            "peak": 0.1,
+            "a": 0.02,
+            "d": 0.2,
+            "s": 0.3,
+            "r": 0.5
+          },
+          "delay": 0.1
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -25,
+          25
+        ],
+        "time_pct": [
+          -6,
+          6
+        ],
+        "gain_db": [
+          -2,
+          0
+        ],
+        "seed": "event"
+      }
+    }
+  },
+  "events": {
+    "red_alert": [
+      {
+        "sample": "red_alert.ogg"
+      },
+      {
+        "sample": "red_alert.wav"
+      },
+      {
+        "recipe": "red_alert"
+      }
+    ],
+    "yellow_alert": [
+      {
+        "sample": "yellow_alert.ogg"
+      },
+      {
+        "sample": "yellow_alert.wav"
+      }
+    ],
+    "alert_off": [
+      {
+        "sample": "alert_off.ogg"
+      },
+      {
+        "sample": "alert_off.wav"
+      }
+    ],
+    "phaser_fire": [
+      {
+        "sample": "phaser_fire.ogg"
+      },
+      {
+        "sample": "phaser_fire.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "sample": "phaser_hit.ogg"
+      },
+      {
+        "sample": "phaser_hit.wav"
+      }
+    ],
+    "torpedo_launch": [
+      {
+        "sample": "torpedo_launch.ogg"
+      },
+      {
+        "sample": "torpedo_launch.wav"
+      },
+      {
+        "recipe": "torpedo_launch"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "sample": "torpedo_travel.ogg"
+      },
+      {
+        "sample": "torpedo_travel.wav"
+      }
+    ],
+    "torpedo_hit": [
+      {
+        "sample": "torpedo_hit.ogg"
+      },
+      {
+        "sample": "torpedo_hit.wav"
+      },
+      {
+        "recipe": "torpedo_hit"
+      }
+    ],
+    "shield_hit": [
+      {
+        "sample": "shield_hit.ogg"
+      },
+      {
+        "sample": "shield_hit.wav"
+      },
+      {
+        "recipe": "shield_hit"
+      }
+    ],
+    "shield_down": [
+      {
+        "sample": "shield_down.ogg"
+      },
+      {
+        "sample": "shield_down.wav"
+      }
+    ],
+    "shield_up": [
+      {
+        "sample": "shield_up.ogg"
+      },
+      {
+        "sample": "shield_up.wav"
+      }
+    ],
+    "hull_hit": [
+      {
+        "sample": "hull_hit.ogg"
+      },
+      {
+        "sample": "hull_hit.wav"
+      },
+      {
+        "recipe": "hull_hit"
+      }
+    ],
+    "ship_destroyed": [
+      {
+        "sample": "ship_destroyed.ogg"
+      },
+      {
+        "sample": "ship_destroyed.wav"
+      }
+    ],
+    "warp_engage": [
+      {
+        "sample": "warp_engage.ogg"
+      },
+      {
+        "sample": "warp_engage.wav"
+      }
+    ],
+    "warp_disengage": [
+      {
+        "sample": "warp_disengage.ogg"
+      },
+      {
+        "sample": "warp_disengage.wav"
+      }
+    ],
+    "impulse_loop": [
+      {
+        "sample": "impulse_loop.ogg"
+      },
+      {
+        "sample": "impulse_loop.wav"
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "sample": "warp_core_hum.ogg"
+      },
+      {
+        "sample": "warp_core_hum.wav"
+      }
+    ],
+    "tractor_engage": [
+      {
+        "sample": "tractor_engage.ogg"
+      },
+      {
+        "sample": "tractor_engage.wav"
+      }
+    ],
+    "tractor_release": [
+      {
+        "sample": "tractor_release.ogg"
+      },
+      {
+        "sample": "tractor_release.wav"
+      }
+    ],
+    "hatch_open": [
+      {
+        "sample": "hatch_open.ogg"
+      },
+      {
+        "sample": "hatch_open.wav"
+      }
+    ],
+    "hatch_close": [
+      {
+        "sample": "hatch_close.ogg"
+      },
+      {
+        "sample": "hatch_close.wav"
+      }
+    ],
+    "docking_door": [
+      {
+        "sample": "docking_door.ogg"
+      },
+      {
+        "sample": "docking_door.wav"
+      }
+    ],
+    "comm_beep": [
+      {
+        "sample": "comm_beep.ogg"
+      },
+      {
+        "sample": "comm_beep.wav"
+      },
+      {
+        "recipe": "comm_beep"
+      }
+    ],
+    "console_click": [
+      {
+        "sample": "console_click.ogg"
+      },
+      {
+        "sample": "console_click.wav"
+      }
+    ],
+    "console_error": [
+      {
+        "sample": "console_error.ogg"
+      },
+      {
+        "sample": "console_error.wav"
+      }
+    ],
+    "console_confirm": [
+      {
+        "sample": "console_confirm.ogg"
+      },
+      {
+        "sample": "console_confirm.wav"
+      }
+    ],
+    "beam_shimmer": [
+      {
+        "sample": "beam_shimmer.ogg"
+      },
+      {
+        "sample": "beam_shimmer.wav"
+      }
+    ],
+    "damage_control_assign": [
+      {
+        "sample": "damage_control_assign.ogg"
+      },
+      {
+        "sample": "damage_control_assign.wav"
+      }
+    ],
+    "power_up": [
+      {
+        "sample": "power_up.ogg"
+      },
+      {
+        "sample": "power_up.wav"
+      }
+    ],
+    "power_down": [
+      {
+        "sample": "power_down.ogg"
+      },
+      {
+        "sample": "power_down.wav"
+      }
+    ],
+    "proximity_warning": [
+      {
+        "sample": "proximity_warning.ogg"
+      },
+      {
+        "sample": "proximity_warning.wav"
+      }
+    ],
+    "lock_acquired": [
+      {
+        "sample": "lock_acquired.ogg"
+      },
+      {
+        "sample": "lock_acquired.wav"
+      }
+    ],
+    "lock_lost": [
+      {
+        "sample": "lock_lost.ogg"
+      },
+      {
+        "sample": "lock_lost.wav"
+      }
+    ]
+  }
+}

@@ -187,7 +187,7 @@ for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sprites"
     check("sprite.json", load(p), os.path.relpath(p, ROOT))
 for p in sorted(glob.glob(os.path.join(ROOT, "examples", "recipes", "*.json"))):
     check("sound-recipe.json", load(p), os.path.relpath(p, ROOT))
-for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sound-pack.json"))):
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sound-pack.json")) + glob.glob(os.path.join(ROOT, "assets", "sounds", "sound-pack.json"))):
     sp = load(p)
     check("sound-pack.json", sp, os.path.relpath(p, ROOT))
     for ev, opts in sp["events"].items():

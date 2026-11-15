@@ -24,6 +24,27 @@
         "w": 150,
         "pct": 0
       },
+      "generators": {
+        "Warp_Core": {
+          "kind": "main",
+          "setting_pct": 100,
+          "output_w": 5400000000.0,
+          "max_w": 5400000000.0,
+          "status": "running"
+        },
+        "Impulse_Engine": {
+          "kind": "aux",
+          "setting_pct": 100,
+          "output_w": 1000000000.0,
+          "max_w": 1000000000.0,
+          "status": "running"
+        },
+        "Battery": {
+          "kind": "emergency",
+          "setting_pct": 100,
+          "status": "standing by"
+        }
+      },
       "groups": {
         "1": {
           "name": "Arrays",

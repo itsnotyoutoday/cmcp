@@ -157,6 +157,40 @@
             "pct"
           ]
         },
+        "generators": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "main",
+                  "aux",
+                  "emergency"
+                ]
+              },
+              "setting_pct": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/pct"
+              },
+              "output_w": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+              },
+              "max_w": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/watts"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "status"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_]{1,64}$"
+          }
+        },
         "groups": {
           "type": "object",
           "additionalProperties": {

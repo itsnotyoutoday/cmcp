@@ -15,7 +15,7 @@
           }
         ],
         "on_stop": {
-          "file": "ds9/alert_clear.wav"
+          "file": "ds9/alert_off.wav"
         }
       }
     ],
@@ -25,9 +25,9 @@
         "loop": true
       }
     ],
-    "alert_clear": [
+    "alert_off": [
       {
-        "file": "ds9/alert_clear.wav"
+        "file": "ds9/alert_off.wav"
       }
     ],
     "phaser_fire": [

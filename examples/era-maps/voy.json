@@ -21,7 +21,7 @@
           }
         ],
         "on_stop": {
-          "file": "voy/alert_clear.wav"
+          "file": "voy/alert_off.wav"
         }
       }
     ],
@@ -31,9 +31,9 @@
         "loop": true
       }
     ],
-    "alert_clear": [
+    "alert_off": [
       {
-        "file": "voy/alert_clear.wav"
+        "file": "voy/alert_off.wav"
       }
     ],
     "phaser_fire": [
