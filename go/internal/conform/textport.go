@@ -34,6 +34,7 @@ func runTextport(root string, raw []byte, rep *Report) {
 		Vectors []struct {
 			Name      string
 			Area      [2]float64
+			Class     string
 			Layout    string
 			State     string
 			MinExtent float64 `json:"min_extent"`
@@ -43,15 +44,48 @@ func runTextport(root string, raw []byte, rep *Report) {
 		Bad []struct {
 			Name   string
 			Area   [2]float64
+			Class  string
 			Layout string
 			State  string
 			Rect   textport.Rect
 		}
+		Tween struct {
+			Plans []struct {
+				Name    string
+				Class   string
+				Calm    bool
+				Reduced bool
+				Slow    bool
+				Same    bool
+				Expect  struct {
+					DurationMS int    `json:"duration_ms"`
+					Steps      int    `json:"steps"`
+					Easing     string `json:"easing"`
+				}
+			}
+			Ease []struct {
+				Easing string
+				T      float64
+				Expect float64
+			}
+			CellSteps []struct {
+				Name     string
+				From, To textport.Rect
+				Steps    int
+				Expect   []textport.Rect
+			} `json:"cell_steps"`
+			PanelsOpacity []struct {
+				Progress   float64
+				ToExpanded bool `json:"to_expanded"`
+				Expect     float64
+			} `json:"panels_opacity"`
+		}
 		Toggles []struct {
-			Name           string
-			StartCollapsed bool `json:"start_collapsed"`
-			Events         []string
-			Expect         []string
+			Name            string
+			StartCollapsed  bool   `json:"start_collapsed"`
+			TextportDefault string `json:"textport_default"`
+			Events          []string
+			Expect          []string
 		}
 	}
 	if err := json.Unmarshal(raw, &f); err != nil {
@@ -59,21 +93,42 @@ func runTextport(root string, raw []byte, rep *Report) {
 		return
 	}
 	for _, v := range f.Vectors {
-		r := textport.Compute(v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), 1)
+		r := textport.Compute(v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), 1, v.Class == "cell")
 		ok := r.MinExtent == v.MinExtent && eqF(r.Textport[:], v.Textport) && eqF(rectPtr(r.Panels), v.Panels)
-		ok = ok && textport.OK(r.Textport, v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State))
+		ok = ok && textport.OK(r.Textport, v.Area[0], v.Area[1], textport.Layout(v.Layout), textport.State(v.State), v.Class == "cell")
 		rep.Check(v.Name, ok, "got %+v panels %v, want textport %v panels %v min %v", r.Textport, rectPtr(r.Panels), v.Textport, v.Panels, v.MinExtent)
 	}
 	for _, b := range f.Bad {
-		got := textport.OK(b.Rect, b.Area[0], b.Area[1], textport.Layout(b.Layout), textport.State(b.State))
+		got := textport.OK(b.Rect, b.Area[0], b.Area[1], textport.Layout(b.Layout), textport.State(b.State), b.Class == "cell")
 		rep.Check("bad:"+b.Name, !got, "illegal rectangle accepted")
 	}
 	for _, t := range f.Toggles {
-		v := textport.NewView(t.StartCollapsed)
+		v := textport.NewViewWith(t.StartCollapsed, textport.State(t.TextportDefault))
 		var got []string
 		for _, e := range t.Events {
 			got = append(got, string(v.Event(e)))
 		}
 		rep.Check("toggle:"+t.Name, strings.Join(got, ",") == strings.Join(t.Expect, ","), "%s", fmt.Sprint(got, " want ", t.Expect))
+	}
+
+	for _, p := range f.Tween.Plans {
+		got := textport.PlanTween(p.Class == "cell", p.Calm, p.Reduced, p.Slow, p.Same)
+		rep.Check("tween:"+p.Name, got.DurationMS == p.Expect.DurationMS && got.Steps == p.Expect.Steps && got.Easing == p.Expect.Easing, "got %+v", got)
+	}
+	for _, e := range f.Tween.Ease {
+		got := textport.Ease(e.Easing, e.T)
+		rep.Check(fmt.Sprintf("ease:%s@%v", e.Easing, e.T), got > e.Expect-1e-9 && got < e.Expect+1e-9, "got %v want %v", got, e.Expect)
+	}
+	for _, c := range f.Tween.CellSteps {
+		got := textport.CellFrames(c.From, c.To, c.Steps)
+		ok := len(got) == len(c.Expect)
+		for i := 0; ok && i < len(got); i++ {
+			ok = got[i] == c.Expect[i]
+		}
+		rep.Check("cell_steps:"+c.Name, ok, "got %v want %v", got, c.Expect)
+	}
+	for _, o := range f.Tween.PanelsOpacity {
+		got := textport.PanelsOpacity(o.Progress, o.ToExpanded)
+		rep.Check(fmt.Sprintf("panels_opacity:%v/%v", o.Progress, o.ToExpanded), got > o.Expect-1e-9 && got < o.Expect+1e-9, "got %v", got)
 	}
 }

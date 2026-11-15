@@ -10,6 +10,7 @@ import (
 	"math"
 	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/itsnotyoutoday/cmcp/data"
 	"github.com/itsnotyoutoday/cmcp/pack"
@@ -69,6 +70,11 @@ type Pack struct {
 	// Port is the preferred textport (gpu scene units): layout and rectangles.
 	PortLayout           textport.Layout
 	PortRect, PortExpand textport.Rect
+	// PortCompact is the theme's own small rectangle, used only for the player's compact setting.
+	PortCompact textport.Rect
+	// Log is the LOG toggle's place [x y w h] and its two labels (spec 6.13.1: prominent, in every theme).
+	Log                  textport.Rect
+	LogShrink, LogExpand string
 	Content              textport.Rect
 	// Slots are the generic slots and Arrange the per-screen arrangements (19.7).
 	Slots   map[string]textport.Rect
@@ -175,7 +181,15 @@ func Parse(raw []byte) (*Pack, error) {
 			p.PortLayout = textport.Layout(l)
 		}
 		p.PortRect, _ = rect(port["rect"])
+		p.PortCompact, _ = rect(port["compact"])
 		p.PortExpand, _ = rect(port["expanded"])
+	}
+	if lg, ok := doc["log"].(map[string]any); ok {
+		p.Log = textport.Rect{num(lg["x"], 0), num(lg["y"], 0), num(lg["w"], 0), num(lg["h"], 0)}
+		if lb, ok := lg["label"].(map[string]any); ok {
+			p.LogShrink, _ = lb["shrink"].(string)
+			p.LogExpand, _ = lb["expand"].(string)
+		}
 	}
 	if c, ok := doc["content"].(map[string]any); ok {
 		p.Content, _ = rect(c["rect"])
@@ -306,11 +320,36 @@ func (p *Pack) problems() []string {
 		}
 	}
 	// 6.13.1 floors in the preferred gpu rectangles
-	if !textport.OK(p.PortRect, p.SceneW, p.SceneH, p.PortLayout, textport.Default) {
+	if !textport.OK(p.PortRect, p.SceneW, p.SceneH, p.PortLayout, textport.Balanced, false) {
 		add("port.rect %v is below the textport floors", p.PortRect)
 	}
-	if p.PortExpand != (textport.Rect{}) && !textport.OK(p.PortExpand, p.SceneW, p.SceneH, p.PortLayout, textport.Expanded) {
+	if p.PortExpand != (textport.Rect{}) && !textport.OK(p.PortExpand, p.SceneW, p.SceneH, p.PortLayout, textport.Expanded, false) {
 		add("port.expanded %v is below the textport floors", p.PortExpand)
+	}
+	if !textport.OK(p.PortCompact, p.SceneW, p.SceneH, p.PortLayout, textport.Compact, false) {
+		add("port.compact %v is below the textport floors", p.PortCompact)
+	}
+	ext := func(r textport.Rect) float64 {
+		if p.PortLayout == textport.Side {
+			return r[2]
+		}
+		return r[3]
+	}
+	if ext(p.PortCompact) > ext(p.PortRect) {
+		add("port.compact is larger than port.rect")
+	}
+	// the LOG toggle exists, is prominent and stays clear of the expanded textport (6.13.1)
+	if p.Log[2] < 80 || p.Log[3] < 28 {
+		add("log toggle %vx%v is smaller than 80x28", p.Log[2], p.Log[3])
+	}
+	if p.Log[0] < 0 || p.Log[1] < 0 || p.Log[0]+p.Log[2] > p.SceneW || p.Log[1]+p.Log[3] > p.SceneH {
+		add("log toggle leaves the scene")
+	}
+	if !strings.Contains(p.LogShrink, "LOG") || !strings.Contains(p.LogExpand, "LOG") {
+		add("log labels must contain LOG")
+	}
+	if e, l := p.PortExpand, p.Log; e != (textport.Rect{}) && !(l[0]+l[2] <= e[0] || e[0]+e[2] <= l[0] || l[1]+l[3] <= e[1] || e[1]+e[3] <= l[1]) {
+		add("log toggle is covered by the expanded textport")
 	}
 	cr := p.Content
 	pr := p.PortRect
@@ -334,10 +373,14 @@ func (p *Pack) problems() []string {
 	for _, sz := range [][2]int{{80, 24}, {120, 40}} {
 		area := p.CellContentArea(sz[0], sz[1])
 		for _, lay := range []textport.Layout{textport.Stacked, textport.Side} {
-			for _, st := range []textport.State{textport.Default, textport.Expanded} {
+			for _, st := range []textport.State{textport.Compact, textport.Balanced, textport.Large, textport.Expanded} {
 				aw, ah := float64(area[2]), float64(area[3])
-				tp := textport.Compute(aw, ah, lay, st, 1).Textport
-				if !textport.OK(tp, aw, ah, lay, st) || tp[2] < 20 || tp[3] < 8 {
+				tp := textport.Compute(aw, ah, lay, st, 1, true).Textport
+				minRows := 8.0
+				if st == textport.Compact {
+					minRows = textport.CellMinRows
+				}
+				if !textport.OK(tp, aw, ah, lay, st, true) || tp[2] < 20 || tp[3] < minRows {
 					add("cell %dx%d %s %s: textport %v too small", sz[0], sz[1], lay, st, tp)
 				}
 			}
