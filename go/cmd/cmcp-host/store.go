@@ -19,19 +19,24 @@ import (
 
 // Limits from spec 8.4 / 10.
 const (
-	maxLayoutPack  = 1 << 20
-	maxSoundFile   = 2 << 20
-	maxSoundPack   = 16 << 20
-	maxInlinePack  = 128 << 10
-	maxIngestFile  = 64 << 20
-	kindLayout     = "layout"
-	kindSounds     = "sounds"
-	kindArt        = "art"
-	ctJSON         = "application/json"
-	ctOGG          = "audio/ogg"
-	ctWAV          = "audio/wav"
-	ctOctet        = "application/octet-stream"
-	immutableCache = "public, max-age=31536000, immutable"
+	maxLayoutPack    = 1 << 20
+	maxSoundFile     = 2 << 20
+	maxSoundPack     = 16 << 20
+	maxInlinePack    = 128 << 10
+	maxThemeGPU      = 256 << 10
+	maxThemeCell     = 64 << 10
+	maxThemeCombined = 320 << 10
+	maxThemeInline   = 64 << 10
+	kindTheme        = "theme"
+	maxIngestFile    = 64 << 20
+	kindLayout       = "layout"
+	kindSounds       = "sounds"
+	kindArt          = "art"
+	ctJSON           = "application/json"
+	ctOGG            = "audio/ogg"
+	ctWAV            = "audio/wav"
+	ctOctet          = "application/octet-stream"
+	immutableCache   = "public, max-age=31536000, immutable"
 )
 
 type Sig struct {
@@ -45,12 +50,22 @@ type PackRef struct {
 	ID      string         `json:"id"`
 	Kind    string         `json:"kind"`
 	Version string         `json:"version"`
-	SHA256  string         `json:"sha256"`
-	Size    int64          `json:"size"`
+	SHA256  string         `json:"sha256,omitempty"`
+	Size    int64          `json:"size,omitempty"`
 	Inline  *bool          `json:"inline,omitempty"`
 	URL     string         `json:"url,omitempty"`
 	Sig     *Sig           `json:"sig,omitempty"`
 	Needs   map[string]any `json:"needs,omitempty"`
+	// Renditions: kind theme only (spec 19.1), one self-contained file per render class.
+	Renditions map[string]*Rendition `json:"renditions,omitempty"`
+}
+
+type Rendition struct {
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+	Inline *bool  `json:"inline,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Sig    *Sig   `json:"sig,omitempty"`
 }
 
 type Blob struct {
@@ -89,6 +104,7 @@ type Store struct {
 	Gen      int64
 	Made     time.Time
 	TreeSig  string
+	themes   map[string]*PackRef
 }
 
 type scanOpts struct {
@@ -215,6 +231,9 @@ func scan(o scanOpts) (*Store, error) {
 		}
 		st.classify(o, b, byRel)
 	}
+	for _, r := range st.themes {
+		st.Packs = append(st.Packs, *r)
+	}
 	sort.Slice(st.Packs, func(i, j int) bool { return refLess(st.Packs[i], st.Packs[j]) })
 	sort.Slice(st.Sounds, func(i, j int) bool { return refLess(st.Sounds[i], st.Sounds[j]) })
 	st.buildSynth()
@@ -248,6 +267,10 @@ func (st *Store) classify(o scanOpts, b *Blob, byRel map[string]*Blob) {
 		return
 	}
 	if f, _ := doc["format"].(float64); f != 1 {
+		return
+	}
+	if k, _ := doc["kind"].(string); k == kindTheme {
+		st.classifyTheme(o, b, doc)
 		return
 	}
 	var kind, schema string
@@ -340,6 +363,63 @@ func (st *Store) classify(o scanOpts, b *Blob, byRel map[string]*Blob) {
 	}
 }
 
+// classifyTheme groups the files of one theme version: the combined file (no "rendition" member) and the
+// per-class renditions ("rendition": "gpu" | "cell"), into one packref (spec 8.1, 19.1).
+func (st *Store) classifyTheme(o scanOpts, b *Blob, doc map[string]any) {
+	id, _ := doc["id"].(string)
+	ver, _ := doc["version"].(string)
+	rend, _ := doc["rendition"].(string)
+	b.Owners = appendUniq(b.Owners, id)
+	bad := false
+	if o.Schemas != nil {
+		for _, m := range o.Schemas.Validate("theme-pack.json", doc) {
+			st.errf(b.Rel, "theme-pack.json: %s", m)
+			bad = true
+		}
+	}
+	limit := int64(maxThemeCombined)
+	switch rend {
+	case "":
+	case "gpu":
+		limit = maxThemeGPU
+	case "cell":
+		limit = maxThemeCell
+	default:
+		st.errf(b.Rel, "rendition %q is neither gpu nor cell", rend)
+		bad = true
+	}
+	if b.Size > limit {
+		st.errf(b.Rel, "theme file is %d bytes, over the %d byte cap for its kind", b.Size, limit)
+		bad = true
+	}
+	if bad {
+		b.Invalid = true
+		return
+	}
+	key := id + "@" + ver
+	if st.themes == nil {
+		st.themes = map[string]*PackRef{}
+	}
+	ref := st.themes[key]
+	if ref == nil {
+		ref = &PackRef{ID: id, Kind: kindTheme, Version: ver}
+		if n, ok := doc["needs"].(map[string]any); ok {
+			if pr, ok := n["proto"].(float64); ok {
+				ref.Needs = map[string]any{"proto": int(pr)}
+			}
+		}
+		st.themes[key] = ref
+	}
+	if rend == "" {
+		ref.SHA256, ref.Size = b.SHA, b.Size
+	} else {
+		if ref.Renditions == nil {
+			ref.Renditions = map[string]*Rendition{}
+		}
+		ref.Renditions[rend] = &Rendition{SHA256: b.SHA, Size: b.Size}
+	}
+}
+
 func appendUniq(s []string, v string) []string {
 	for _, e := range s {
 		if e == v {
@@ -402,12 +482,34 @@ type indexView struct {
 }
 
 func (v indexView) decorate(r PackRef) PackRef {
-	if v.Origin != "" {
-		r.URL = v.Origin + normBase(v.Base) + "/blob/" + r.SHA256
+	limit := int64(maxInlinePack)
+	if r.Kind == kindTheme {
+		limit = maxThemeInline // spec 8.2: each theme file at most 64 KiB inline
 	}
-	if v.Inline && r.Size <= maxInlinePack {
-		t := true
-		r.Inline = &t
+	url := func(sha string) string { return v.Origin + normBase(v.Base) + "/blob/" + sha }
+	if r.SHA256 != "" {
+		if v.Origin != "" {
+			r.URL = url(r.SHA256)
+		}
+		if v.Inline && r.Size <= limit {
+			t := true
+			r.Inline = &t
+		}
+	}
+	if r.Renditions != nil {
+		m := map[string]*Rendition{}
+		for k, x := range r.Renditions {
+			c := *x
+			if v.Origin != "" {
+				c.URL = url(c.SHA256)
+			}
+			if v.Inline && c.Size <= limit {
+				t := true
+				c.Inline = &t
+			}
+			m[k] = &c
+		}
+		r.Renditions = m
 	}
 	return r
 }

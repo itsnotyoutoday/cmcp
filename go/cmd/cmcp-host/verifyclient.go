@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -53,6 +54,7 @@ var reasonCase = map[string]struct {
 	"truncated":             {"truncated", []string{"drop_download", "keep_cached", "keep_playing"}},
 	"size_mismatch":         {"size-mismatch", []string{"drop_download", "keep_cached", "keep_playing"}},
 	"hash_mismatch":         {"wrong-hash", []string{"drop_download", "keep_cached", "keep_playing", "no_consent_prompt"}},
+	"http_refused":          {"http-origin-refused", []string{"drop_download", "keep_playing", "fallback_builtin"}},
 	"origin_refused":        {"wrong-origin-announce", []string{"drop_download", "keep_playing", "fallback_builtin"}},
 	"redirect_cross_origin": {"wrong-origin-redirect", []string{"drop_download", "keep_cached", "keep_playing"}},
 	"too_many_redirects":    {"(redirect rule 8.4.2)", []string{"drop_download", "keep_cached", "keep_playing"}},
@@ -111,6 +113,9 @@ func (i *idleReader) Read(b []byte) (int, error) {
 
 func (p fetchPolicy) fetch(ctx context.Context, rawurl, wantSHA string, size int64) fetchResult {
 	u, err := url.Parse(rawurl)
+	if err == nil && u.Scheme == "http" && !(p.AllowHTTP && isLoopbackHost(u.Hostname())) {
+		return fetchResult{Outcome: "drop_download", Reason: "http_refused", Detail: "plain http:// is refused for " + u.Hostname()}
+	}
 	if err != nil || (u.Scheme != "https" && !(p.AllowHTTP && u.Scheme == "http")) || u.Host != p.ExpectHost {
 		return fetchResult{Outcome: "drop_download", Reason: "origin_refused", Detail: rawurl}
 	}
@@ -330,8 +335,15 @@ func cmdVerifyClient(args []string, w io.Writer) error {
 		pp := pol
 		pp.Total = d
 		pp.MaxSize = maxSoundFile
-		if r.Kind == kindLayout {
+		switch r.Kind {
+		case kindLayout:
 			pp.MaxSize = maxLayoutPack
+		case kindTheme:
+			pp.MaxSize = maxThemeCombined
+		case "theme-gpu":
+			pp.MaxSize = maxThemeGPU
+		case "theme-cell":
+			pp.MaxSize = maxThemeCell
 		}
 		fr := pp.fetch(ctx, bu, r.SHA256, r.Size)
 		if fr.Outcome != "ok" {
@@ -382,7 +394,17 @@ func cmdVerifyClient(args []string, w io.Writer) error {
 		return fr.Data
 	}
 	for _, r := range idx.Packs {
-		fetchOne(r, *total, "layout-pack.json")
+		if r.Kind != kindTheme {
+			fetchOne(r, *total, "layout-pack.json")
+			continue
+		}
+		// a theme: the combined file if announced, and each rendition on its own (a client fetches only its class)
+		if r.SHA256 != "" {
+			fetchOne(r, *total, "theme-pack.json")
+		}
+		for class, rd := range r.Renditions {
+			fetchOne(PackRef{ID: r.ID + "." + class, Kind: "theme-" + class, SHA256: rd.SHA256, Size: rd.Size, URL: rd.URL}, *total, "theme-pack.json")
+		}
 	}
 	for _, r := range idx.Sounds {
 		data := fetchOne(r, *total, "sound-pack.json")
@@ -405,4 +427,12 @@ func cmdVerifyClient(args []string, w io.Writer) error {
 		return fmt.Errorf("verify-client: %d failed, %d dropped", o.fails, o.drops)
 	}
 	return nil
+}
+
+func isLoopbackHost(h string) bool {
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
 }

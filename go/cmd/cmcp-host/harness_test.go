@@ -153,3 +153,18 @@ var stdSHA, stdSize = func() (string, int64) {
 }()
 
 const staleHint = "the sample root is stale: run `sh cmcp/hostroot-sample/build.sh` and commit hostroot-sample/"
+
+// expectedPacks is what the index must list: the std pack, the empire packs and the theme versions of the repo.
+func expectedPacks(t testing.TB) (layouts, themes int) {
+	empires, _ := filepath.Glob("../../../packs/fspace-*/pack.json")
+	seen := map[string]bool{}
+	files, _ := filepath.Glob("../../../examples/themes/*.json")
+	for _, f := range files {
+		b, _ := os.ReadFile(f)
+		var d struct{ Kind, ID, Version string }
+		if json.Unmarshal(b, &d) == nil && d.Kind == "theme" {
+			seen[d.ID+"@"+d.Version] = true
+		}
+	}
+	return 1 + len(empires), len(seen)
+}

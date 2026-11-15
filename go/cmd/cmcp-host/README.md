@@ -9,7 +9,7 @@ client's download, consent and pinning paths can be tested.
 cd cmcp/go && go build -o /tmp/cmcp-host ./cmd/cmcp-host
 ```
 
-Sample content root (only repo files: the std pack, the four empire packs from `packs/`, `assets/sounds/sound-pack.json` and its audio; `TestSampleRootFresh` fails if it goes stale): `cmcp/hostroot-sample/root` (rebuild with `sh cmcp/hostroot-sample/build.sh`).
+Sample content root (only repo files: the std pack, the four empire packs from `packs/`, the ten themes of `examples/themes/` with gpu/cell renditions and hosting.json, `assets/sounds/sound-pack.json` and its audio; `TestSampleRootFresh` fails if it goes stale): `cmcp/hostroot-sample/root` (rebuild with `sh cmcp/hostroot-sample/build.sh`).
 
 Everything binds to loopback only unless you pass `--allow-nonloopback`.
 
@@ -18,7 +18,7 @@ Everything binds to loopback only unless you pass `--allow-nonloopback`.
 | URL | Answer |
 |---|---|
 | `B/blob/<sha256>` | exact bytes; `Content-Type` by kind, `Content-Length`, `ETag: "sha256-<sha256>"`, `Cache-Control: public, max-age=31536000, immutable`; `HEAD`, `Range`, `If-Range`, `If-None-Match` (304) |
-| `B/index.json` | `{format, game, generated, packs[], sounds[]}`, `ETag`, `Cache-Control: no-cache` |
+| `B/index.json` | `{format, game, generated, packs[], sounds[]}`; `kind: theme` entries carry `renditions: {gpu, cell}` (each file hashed, validated against `theme-pack.json`, capped 256 KiB gpu / 64 KiB cell / 320 KiB combined, `inline` when <= 64 KiB), `ETag`, `Cache-Control: no-cache` |
 | `B/welcome.json` | `{assets:{origin,base}, packs:[...]}`: the part of a `Cobra.Welcome` a game can merge |
 | `B/entitlements`, `B/sign/<sha256>`, `B/assemble` | only with `--dynamic` (below) |
 
@@ -115,6 +115,7 @@ with the extra keys `prob=` (0..1, random with `--seed`) and `count=` (fire N ti
 | wrong-origin-redirect | `wrong-origin-redirect` | blob answers 302 to the foreign origin |
 | expired-url | `expired-url` (`needs_exp=true` only for URLs with `exp`) | 403 `{"err":"expired"}` |
 | http-500 | `http-500` (`status=500,503,retry_after=1,recover=true`) | 500 then 503 (then 503; `recover` serves it), `Retry-After` |
+| http-origin-refused | `http-origin-refused` (`origin=http://assets.example`; `origin=self` announces this host's own plain-http origin) | index/welcome announce a plain http:// origin |
 | not-found | `not-found` | 404 for the blob |
 | too-large | `too-large` | announces a layout pack of 1 MiB+1 and a sound file of 2 MiB+1 (real bytes, right hashes) |
 | invalid-tls | `invalid-tls` | presents `rogue.pem` (self-signed, different key) instead of the real certificate |

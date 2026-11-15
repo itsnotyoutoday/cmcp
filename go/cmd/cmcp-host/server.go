@@ -268,6 +268,13 @@ func scrubQuery(q string) string {
 }
 
 func (s *Server) origin(r *http.Request) string {
+	if f, ok := s.faults.First(mHTTPOrigin); ok {
+		// origin=self announces this host's own plain-http origin (for the developer-flag vectors)
+		if o := f.str("origin", "http://assets.example"); o != "self" {
+			return strings.TrimSuffix(o, "/")
+		}
+		return "http://" + r.Host
+	}
 	if f, ok := s.faults.First(mWrongOrigin); ok {
 		if h := f.str("how", "both"); h == "announce" || h == "both" {
 			return strings.TrimSuffix(f.str("origin", "https://evil.example"), "/")

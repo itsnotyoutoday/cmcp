@@ -27,11 +27,12 @@ const (
 	mBadRecipe    = "bad_recipe"
 	mInlineChunks = "inline_chunks"
 	mInlineHash   = "inline_hash"
+	mHTTPOrigin   = "http_origin"   // Welcome announces a plain http:// origin (conformance/origin.json)
 	mRedirectSame = "redirect_same" // extra: N same-origin redirects, to test the "at most 2" rule
 )
 
 var faultModes = []string{mSlow, mTruncated, mSizeMismatch, mWrongHash, mWrongOrigin, mExpiredURL, mHTTP5xx, mHTTP404,
-	mTooLarge, mInvalidTLS, mBadPack, mBadRecipe, mInlineChunks, mInlineHash, mRedirectSame}
+	mTooLarge, mInvalidTLS, mHTTPOrigin, mBadPack, mBadRecipe, mInlineChunks, mInlineHash, mRedirectSame}
 
 // presets maps each case name of conformance/faults.json to a mode with the parameters the case describes.
 // The mode names themselves are accepted too, with the same defaults.
@@ -42,6 +43,7 @@ var presets = map[string]Fault{
 	"wrong-hash":            {Mode: mWrongHash},
 	"wrong-origin-announce": {Mode: mWrongOrigin, Params: P{"how": "announce", "origin": "https://evil.example"}},
 	"wrong-origin-redirect": {Mode: mWrongOrigin, Params: P{"how": "redirect", "origin": "https://evil.example"}},
+	"http-origin-refused":   {Mode: mHTTPOrigin, Params: P{"origin": "http://assets.example"}},
 	"expired-url":           {Mode: mExpiredURL},
 	"http-500":              {Mode: mHTTP5xx, Params: P{"status": "500,503", "retry_after": 1}},
 	"not-found":             {Mode: mHTTP404},
@@ -119,6 +121,8 @@ func parseFault(spec string) (Fault, error) {
 			f.Params = P{"status": "500,503", "retry_after": 1}
 		case mWrongOrigin:
 			f.Params = P{"how": "both", "origin": "https://evil.example"}
+		case mHTTPOrigin:
+			f.Params = P{"origin": "http://assets.example"}
 		case mInlineChunks:
 			f.Params = P{"drop": 2}
 		case mRedirectSame:

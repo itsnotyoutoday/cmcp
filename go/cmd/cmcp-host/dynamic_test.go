@@ -55,6 +55,7 @@ func TestDynamicSignedURLs(t *testing.T) {
 		t.Errorf("bad token: %d", r.StatusCode)
 	}
 	// entitlements are per player
+	nl, nt := expectedPacks(t)
 	var al, bo struct {
 		Player string
 		Packs  []PackRef
@@ -67,7 +68,7 @@ func TestDynamicSignedURLs(t *testing.T) {
 	json.Unmarshal(b, &al)
 	_, b = e.do("GET", e.base+"/entitlements", auth("bob-token"))
 	json.Unmarshal(b, &bo)
-	if al.Player != "alice" || len(al.Packs) != 1 || len(al.Sounds) != 0 || len(bo.Packs) != 5 || len(bo.Sounds) != 1 {
+	if al.Player != "alice" || len(al.Packs) != 1 || len(al.Sounds) != 0 || len(bo.Packs) != nl+nt || len(bo.Sounds) != 1 {
 		t.Fatalf("alice %+v bob %+v", al, bo)
 	}
 	u, err := url.Parse(al.Packs[0].URL)

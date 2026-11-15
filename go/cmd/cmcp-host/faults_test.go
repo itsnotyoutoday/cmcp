@@ -62,8 +62,8 @@ func faultCases(t *testing.T) []struct {
 // reference checker reports maps to a case with the same client_must actions.
 func TestEveryFaultsJSONCaseHasANamedMode(t *testing.T) {
 	cases := faultCases(t)
-	if len(cases) != 15 {
-		t.Fatalf("faults.json has %d cases; this test was written for 15 - add presets for the new ones", len(cases))
+	if len(cases) == 0 {
+		t.Fatal("faults.json has no cases")
 	}
 	for _, c := range cases {
 		f, err := parseFault(c.Name)
@@ -324,8 +324,8 @@ func TestFaultTooLarge(t *testing.T) {
 	if r, _ := e.do("GET", e.blobPath(big.SHA256), nil); r.StatusCode != 404 {
 		t.Errorf("synthetic blob must vanish with the fault: %d", r.StatusCode)
 	}
-	if p, _ := e.index(); len(p) != 5 {
-		t.Errorf("index must be clean again: %+v", p)
+	if nl, nt := expectedPacks(t); len(e.indexPacks()) != nl+nt {
+		t.Errorf("index must be clean again: %d entries", len(e.indexPacks()))
 	}
 }
 
@@ -670,3 +670,44 @@ func TestEncodeDecodeFrame(t *testing.T) {
 
 var _ = sha256.Sum256
 var _ = hex.EncodeToString
+
+// conformance/faults.json http-origin-refused: Welcome announces a plain http:// non-loopback origin.
+func TestFaultHTTPOriginRefused(t *testing.T) {
+	e := start(t, func(o *serveOpts) { o.Faults = []string{"http-origin-refused"} })
+	_, wb := e.do("GET", e.base+"/welcome.json", nil)
+	var w struct {
+		Assets map[string]string
+		Packs  []PackRef
+	}
+	json.Unmarshal(wb, &w)
+	if w.Assets["origin"] != "http://assets.example" || !strings.HasPrefix(w.Packs[0].URL, "http://assets.example/cmcp/v1/blob/") {
+		t.Fatalf("welcome: %s", wb)
+	}
+	// the host itself is a plain-http loopback origin; a client refuses the announced one even with the dev flag
+	pol := e.policy()
+	for _, allow := range []bool{false, true} {
+		pol.AllowHTTP = allow
+		r := pol.fetch(context.Background(), w.Packs[0].URL, w.Packs[0].SHA256, w.Packs[0].Size)
+		if r.Reason != "http_refused" {
+			t.Errorf("allow-http=%v: %+v", allow, r)
+		}
+	}
+	if n := countBlobRequests(e); n != 0 {
+		t.Errorf("no fetch may be made, saw %d", n)
+	}
+	// origin=self announces the real loopback origin (for the loopback-with-flag vectors)
+	e.ctl("PUT", "/faults?spec=http-origin-refused:origin=self")
+	_, wb = e.do("GET", e.base+"/welcome.json", nil)
+	json.Unmarshal(wb, &w)
+	if w.Assets["origin"] != e.url {
+		t.Errorf("self origin %q want %q", w.Assets["origin"], e.url)
+	}
+	pol.AllowHTTP = true
+	if r := pol.fetch(context.Background(), w.Packs[0].URL, w.Packs[0].SHA256, w.Packs[0].Size); r.Outcome != "ok" {
+		t.Errorf("loopback http with the dev flag: %+v", r)
+	}
+	pol.AllowHTTP = false
+	if r := pol.fetch(context.Background(), w.Packs[0].URL, w.Packs[0].SHA256, w.Packs[0].Size); r.Reason != "http_refused" {
+		t.Errorf("loopback http without the flag: %+v", r)
+	}
+}

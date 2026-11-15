@@ -123,8 +123,9 @@ func TestIndexAndWelcome(t *testing.T) {
 		t.Errorf("index does not validate: %v", errs)
 	}
 	packs, sounds := e.index()
-	if len(packs) != 5 || len(sounds) != 1 {
-		t.Fatalf("packs %d (want std + 4 empires) sounds %d: %s", len(packs), len(sounds), staleHint)
+	nl, nt := expectedPacks(t)
+	if len(packs) != nl+nt || len(sounds) != 1 {
+		t.Fatalf("packs %d (want %d layouts + %d themes) sounds %d: %s", len(packs), nl, nt, len(sounds), staleHint)
 	}
 	var p PackRef
 	for _, c := range packs {
@@ -151,7 +152,7 @@ func TestIndexAndWelcome(t *testing.T) {
 		Packs  []PackRef
 	}
 	json.Unmarshal(wb, &w)
-	if w.Assets["origin"] != "https://game.example:4443" || w.Assets["base"] != "/cmcp/v1" || len(w.Packs) != 6 {
+	if w.Assets["origin"] != "https://game.example:4443" || w.Assets["base"] != "/cmcp/v1" || len(w.Packs) != nl+nt+1 {
 		t.Errorf("welcome: %s", wb)
 	}
 	// every announced size/hash is the truth
@@ -240,6 +241,18 @@ func TestSampleRootFresh(t *testing.T) {
 			t.Errorf("%s is %d bytes: the sample should keep packs above the 128 KiB inline limit", p, fi.Size())
 		}
 	}
+	themes, _ := filepath.Glob(filepath.Join(repo, "examples/themes/*.json"))
+	nth := 0
+	for _, f := range themes {
+		if filepath.Base(f) == "index.json" {
+			continue
+		}
+		same(strings.TrimPrefix(f, repo+"/"), "themes/"+filepath.Base(f))
+		nth++
+	}
+	if nth < 30 {
+		t.Errorf("expected the theme files (10 themes x combined/gpu/cell + hosting.json), found %d", nth)
+	}
 	var c map[string]any
 	b, _ := os.ReadFile(filepath.Join(repo, "examples/constants.json"))
 	json.Unmarshal(b, &c)
@@ -268,14 +281,139 @@ func TestSampleRootPacksValidateAndServe(t *testing.T) {
 		if int64(len(b)) != p.Size || sha256hex(b) != p.SHA256 {
 			t.Errorf("%s: served bytes do not match the announced size/hash", p.ID)
 		}
-		if p.Size > maxInlinePack {
+		if p.Kind == kindLayout && p.Size > maxInlinePack {
 			big++
 			if p.Inline != nil && *p.Inline {
 				t.Errorf("%s is over 128 KiB and must not be inline", p.ID)
 			}
 		}
 	}
+
 	if big != 4 {
 		t.Errorf("want 4 packs over the inline limit, got %d", big)
+	}
+}
+
+// Theme packs (spec 8.1, 19.1): one packref per theme version with renditions, each file valid against
+// schemas/theme-pack.json, the numbers equal to the repo's own examples/themes/index.json, frontier inline-sized,
+// frontier-grand's gpu rendition over HTTPS only; sha256 -> file names equal examples/themes/hosting.json.
+func TestThemesIndexedAndServed(t *testing.T) {
+	e := start(t, func(o *serveOpts) { o.InlineListen = "127.0.0.1:0"; o.Origin = "https://game.example:4443" })
+	for _, is := range e.r.Server.store().Issues {
+		if is.Level == "error" {
+			t.Errorf("%s: %s", is.Rel, is.Msg)
+		}
+	}
+	got := map[string]PackRef{}
+	for _, p := range e.indexPacks() {
+		if p.Kind == kindTheme {
+			got[p.ID+"@"+p.Version] = p
+		}
+	}
+	b, err := os.ReadFile("../../../examples/themes/index.json")
+	if err != nil {
+		t.Skip("no examples/themes/index.json")
+	}
+	var ref struct{ Packs []PackRef }
+	json.Unmarshal(b, &ref)
+	if len(ref.Packs) == 0 {
+		t.Fatal("empty reference index")
+	}
+	for _, rp := range ref.Packs {
+		g, ok := got[rp.ID+"@"+rp.Version]
+		if !ok {
+			t.Errorf("theme %s %s missing from the host index. %s", rp.ID, rp.Version, staleHint)
+			continue
+		}
+		if g.SHA256 != rp.SHA256 || g.Size != rp.Size || len(g.Renditions) != len(rp.Renditions) {
+			t.Errorf("%s: combined %s/%d vs reference %s/%d", rp.ID, g.SHA256, g.Size, rp.SHA256, rp.Size)
+		}
+		for class, r := range rp.Renditions {
+			h := g.Renditions[class]
+			if h == nil || h.SHA256 != r.SHA256 || h.Size != r.Size {
+				t.Errorf("%s %s rendition differs from the reference index", rp.ID, class)
+				continue
+			}
+			wantInline := r.Size <= maxThemeInline
+			if (h.Inline != nil && *h.Inline) != wantInline {
+				t.Errorf("%s %s (%d bytes): inline flag %v", rp.ID, class, h.Size, h.Inline)
+			}
+			if h.URL != "https://game.example:4443/cmcp/v1/blob/"+h.SHA256 {
+				t.Errorf("%s %s url %q", rp.ID, class, h.URL)
+			}
+			_, body := e.do("GET", e.blobPath(h.SHA256), nil)
+			if int64(len(body)) != h.Size || sha256hex(body) != h.SHA256 {
+				t.Errorf("%s %s: served bytes differ", rp.ID, class)
+			}
+		}
+	}
+	fg := got["frontier-grand@1.0.0"]
+	if fg.Renditions["gpu"] == nil || fg.Renditions["gpu"].Inline != nil || fg.Renditions["gpu"].Size <= maxThemeInline {
+		t.Errorf("frontier-grand gpu must be over 64 KiB and HTTPS only: %+v", fg.Renditions["gpu"])
+	}
+	if f := got["frontier@1.0.0"]; f.Inline == nil || !*f.Inline || f.Renditions["gpu"].Inline == nil {
+		t.Errorf("frontier is inline-sized: %+v", f)
+	}
+	if got["klingon@1.0.1"].ID == "" {
+		t.Error("klingon 1.0.1 missing")
+	}
+	// hosting.json: every sha256 -> file the repo lists is served, and is exactly that file
+	hb, _ := os.ReadFile(sampleRoot + "/themes/hosting.json")
+	var hj struct{ Files map[string]string }
+	json.Unmarshal(hb, &hj)
+	if len(hj.Files) < 30 {
+		t.Errorf("hosting.json lists %d files", len(hj.Files))
+	}
+	for sha, name := range hj.Files {
+		r, _ := e.do("HEAD", e.blobPath(sha), nil)
+		if r.StatusCode != 200 {
+			t.Errorf("hosting.json: %s (%s) not served: %d. %s", name, sha[:12], r.StatusCode, staleHint)
+		}
+	}
+	// the index validates against the schema (renditions-only entries need no sha256)
+	_, ib := e.do("GET", e.base+"/index.json", nil)
+	var doc any
+	json.Unmarshal(ib, &doc)
+	sc, _ := loadSchemas(schemasDir)
+	if errs := sc.Validate("cmcp-index.json", doc); len(errs) > 0 {
+		t.Errorf("%v", errs)
+	}
+}
+
+func TestThemeValidationAndCaps(t *testing.T) {
+	root := t.TempDir()
+	src, _ := os.ReadFile("../../../examples/themes/frontier.cell.json")
+	var d map[string]any
+	json.Unmarshal(src, &d)
+	write := func(name string, m map[string]any) []byte {
+		b, _ := json.Marshal(m)
+		os.WriteFile(filepath.Join(root, name), b, 0o644)
+		return b
+	}
+	write("ok.cell.json", d)
+	bad := map[string]any{}
+	for k, v := range d {
+		bad[k] = v
+	}
+	bad["id"] = "bad theme!"
+	write("bad.cell.json", bad)
+	big := map[string]any{}
+	for k, v := range d {
+		big[k] = v
+	}
+	big["id"] = "big"
+	big["pad"] = strings.Repeat("x", maxThemeCell)
+	write("big.cell.json", big)
+	st, _ := scan(scanOpts{Root: root, Schemas: func() *schemaSet { s, _ := loadSchemas(schemasDir); return s }()})
+	if len(st.Packs) != 1 || st.Packs[0].ID != "frontier" || st.Packs[0].Renditions["cell"] == nil {
+		t.Fatalf("only the valid rendition is indexed: %+v", st.Packs)
+	}
+	var capErr, schemaErr bool
+	for _, is := range st.Issues {
+		capErr = capErr || strings.Contains(is.Msg, "cap for its kind")
+		schemaErr = schemaErr || strings.Contains(is.Msg, "theme-pack.json")
+	}
+	if !capErr || !schemaErr {
+		t.Errorf("cap %v schema %v: %v", capErr, schemaErr, st.Issues)
 	}
 }
