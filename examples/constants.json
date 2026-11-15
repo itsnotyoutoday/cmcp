@@ -1,6 +1,7 @@
 {
+  "crew_pack_sha256": "82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e",
   "pack_sha256": "d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56",
   "pack_size": 50274,
-  "sound_pack_sha256": "dfe86b6156491819c1b88c94ebc27130d4ac213c5b2bbb5a0a5ac265b0a6a135",
-  "sound_pack_size": 16275
+  "sound_pack_sha256": "df91403e656fa9fab7698ec702faa8eddec309407304ed06e59e9dc7dfd26a64",
+  "sound_pack_size": 22439
 }

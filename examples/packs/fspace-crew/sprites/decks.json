@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "id": "decks",
+  "kind": "icon",
+  "viewBox": [
+    0,
+    0,
+    120,
+    100
+  ],
+  "preserveAspect": "xMidYMid meet",
+  "layers": [
+    {
+      "id": "decks",
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 10,
+          "y": 8,
+          "w": 100,
+          "h": 18,
+          "rx": 3,
+          "zone": "deck1",
+          "fill": "#34404f",
+          "stroke": {
+            "paint": "@color.accent2",
+            "width": 1
+          }
+        },
+        {
+          "type": "rect",
+          "x": 10,
+          "y": 30,
+          "w": 100,
+          "h": 18,
+          "rx": 3,
+          "zone": "deck2",
+          "fill": "#34404f",
+          "stroke": {
+            "paint": "@color.accent2",
+            "width": 1
+          }
+        },
+        {
+          "type": "rect",
+          "x": 10,
+          "y": 52,
+          "w": 100,
+          "h": 18,
+          "rx": 3,
+          "zone": "deck3",
+          "fill": "#34404f",
+          "stroke": {
+            "paint": "@color.accent2",
+            "width": 1
+          }
+        },
+        {
+          "type": "rect",
+          "x": 10,
+          "y": 74,
+          "w": 100,
+          "h": 18,
+          "rx": 3,
+          "zone": "deck4",
+          "fill": "#34404f",
+          "stroke": {
+            "paint": "@color.accent2",
+            "width": 1
+          }
+        }
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "deck1",
+      "color": "@color.alert",
+      "label": "Deck 1",
+      "tint": "1 - coalesce(get(get(@Crew.Security:decks, 'deck1'), 'integrity'), 100) / 100"
+    },
+    {
+      "id": "deck2",
+      "color": "@color.alert",
+      "label": "Deck 2",
+      "tint": "1 - coalesce(get(get(@Crew.Security:decks, 'deck2'), 'integrity'), 100) / 100"
+    },
+    {
+      "id": "deck3",
+      "color": "@color.alert",
+      "label": "Deck 3",
+      "tint": "1 - coalesce(get(get(@Crew.Security:decks, 'deck3'), 'integrity'), 100) / 100"
+    },
+    {
+      "id": "deck4",
+      "color": "@color.alert",
+      "label": "Deck 4",
+      "tint": "1 - coalesce(get(get(@Crew.Security:decks, 'deck4'), 'integrity'), 100) / 100"
+    }
+  ]
+}

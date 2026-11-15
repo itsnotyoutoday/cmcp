@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "order_flash",
+  "duration": 0.9,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "square",
+      "freq": {
+        "start": 1200
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.002,
+        "d": 0.02,
+        "s": 0.8,
+        "r": 0.02
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 8,
+        "depth": 0.9,
+        "wave": "square"
+      }
+    }
+  ],
+  "master": {
+    "gain": 0.8
+  },
+  "vary": {
+    "gain_db": [
+      -1,
+      0
+    ],
+    "seed": "event"
+  }
+}

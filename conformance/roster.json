@@ -1,0 +1,660 @@
+{
+ "description": "Role handoff and AI crew (spec/18.5). Each scenario starts from 'roster' (role -> holder, ai flag, ai_mode) and applies events in order; after each, the named role must have the stated holder and ai flag and the result code must match.",
+ "scenarios": [
+  {
+   "name": "leave-hands-the-role-to-the-ai-when-its-mode-allows",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "leave",
+      "role": "tactical",
+      "player": "Ilex"
+     },
+     "result": "ok",
+     "role": "tactical",
+     "holder": null,
+     "ai": true
+    }
+   ]
+  },
+  {
+   "name": "leave-with-ai-mode-off-leaves-the-role-vacant",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "leave",
+      "role": "science",
+      "player": "Pip"
+     },
+     "result": "ok",
+     "role": "science",
+     "holder": null,
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "leave-by-someone-else-is-a-conflict",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "leave",
+      "role": "tactical",
+      "player": "Zed"
+     },
+     "result": "conflict",
+     "role": "tactical",
+     "holder": "Ilex",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "player-takes-an-ai-role-at-once",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "join",
+      "role": "helm",
+      "player": "Quill"
+     },
+     "result": "ok",
+     "role": "helm",
+     "holder": "Quill",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "cannot-take-a-held-role",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "join",
+      "role": "tactical",
+      "player": "Zed"
+     },
+     "result": "console_taken",
+     "role": "tactical",
+     "holder": "Ilex",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "join-a-vacant-role",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "join",
+      "role": "security",
+      "player": "Quill"
+     },
+     "result": "ok",
+     "role": "security",
+     "holder": "Quill",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "captain-relieves",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "relieve",
+      "role": "tactical",
+      "by": "captain"
+     },
+     "result": "ok",
+     "role": "tactical",
+     "holder": null,
+     "ai": true
+    }
+   ]
+  },
+  {
+   "name": "others-cannot-relieve",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "relieve",
+      "role": "tactical",
+      "by": "science"
+     },
+     "result": "not_permitted",
+     "role": "tactical",
+     "holder": "Ilex",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "cannot-relieve-an-ai",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "relieve",
+      "role": "helm",
+      "by": "captain"
+     },
+     "result": "conflict",
+     "role": "helm",
+     "holder": null,
+     "ai": true
+    }
+   ]
+  },
+  {
+   "name": "captain-assigns",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "assign",
+      "role": "security",
+      "player": "Quill",
+      "by": "captain"
+     },
+     "result": "ok",
+     "role": "security",
+     "holder": "Quill",
+     "ai": false
+    },
+    {
+     "event": {
+      "event": "assign",
+      "role": "science",
+      "player": "Zed",
+      "by": "tactical"
+     },
+     "result": "not_permitted",
+     "role": "science",
+     "holder": "Pip",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "holder-hands-off",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "handoff",
+      "role": "tactical",
+      "player": "Zed",
+      "by": "Ilex"
+     },
+     "result": "ok",
+     "role": "tactical",
+     "holder": "Zed",
+     "ai": false
+    },
+    {
+     "event": {
+      "event": "handoff",
+      "role": "tactical",
+      "player": "Pip",
+      "by": "Ilex"
+     },
+     "result": "not_permitted",
+     "role": "tactical",
+     "holder": "Zed",
+     "ai": false
+    }
+   ]
+  },
+  {
+   "name": "no-handoff-of-an-ai-role",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "handoff",
+      "role": "helm",
+      "player": "Zed",
+      "by": "Zed"
+     },
+     "result": "not_permitted",
+     "role": "helm",
+     "holder": null,
+     "ai": true
+    }
+   ]
+  },
+  {
+   "name": "captain-sets-ai-mode",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "ai_mode",
+      "role": "helm",
+      "mode": "off",
+      "by": "captain"
+     },
+     "result": "ok",
+     "role": "helm",
+     "holder": null,
+     "ai": false
+    },
+    {
+     "event": {
+      "event": "ai_mode",
+      "role": "helm",
+      "mode": "auto",
+      "by": "captain"
+     },
+     "result": "ok",
+     "role": "helm",
+     "holder": null,
+     "ai": true
+    },
+    {
+     "event": {
+      "event": "ai_mode",
+      "role": "helm",
+      "mode": "off",
+      "by": "tactical"
+     },
+     "result": "not_permitted",
+     "role": "helm",
+     "holder": null,
+     "ai": true
+    }
+   ]
+  },
+  {
+   "name": "ai-mode-does-not-touch-a-human",
+   "roster": {
+    "captain": {
+     "holder": "Mara",
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "helm": {
+     "holder": null,
+     "ai": true,
+     "ai_mode": "auto"
+    },
+    "tactical": {
+     "holder": "Ilex",
+     "ai": false,
+     "ai_mode": "advise"
+    },
+    "security": {
+     "holder": null,
+     "ai": false,
+     "ai_mode": "off"
+    },
+    "science": {
+     "holder": "Pip",
+     "ai": false,
+     "ai_mode": "off"
+    }
+   },
+   "steps": [
+    {
+     "event": {
+      "event": "ai_mode",
+      "role": "tactical",
+      "mode": "off",
+      "by": "captain"
+     },
+     "result": "ok",
+     "role": "tactical",
+     "holder": "Ilex",
+     "ai": false
+    }
+   ]
+  }
+ ]
+}

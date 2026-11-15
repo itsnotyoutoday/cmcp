@@ -1,0 +1,12 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 17,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "clear",
+    "reason": "reset"
+  }
+}

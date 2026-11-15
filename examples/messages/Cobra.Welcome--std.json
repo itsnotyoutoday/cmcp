@@ -13,6 +13,7 @@
       "class": "Marauder"
     },
     "packages": [
+      "Space.Ship.Status",
       "Space.Damage.Stat",
       "Space.Damage.Teams",
       "Space.Power",
@@ -20,19 +21,35 @@
       "Space.Ops.Stat",
       "Space.Tractor",
       "Space.Contacts",
-      "Space.Ship.Status",
       "Space.Nav",
       "Space.Weapons",
       "Space.Shields",
       "Space.Fuel",
       "Space.Comms",
-      "Space.Scan.Report"
+      "Space.Scan.Report",
+      "Space.Map",
+      "Space.Analysis",
+      "Space.Transporter",
+      "Ship.Orders",
+      "Ship.Target",
+      "Ship.Viewscreen",
+      "Ship.Log",
+      "Ship.Cargo",
+      "Crew.Roster",
+      "Crew.Medical",
+      "Crew.Security",
+      "Crew.Away",
+      "Comms.Hails",
+      "Comms.Treaties",
+      "Mission.Objectives"
     ],
     "commands": [
       {
         "name": "dmg.assign",
         "consoles": [
-          "operations"
+          "operations",
+          "engineering",
+          "room:engineering"
         ],
         "mutating": true,
         "text": "dmg assign {team}={system}",
@@ -48,12 +65,15 @@
             "maxlen": 64
           }
         },
-        "rate_per_s": 2
+        "rate_per_s": 2,
+        "doc": "assign a damage-control team to a system"
       },
       {
         "name": "power.set",
         "consoles": [
-          "operations"
+          "operations",
+          "engineering",
+          "room:engineering"
         ],
         "mutating": true,
         "text": "power {target}={value}",
@@ -69,12 +89,14 @@
             "maxlen": 16
           }
         },
-        "rate_per_s": 4
+        "rate_per_s": 4,
+        "doc": "set a power group or component: max, off, N% or an amount"
       },
       {
         "name": "eng.main",
         "consoles": [
-          "operations"
+          "operations",
+          "engineering"
         ],
         "mutating": true,
         "text": "eng main {value}",
@@ -86,12 +108,14 @@
             "maxlen": 16
           }
         },
-        "rate_per_s": 2
+        "rate_per_s": 2,
+        "doc": "primary generators"
       },
       {
         "name": "eng.aux",
         "consoles": [
-          "operations"
+          "operations",
+          "engineering"
         ],
         "mutating": true,
         "text": "eng aux {value}",
@@ -103,7 +127,8 @@
             "maxlen": 16
           }
         },
-        "rate_per_s": 2
+        "rate_per_s": 2,
+        "doc": "impulse engines / secondary generators"
       },
       {
         "name": "hatch.toggle",
@@ -146,6 +171,22 @@
         "args": {
           "cid": {
             "type": "cid"
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "tractor.dest",
+        "consoles": [
+          "operations"
+        ],
+        "mutating": true,
+        "text": "tractor dest {room}",
+        "status": "live-verified",
+        "args": {
+          "room": {
+            "type": "string",
+            "maxlen": 32
           }
         },
         "rate_per_s": 2
@@ -251,13 +292,14 @@
         ],
         "mutating": true,
         "text": "lock {cid}",
-        "status": "component-model",
+        "status": "designed",
         "args": {
           "cid": {
             "type": "cid"
           }
         },
-        "rate_per_s": 2
+        "rate_per_s": 2,
+        "doc": "weapons lock on a contact (the real component command Lock)"
       },
       {
         "name": "weapon.fire",
@@ -266,14 +308,15 @@
         ],
         "mutating": true,
         "text": "fire {mount}",
-        "status": "component-model",
+        "status": "designed",
         "args": {
           "mount": {
             "type": "string",
             "maxlen": 64
           }
         },
-        "rate_per_s": 3
+        "rate_per_s": 3,
+        "doc": "fire a mount, or `all`"
       },
       {
         "name": "weapon.torpedo",
@@ -282,7 +325,93 @@
         ],
         "mutating": true,
         "text": "launch {tube}",
-        "status": "component-model",
+        "status": "designed",
+        "args": {
+          "tube": {
+            "type": "int",
+            "min": 1,
+            "max": 16
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "launch a torpedo tube"
+      },
+      {
+        "name": "weapon.arm",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "arm {mount} {state}",
+        "status": "designed",
+        "args": {
+          "mount": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "state": {
+            "type": "enum",
+            "values": [
+              "arm",
+              "safe"
+            ]
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "weapon.mode",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "mode {mount} {mode}",
+        "status": "designed",
+        "args": {
+          "mount": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "mode": {
+            "type": "enum",
+            "values": [
+              "single",
+              "burst",
+              "sweep"
+            ]
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "torpedo.load",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "load {tube} {type}",
+        "status": "designed",
+        "args": {
+          "tube": {
+            "type": "int",
+            "min": 1,
+            "max": 16
+          },
+          "type": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "load a torpedo type (std, heavy, probe)"
+      },
+      {
+        "name": "torpedo.unload",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "unload {tube}",
+        "status": "designed",
         "args": {
           "tube": {
             "type": "int",
@@ -293,14 +422,85 @@
         "rate_per_s": 2
       },
       {
+        "name": "shield.raise",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "shields up",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "shield.drop",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "shields down",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "shield.set",
+        "consoles": [
+          "tactical",
+          "engineering"
+        ],
+        "mutating": true,
+        "text": "shield {facing} {pct}",
+        "status": "designed",
+        "args": {
+          "facing": {
+            "type": "enum",
+            "values": [
+              "fore",
+              "aft",
+              "port",
+              "starboard",
+              "dorsal",
+              "ventral",
+              "all"
+            ]
+          },
+          "pct": {
+            "type": "number",
+            "min": 0,
+            "max": 100
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "share of shield power for a facing"
+      },
+      {
+        "name": "target.exploit",
+        "consoles": [
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "exploit {cid} {weakness}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          },
+          "weakness": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "aim at a weakness science found (Space.Analysis)"
+      },
+      {
         "name": "helm.stick",
         "consoles": [
           "navigation"
         ],
         "mutating": true,
-        "class": "continuous",
         "text": "(helm stick)",
-        "status": "proposed",
+        "status": "designed",
         "args": {
           "yaw": {
             "type": "number",
@@ -318,69 +518,382 @@
             "max": 1
           }
         },
-        "rate_per_s": 10
+        "rate_per_s": 10,
+        "class": "continuous",
+        "doc": "joystick; continuous"
       },
       {
-        "name": "ship.board",
-        "consoles": [],
+        "name": "helm.heading",
+        "consoles": [
+          "navigation"
+        ],
         "mutating": true,
-        "text": "board {ship}",
-        "status": "proposed",
+        "text": "heading {az} {mark}",
+        "status": "designed",
         "args": {
-          "ship": {
-            "type": "string",
-            "maxlen": 64
+          "az": {
+            "type": "number",
+            "min": 0,
+            "max": 360
+          },
+          "mark": {
+            "type": "number",
+            "min": -90,
+            "max": 90
           }
         },
-        "rate_per_s": 0.5
+        "rate_per_s": 2
       },
       {
-        "name": "ship.ai",
-        "consoles": [],
+        "name": "helm.speed",
+        "consoles": [
+          "navigation"
+        ],
         "mutating": true,
-        "text": "ai {state}",
-        "status": "proposed",
+        "text": "speed {pct}",
+        "status": "designed",
         "args": {
-          "state": {
+          "pct": {
+            "type": "number",
+            "min": 0,
+            "max": 100
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "helm.warp",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "text": "warp {factor}",
+        "status": "designed",
+        "args": {
+          "factor": {
+            "type": "number",
+            "min": 0,
+            "max": 10
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "helm.stop",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "text": "stop",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "helm.dock",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "text": "dock {cid}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "helm.undock",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "text": "undock",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "nav.waypoint_add",
+        "consoles": [
+          "navigation",
+          "command",
+          "science"
+        ],
+        "mutating": true,
+        "text": "waypoint add {name} {pos}",
+        "status": "designed",
+        "args": {
+          "name": {
+            "type": "id"
+          },
+          "pos": {
+            "type": "pos"
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "mark a point in the sector"
+      },
+      {
+        "name": "nav.waypoint_remove",
+        "consoles": [
+          "navigation",
+          "command",
+          "science"
+        ],
+        "mutating": true,
+        "text": "waypoint remove {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "nav.plot",
+        "consoles": [
+          "navigation",
+          "command"
+        ],
+        "mutating": true,
+        "text": "plot {legs}",
+        "status": "designed",
+        "args": {
+          "legs": {
+            "type": "list",
+            "items": {
+              "type": "id"
+            },
+            "maxitems": 8
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "plot a course through waypoint ids"
+      },
+      {
+        "name": "nav.plot_to",
+        "consoles": [
+          "navigation",
+          "command"
+        ],
+        "mutating": true,
+        "text": "plot to {cid}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "nav.engage",
+        "consoles": [
+          "navigation"
+        ],
+        "mutating": true,
+        "text": "engage {mode}",
+        "status": "designed",
+        "args": {
+          "mode": {
             "type": "enum",
             "values": [
-              "on",
-              "off"
+              "impulse",
+              "warp"
             ]
           }
         },
-        "rate_per_s": 0.5
+        "rate_per_s": 1
+      },
+      {
+        "name": "nav.cancel",
+        "consoles": [
+          "navigation",
+          "command"
+        ],
+        "mutating": true,
+        "text": "course cancel",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "power.reroute",
+        "consoles": [
+          "engineering",
+          "room:engineering"
+        ],
+        "mutating": true,
+        "text": "reroute {from_group} {to_group} {pct}",
+        "status": "designed",
+        "args": {
+          "from_group": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "to_group": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "pct": {
+            "type": "number",
+            "min": 1,
+            "max": 100
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "move a share of power from one group to another (the server performs two `power` settings atomically)"
+      },
+      {
+        "name": "power.preset",
+        "consoles": [
+          "engineering",
+          "room:engineering"
+        ],
+        "mutating": true,
+        "text": "preset {preset}",
+        "status": "designed",
+        "args": {
+          "preset": {
+            "type": "enum",
+            "values": [
+              "balanced",
+              "combat",
+              "cruise",
+              "stealth",
+              "emergency"
+            ]
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "repair.priority",
+        "consoles": [
+          "engineering",
+          "room:engineering"
+        ],
+        "mutating": true,
+        "text": "priority {system} {level}",
+        "status": "designed",
+        "args": {
+          "system": {
+            "type": "string",
+            "maxlen": 64
+          },
+          "level": {
+            "type": "int",
+            "min": 1,
+            "max": 5
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "tell damage-control teams which system matters most"
+      },
+      {
+        "name": "science.analyze",
+        "consoles": [
+          "science"
+        ],
+        "mutating": true,
+        "text": "analyze {cid} {kind}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          },
+          "kind": {
+            "type": "enum",
+            "values": [
+              "hull",
+              "shields",
+              "weapons",
+              "crew",
+              "cargo",
+              "anomaly"
+            ]
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "start an analysis; progress and findings appear in Space.Analysis"
       }
     ],
+    "commands_parts": 3,
     "consoles": [
       {
-        "id": "operations",
-        "name": "Operations Console",
+        "id": "command",
+        "name": "Command Chair",
+        "role": "captain",
         "screens": [
-          "fspace-std/operations",
-          "fspace-std/power",
-          "fspace-std/damage"
-        ]
-      },
-      {
-        "id": "tactical",
-        "name": "Tactical Console",
-        "screens": [
-          "fspace-std/tactical"
-        ]
-      },
-      {
-        "id": "science",
-        "name": "Science Console",
-        "screens": [
-          "fspace-std/sensors"
+          "fspace-crew/command"
         ]
       },
       {
         "id": "navigation",
         "name": "Navigation Console",
+        "role": "helm",
         "screens": [
-          "fspace-std/helm"
+          "fspace-crew/navigation"
+        ]
+      },
+      {
+        "id": "tactical",
+        "name": "Tactical Console",
+        "role": "tactical",
+        "screens": [
+          "fspace-crew/tactical"
+        ]
+      },
+      {
+        "id": "operations",
+        "name": "Operations Console",
+        "role": "operations",
+        "screens": [
+          "fspace-crew/operations"
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "Engineering Console",
+        "role": "engineering",
+        "screens": [
+          "fspace-crew/engineering"
+        ]
+      },
+      {
+        "id": "science",
+        "name": "Science Console",
+        "role": "science",
+        "screens": [
+          "fspace-crew/science"
+        ]
+      },
+      {
+        "id": "communications",
+        "name": "Communications Console",
+        "role": "communications",
+        "screens": [
+          "fspace-crew/communications"
+        ]
+      },
+      {
+        "id": "medical",
+        "name": "Sickbay Console",
+        "role": "medical",
+        "screens": [
+          "fspace-crew/medical"
+        ]
+      },
+      {
+        "id": "security",
+        "name": "Security Console",
+        "role": "security",
+        "screens": [
+          "fspace-crew/security"
         ]
       }
     ],
@@ -408,18 +921,31 @@
         }
       },
       {
+        "id": "fspace-crew",
+        "kind": "layout",
+        "version": "1.0.0",
+        "sha256": "82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e",
+        "size": 210361,
+        "url": "https://game.example:4443/cmcp/v1/blob/82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e",
+        "needs": {
+          "proto": 1
+        }
+      },
+      {
         "id": "fspace-sounds",
         "kind": "sounds",
         "version": "1.0.0",
-        "sha256": "dfe86b6156491819c1b88c94ebc27130d4ac213c5b2bbb5a0a5ac265b0a6a135",
-        "size": 16275,
-        "url": "https://game.example:4443/cmcp/v1/blob/dfe86b6156491819c1b88c94ebc27130d4ac213c5b2bbb5a0a5ac265b0a6a135"
+        "sha256": "df91403e656fa9fab7698ec702faa8eddec309407304ed06e59e9dc7dfd26a64",
+        "size": 22439,
+        "url": "https://game.example:4443/cmcp/v1/blob/df91403e656fa9fab7698ec702faa8eddec309407304ed06e59e9dc7dfd26a64"
       }
     ],
     "features": [
       "sound.recipes",
       "ships",
-      "packs.inline"
+      "packs.inline",
+      "context.stack",
+      "crew"
     ]
   }
 }

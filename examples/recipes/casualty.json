@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "id": "casualty",
+  "duration": 0.8,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "saw",
+      "freq": {
+        "start": {
+          "param": "severity",
+          "map": [
+            [
+              0,
+              440
+            ],
+            [
+              1,
+              330
+            ]
+          ],
+          "default": 400
+        },
+        "end": 220,
+        "curve": "exp"
+      },
+      "amp": {
+        "peak": {
+          "param": "severity",
+          "map": [
+            [
+              0,
+              0.15
+            ],
+            [
+              1,
+              0.3
+            ]
+          ],
+          "default": 0.2
+        },
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.3
+      }
+    }
+  ],
+  "params": {
+    "severity": {
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    }
+  }
+}

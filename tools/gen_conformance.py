@@ -527,4 +527,283 @@ VW = {
         {"name": "behind", "rel_az": 180, "rel_mark": 0, "visible": False},
         {"name": "above-vertical-fov", "rel_az": 0, "rel_mark": 30, "visible": False}]}
 dump("views.json", VW)
+
+# ------------------------------------------------------------------------------------------------ contexts.json (spec/03.3)
+CTXS = []
+TRANS = ["Space.Transporter", "Space.Contacts"]
+
+
+def cx(key, ctx, kind="room", screen=None, subs=(), prio=None, commands=(), ttl=None, ident=None):
+    c = {"key": key, "ctx": ctx, "kind": kind, "id": ident or key.split(":")[-1], "screen": screen or ("p/" + key.replace(":", "_")),
+         "subscribe": [{"pkg": x} for x in subs], "commands": list(commands)}
+    if prio is not None:
+        c["priority"] = prio
+    if ttl is not None:
+        c["ttl_s"] = ttl
+    return c
+
+
+def op(rev, kind, **kw):
+    p = {"rev": rev, "ship": {"id": SH, "epoch": 1}, "op": kind}
+    p.update(kw)
+    return ["Cobra.Context", p]
+
+
+def con(rev, shipid=SH, epoch=1, cid=None, screen="p/console", subs=(), commands=(), readonly=False):
+    pl = {"rev": rev, "ship": ship(shipid, epoch), "console": ({"id": cid, "name": cid.title()} if cid else None),
+          "subscribe": [{"pkg": x} for x in subs], "commands": list(commands), "screen": screen}
+    if readonly:
+        pl["readonly"] = True
+    return ["Cobra.Console", pl]
+
+
+START = {"msg": con(1), "expect": ["reset_ship", "show:none"]}
+sc("push-room-then-pop", "Entering a room with a screen pushes it and subscribes its packages; leaving pops it and drops them; late data for them is then unsubscribed.", [
+    START,
+    {"msg": op(2, "push", reason="entered", context=cx("room:transporter", 1, screen="p/transporter", subs=TRANS)), "expect": ["push:room:transporter", "show:p/transporter"],
+     "stack": ["room:transporter"]},
+    {"msg": d("Space.Transporter", 1, {"state": "ready"}, True), "expect": ["apply_full"]},
+    {"msg": op(3, "pop", reason="left", key="room:transporter", ctx=1),
+     "expect": ["pop:room:transporter", "drop_state:Space.Transporter", "drop_state:Space.Contacts", "show:none"], "stack": []},
+    {"msg": d("Space.Transporter", 2, {"state": "busy"}), "expect": ["drop_unsubscribed"]}], CTXS)
+sc("manned-console-on-top-then-unman-returns", "Manning a console takes the screen (priority 100 beats a room's 50) without dropping the room's data; unmanning returns to the room screen with its data still live.", [
+    START,
+    {"msg": op(2, "push", reason="entered", context=cx("room:transporter", 1, screen="p/transporter", subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/transporter"]},
+    {"msg": d("Space.Transporter", 1, {"state": "ready"}, True), "expect": ["apply_full"]},
+    {"msg": con(3, cid="operations", screen="p/operations", subs=["Space.Power", "Space.Transporter"]), "expect": ["show:p/operations"],
+     "refcounts": {"Space.Transporter": 2, "Space.Power": 1}, "stack": ["room:transporter", "console"]},
+    {"msg": con(4), "expect": ["drop_state:Space.Power", "show:p/transporter"], "refcounts": {"Space.Transporter": 1}, "state": {"Space.Transporter": {"state": "ready"}}}], CTXS)
+sc("stale-pop-ignored-after-reentry", "Leave and re-enter a room quickly: the late pop of the first visit names the old instance serial and is ignored; the new visit stays.", [
+    START,
+    {"msg": op(2, "push", reason="entered", context=cx("room:transporter", 1, subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/room_transporter"]},
+    {"msg": op(3, "pop", reason="left", key="room:transporter", ctx=1), "expect": ["pop:room:transporter", "drop_state:Space.Transporter", "show:none"]},
+    {"msg": op(4, "push", reason="entered", context=cx("room:transporter", 2, subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/room_transporter"]},
+    {"msg": op(5, "pop", reason="left", key="room:transporter", ctx=1), "expect": ["ignore_stale_pop"], "stack": ["room:transporter"]},
+    {"msg": op(6, "pop", reason="left", key="room:transporter", ctx=2), "expect": ["pop:room:transporter", "drop_state:Space.Transporter", "show:none"], "stack": []}], CTXS)
+sc("pop-of-unknown-key-ignored", "A pop for a context that is not on the stack changes nothing.", [
+    START, {"msg": op(2, "pop", reason="left", key="room:cargo", ctx=7), "expect": ["ignore_stale_pop"]}], CTXS)
+sc("idempotent-reannounce-and-older-push", "Re-announcing the same context (same key and serial) changes nothing visible; a push with an older serial than the one on the stack is ignored.", [
+    START,
+    {"msg": op(2, "push", reason="entered", context=cx("room:cargo", 5, subs=["Ship.Cargo"])), "expect": ["push:room:cargo", "show:p/room_cargo"]},
+    {"msg": op(3, "push", reason="entered", context=cx("room:cargo", 5, subs=["Ship.Cargo"])), "expect": ["push:room:cargo"], "stack": ["room:cargo"]},
+    {"msg": op(4, "push", reason="entered", context=cx("room:cargo", 3, subs=["Ship.Cargo"])), "expect": ["ignore_stale_push"]}], CTXS)
+sc("priority-and-last-wins", "The active context is the highest priority, ties broken by the most recent serial; every context keeps its data while another is on top.", [
+    START,
+    {"msg": op(2, "push", context=cx("room:a", 1, screen="p/a", prio=50)), "expect": ["push:room:a", "show:p/a"]},
+    {"msg": op(3, "push", context=cx("room:b", 2, screen="p/b", prio=50)), "expect": ["push:room:b", "show:p/b"]},
+    {"msg": op(4, "push", context=cx("event:x", 3, kind="event", screen="p/e", prio=80)), "expect": ["push:event:x", "show:p/e"]},
+    {"msg": op(5, "push", context=cx("room:c", 4, screen="p/c", prio=50)), "expect": ["push:room:c"], "active": "p/e"},
+    {"msg": op(6, "pop", key="event:x", ctx=3), "expect": ["pop:event:x", "show:p/c"], "active": "p/c"},
+    {"msg": op(7, "pop", key="room:c", ctx=4), "expect": ["pop:room:c", "show:p/b"], "active": "p/b"}], CTXS)
+sc("default-priorities-by-kind", "Without an explicit priority a manned console (100) beats an event (80), an away team (60), a room (50) and docking (40).", [
+    START,
+    {"msg": op(2, "push", context=cx("dock:station", 1, kind="dock", screen="p/d")), "expect": ["push:dock:station", "show:p/d"]},
+    {"msg": op(3, "push", context=cx("room:r", 2, screen="p/r")), "expect": ["push:room:r", "show:p/r"]},
+    {"msg": op(4, "push", context=cx("away:alpha", 3, kind="away", screen="p/a")), "expect": ["push:away:alpha", "show:p/a"]},
+    {"msg": op(5, "push", context=cx("event:e", 4, kind="event", screen="p/e")), "expect": ["push:event:e", "show:p/e"]},
+    {"msg": con(6, cid="tactical", screen="p/c"), "expect": ["show:p/c"]}], CTXS)
+sc("ttl-expiry", "An event context with ttl_s removes itself when the time is up and drops its data.", [
+    START,
+    {"msg": op(2, "push", reason="event", context=cx("event:boarding", 1, kind="event", screen="p/e", subs=["Crew.Security"], ttl=30)), "expect": ["push:event:boarding", "show:p/e"]},
+    {"advance": 29, "expect": []},
+    {"advance": 2, "expect": ["expire:event:boarding", "drop_state:Crew.Security", "show:none"], "stack": []}], CTXS)
+sc("set-replaces-the-stack-and-clear-empties-it", "op set replaces the whole stack at once (resume, resync); op clear empties it; packages no longer needed are dropped.", [
+    START,
+    {"msg": con(2, cid="operations", screen="p/o", subs=["Space.Power"]), "expect": ["show:p/o"]},
+    {"msg": op(3, "push", context=cx("room:transporter", 1, screen="p/t", subs=["Space.Transporter"])), "expect": ["push:room:transporter"]},
+    {"msg": op(4, "set", reason="resume", stack=[cx("room:transporter", 9, screen="p/t", subs=["Space.Transporter"])]), "expect": ["set", "drop_state:Space.Power", "show:p/t"],
+     "stack": ["room:transporter"]},
+    {"msg": op(5, "clear", reason="reset"), "expect": ["clear", "drop_state:Space.Transporter", "show:none"], "stack": []}], CTXS)
+sc("rapid-room-changes-equal-one-set", "Walking through rooms quickly produces many pushes and pops; the net result equals a single op set, which a server may send instead (coalescing).", [
+    START,
+    {"msg": op(2, "push", context=cx("room:a", 1, screen="p/a")), "expect": ["push:room:a", "show:p/a"]},
+    {"msg": op(3, "push", context=cx("room:b", 2, screen="p/b")), "expect": ["push:room:b", "show:p/b"]},
+    {"msg": op(4, "pop", key="room:a", ctx=1), "expect": ["pop:room:a"], "stack": ["room:b"]},
+    {"msg": op(5, "push", context=cx("room:c", 3, screen="p/c")), "expect": ["push:room:c", "show:p/c"]},
+    {"msg": op(6, "pop", key="room:b", ctx=2), "expect": ["pop:room:b"], "stack": ["room:c"], "active": "p/c"}], CTXS)
+sc("rapid-changes-as-one-set", "The same final state reached with one set message.", [
+    START, {"msg": op(2, "set", stack=[cx("room:c", 3, screen="p/c")]), "expect": ["set", "show:p/c"], "stack": ["room:c"], "active": "p/c"}], CTXS)
+sc("ship-hop-clears-everything", "A different ship id or epoch discards the whole stack and all data first, then applies the new message.", [
+    START,
+    {"msg": op(2, "push", context=cx("room:transporter", 1, screen="p/t", subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/t"]},
+    {"msg": d("Space.Transporter", 1, {"state": "ready"}, True), "expect": ["apply_full"]},
+    {"msg": con(3, shipid="kdf-bortas", epoch=2, cid="tactical", screen="p/k", subs=["Space.Weapons"]), "expect": ["reset_ship", "show:p/k"], "stack": ["console"],
+     "refcounts": {"Space.Weapons": 1}},
+    {"msg": d("Space.Transporter", 2, {"state": "busy"}, False, SH, 1), "expect": ["drop_stale"]}], CTXS)
+sc("context-on-new-ship-resets-first", "A Cobra.Context for a new epoch also resets before applying.", [
+    START,
+    {"msg": op(2, "push", context=cx("room:a", 1, screen="p/a")), "expect": ["push:room:a", "show:p/a"]},
+    {"msg": ["Cobra.Context", {"rev": 3, "ship": {"id": "kdf-bortas", "epoch": 2}, "op": "push", "context": cx("room:b", 2, screen="p/b")}],
+     "expect": ["reset_ship", "push:room:b", "show:p/b"], "stack": ["room:b"]}], CTXS)
+sc("disconnect-clears-all-and-rev-restarts", "On disconnect everything is discarded; after reconnecting the server's counters restart and the first messages apply normally.", [
+    START,
+    {"msg": op(2, "push", context=cx("room:a", 1, screen="p/a", subs=["Space.Transporter"])), "expect": ["push:room:a", "show:p/a"]},
+    {"disconnect": True, "expect": ["clear_all"], "stack": [], "refcounts": {}},
+    {"msg": con(1), "expect": ["reset_ship", "show:none"]},
+    {"msg": op(2, "push", context=cx("room:a", 1, screen="p/a")), "expect": ["push:room:a", "show:p/a"]}], CTXS)
+sc("old-context-rev-ignored", "Context messages are applied in rev order; a lower or equal rev is ignored (the counter is shared with Cobra.Console).", [
+    START,
+    {"msg": op(5, "push", context=cx("room:a", 1, screen="p/a")), "expect": ["push:room:a", "show:p/a"]},
+    {"msg": op(4, "pop", key="room:a", ctx=1), "expect": ["ignore_old_context"], "stack": ["room:a"]},
+    {"msg": con(5, cid="tactical", screen="p/c"), "expect": ["ignore_old_console"]}], CTXS)
+sc("explicit-subscription-is-a-reference", "A package the client subscribed to explicitly stays live when the last context that listed it goes; unsubscribing then drops it.", [
+    START,
+    {"msg": con(2, cid="operations", screen="p/o", subs=["Space.Power"]), "expect": ["show:p/o"]},
+    {"subscribe": ["Space.Power", "Space.Nav"], "expect": [], "refcounts": {"Space.Power": 2, "Space.Nav": 1}},
+    {"msg": d("Space.Power", 1, {"a": 1}, True), "expect": ["apply_full"]},
+    {"msg": con(3), "expect": ["show:none"], "refcounts": {"Space.Power": 1, "Space.Nav": 1}, "state": {"Space.Power": {"a": 1}}},
+    {"unsubscribe": ["Space.Power"], "expect": ["drop_state:Space.Power"], "refcounts": {"Space.Nav": 1}}], CTXS)
+sc("commands-follow-the-active-context", "Commands are offered by the active (top) context only; an AI-controlled ship offers none.", [
+    START,
+    {"msg": op(2, "push", context=cx("room:transporter", 1, screen="p/t", commands=["transporter.energize", "transporter.lock"])), "expect": ["push:room:transporter", "show:p/t"],
+     "can_send": {"transporter.energize": True, "dmg.assign": False}},
+    {"msg": con(3, cid="engineering", screen="p/e", commands=["dmg.assign"]), "expect": ["show:p/e"], "can_send": {"dmg.assign": True, "transporter.energize": False}},
+    {"msg": con(4), "expect": ["show:p/t"], "can_send": {"transporter.energize": True, "dmg.assign": False}}], CTXS)
+dump("contexts.json", {"description": "The context stack (spec/03.3). Steps feed a client model: 'msg' is a Cobra.Console/Cobra.Context/data message, 'advance' moves the clock (ttl_s), 'subscribe'/'unsubscribe' are the client's explicit subscriptions, 'disconnect' ends the connection. 'expect' is the exact list of actions; optional 'stack' (keys in push order), 'active' (the active screen id), 'refcounts' (packages and how many holders), 'state' (merged documents) and 'can_send' are checked after the step.",
+                       "scenarios": CTXS})
+
+# ------------------------------------------------------------------------------------------------ commands.json (spec/04.3 and spec/18)
+CMDV = []
+
+
+def cv(name, held, msg, expect, **st):
+    state = {"ready": True, "epoch": 1, "ai": False, "held": held, "readonly": False, "known_cids": [3, 5, 11, 15, 17]}
+    state.update(st)
+    CMDV.append({"name": name, "state": state, "msg": msg, "expect": expect})
+
+
+OK = {"ok": True}
+def m(i, cmd, args=None, **kw):
+    x = {"id": i, "cmd": cmd}
+    if args is not None:
+        x["args"] = args
+    x.update(kw)
+    return x
+
+
+cv("real-dmg-assign-from-operations", ["operations"], m(1, "dmg.assign", {"team": 3, "system": "Port_Nacelle"}), OK)
+cv("dmg-assign-from-engineering", ["engineering"], m(2, "dmg.assign", {"team": 3, "system": "Hull"}), OK)
+cv("dmg-assign-from-tactical-not-available", ["tactical"], m(3, "dmg.assign", {"team": 3, "system": "Hull"}), {"err": "not_available", "hint_cmd": "man operations"})
+cv("no-console-held", [], m(4, "dmg.assign", {"team": 1, "system": "Hull"}), {"err": "not_available", "hint_cmd": "man operations"})
+cv("unknown-verb", ["operations"], m(5, "dmg.explode", {}), {"err": "unknown_cmd"})
+cv("stale-epoch", ["operations"], m(6, "dmg.assign", {"team": 1, "system": "Hull"}, epoch=7), {"err": "stale_ship"})
+cv("ship-on-ai-blocks-console-verbs", ["tactical"], m(7, "weapon.fire", {"mount": "all"}), {"err": "ship_on_ai", "hint_cmd": "ai off"}, ai=True)
+cv("ship-on-ai-allows-ai-off", [], m(8, "ship.ai", {"state": "off"}), OK, ai=True)
+cv("console-man-needs-no-console", [], m(9, "console.man", {"console": "engineering"}), OK)
+cv("readonly-console-taken", ["operations"], m(10, "dmg.assign", {"team": 1, "system": "Hull"}), {"err": "console_taken"}, readonly=True)
+cv("team-zero", ["operations"], m(11, "dmg.assign", {"team": 0, "system": "Hull"}), {"err": "bad_args"})
+cv("team-too-big", ["operations"], m(12, "dmg.assign", {"team": 21, "system": "Hull"}), {"err": "bad_args"})
+cv("team-bool-is-not-int", ["operations"], m(13, "dmg.assign", {"team": True, "system": "Hull"}), {"err": "bad_args"})
+cv("missing-required-arg", ["operations"], m(14, "dmg.assign", {"team": 1}), {"err": "bad_args"})
+cv("power-set-percent", ["operations"], m(15, "power.set", {"target": "Weapons", "value": "50%"}), OK)
+cv("power-set-bad-value", ["operations"], m(16, "power.set", {"target": "Weapons", "value": "loud"}), {"err": "bad_args"})
+cv("extra-args-ignored", ["operations"], m(17, "hatch.toggle", {"surprise": 1}), OK)
+cv("order-issue-from-command", ["command"], m(18, "order.issue", {"to": "tactical", "text": "Hold fire", "priority": "urgent"}), OK)
+cv("order-issue-optional-omitted", ["command"], m(19, "order.issue", {"to": "all", "text": "Stations"}), OK)
+cv("order-issue-from-tactical", ["tactical"], m(20, "order.issue", {"to": "all", "text": "Mutiny"}), {"err": "not_available", "hint_cmd": "man command"})
+cv("order-issue-bad-recipient", ["command"], m(21, "order.issue", {"to": "janitor", "text": "x"}), {"err": "bad_args"})
+cv("order-text-control-char", ["command"], m(22, "order.issue", {"to": "all", "text": "line1\nline2"}), {"err": "bad_args"})
+cv("order-text-too-long", ["command"], m(23, "order.issue", {"to": "all", "text": "x" * 161}), {"err": "bad_args"})
+cv("order-text-at-limit", ["command"], m(24, "order.issue", {"to": "all", "text": "x" * 160}), OK)
+cv("any-console-may-ack", ["tactical"], m(25, "order.ack", {"id": 12}), OK)
+cv("ack-needs-a-console", [], m(26, "order.ack", {"id": 12}), {"err": "not_available"})
+cv("room-is-not-a-console-for-star", ["room:cargo"], m(27, "order.ack", {"id": 12}), {"err": "not_available"})
+cv("request-send-ok", ["science"], m(28, "request.send", {"to": "captain", "kind": "viewscreen", "text": "Look at this", "cid": 17}), OK)
+cv("request-bad-kind", ["science"], m(29, "request.send", {"to": "captain", "kind": "gossip", "text": "x"}), {"err": "bad_args"})
+cv("nav-plot-list", ["navigation"], m(30, "nav.plot", {"legs": ["wp1", "wp2"]}), OK)
+cv("nav-plot-too-many-legs", ["navigation"], m(31, "nav.plot", {"legs": ["a", "b", "c", "d", "e", "f", "g", "h", "i"]}), {"err": "bad_args"})
+cv("nav-plot-bad-leg-id", ["navigation"], m(32, "nav.plot", {"legs": ["ok", "has space"]}), {"err": "bad_args"})
+cv("waypoint-pos-ok", ["navigation"], m(33, "nav.waypoint_add", {"name": "wp9", "pos": [1.0e9, 2.5e8, -3.0e7]}), OK)
+cv("waypoint-pos-two-elements", ["navigation"], m(34, "nav.waypoint_add", {"name": "wp9", "pos": [1, 2]}), {"err": "bad_args"})
+cv("waypoint-pos-string", ["navigation"], m(35, "nav.waypoint_add", {"name": "wp9", "pos": ["a", "b", "c"]}), {"err": "bad_args"})
+cv("waypoint-from-science-allowed", ["science"], m(36, "nav.waypoint_add", {"name": "sci1", "pos": [0, 0, 0]}), OK)
+cv("target-lock-known-cid", ["tactical"], m(37, "target.lock", {"cid": 17}), OK)
+cv("target-lock-unknown-cid", ["tactical"], m(38, "target.lock", {"cid": 99}), {"err": "bad_args"})
+cv("designate-from-science", ["science"], m(39, "target.designate", {"cid": 11}), OK)
+cv("energize-from-transporter-room", ["room:transporter"], m(40, "transporter.energize", {"direction": "down"}), OK)
+cv("energize-from-operations", ["operations"], m(41, "transporter.energize", {"direction": "up"}), OK)
+cv("energize-from-science", ["science"], m(42, "transporter.energize", {"direction": "down"}), {"err": "not_available", "hint_cmd": "man operations"})
+cv("transporter-tune-ok", ["room:transporter"], m(43, "transporter.tune", {"param": "power", "value": 55}), OK)
+cv("transporter-tune-out-of-range", ["room:transporter"], m(44, "transporter.tune", {"param": "pattern", "value": 101}), {"err": "bad_args"})
+cv("away-order-from-away-context", ["away:alpha"], m(45, "away.order", {"team": "alpha", "order": "extract"}), OK)
+cv("away-order-from-tactical", ["tactical"], m(46, "away.order", {"team": "alpha", "order": "extract"}), {"err": "not_available", "hint_cmd": "man security"})
+cv("medical-from-sickbay-room", ["room:sickbay"], m(47, "medical.triage", {"casualty": "k1", "priority": "urgent"}), OK)
+cv("helm-stick-ok", ["navigation"], m(48, "helm.stick", {"yaw": 0.2, "pitch": -0.1, "throttle": 0.5}), OK)
+cv("helm-stick-negative-throttle", ["navigation"], m(49, "helm.stick", {"yaw": 0, "pitch": 0, "throttle": -0.1}), {"err": "bad_args"})
+cv("id-bool-is-bad-request", ["operations"], {"id": True, "cmd": "hatch.toggle"}, {"err": "bad_request"})
+cv("missing-cmd-bad-request", ["operations"], {"id": 3}, {"err": "bad_request"})
+cv("not-ready", ["operations"], m(50, "hatch.toggle"), {"err": "not_ready"}, ready=False)
+cv("relieve-from-command", ["command"], m(51, "crew.relieve", {"role": "tactical"}), OK)
+cv("relieve-from-tactical", ["tactical"], m(52, "crew.relieve", {"role": "tactical"}), {"err": "not_available", "hint_cmd": "man command"})
+cv("srs-from-science", ["science"], m(53, "scan.srs"), OK)
+cv("srs-from-navigation", ["navigation"], m(54, "scan.srs"), {"err": "not_available", "hint_cmd": "man operations"})
+cv("cargo-move-from-cargo-room", ["room:cargo"], m(55, "cargo.move", {"item": "rations", "qty": 10, "from_bay": "bay1", "to_bay": "bay2"}), OK)
+cv("cargo-qty-zero", ["room:cargo"], m(56, "cargo.move", {"item": "rations", "qty": 0, "from_bay": "bay1", "to_bay": "bay2"}), {"err": "bad_args"})
+cv("brig-seal-from-room", ["room:brig"], m(57, "security.seal", {"deck": "deck3", "state": "seal"}), OK)
+cv("shield-set-from-engineering", ["engineering"], m(58, "shield.set", {"facing": "port", "pct": 80}), OK)
+cv("viewscreen-set-optional-cid", ["command"], m(59, "viewscreen.set", {"mode": "forward"}), OK)
+dump("commands.json", {"description": "Command validation in the order of spec/04.3 (ready, shape, epoch, known verb, AI, console/room permission, read-only, arguments) against examples/commands.catalogue.json. 'state.held' lists what the player holds: a console id, 'room:<id>' or 'away:<id>'. 'expect' is {ok:true} or {err, hint_cmd?}.",
+                       "vectors": CMDV})
+
+# ------------------------------------------------------------------------------------------------ orders.json and roster.json (spec/18)
+ORD = []
+
+
+def ov(name, order, steps):
+    ORD.append({"name": name, "order": order, "steps": steps})
+
+
+O1 = {"kind": "order", "from": "captain", "to": "tactical", "state": "issued"}
+ov("order-lifecycle", O1, [{"action": "ack", "actor": "tactical", "expect": "acked"}, {"action": "done", "actor": "tactical", "expect": "done"},
+                           {"action": "done", "actor": "tactical", "expect_err": "conflict"}])
+ov("wrong-recipient", O1, [{"action": "ack", "actor": "engineering", "expect_err": "not_permitted"}, {"action": "done", "actor": "captain", "expect_err": "not_permitted"}])
+ov("reject-is-final", O1, [{"action": "reject", "actor": "tactical", "expect": "rejected"}, {"action": "ack", "actor": "tactical", "expect_err": "conflict"}])
+ov("done-without-ack", O1, [{"action": "done", "actor": "tactical", "expect": "done"}])
+ov("order-to-all", {"kind": "order", "from": "captain", "to": "all", "state": "issued"},
+   [{"action": "ack", "actor": "helm", "expect": "acked"}, {"action": "ack", "actor": "captain", "expect_err": "not_permitted"}])
+ov("cancel-only-by-issuer", O1, [{"action": "cancel", "actor": "tactical", "expect_err": "not_permitted"}, {"action": "cancel", "actor": "captain", "expect": "cancelled"},
+                                 {"action": "ack", "actor": "tactical", "expect_err": "conflict"}])
+ov("cancel-after-done", O1, [{"action": "done", "actor": "tactical", "expect": "done"}, {"action": "cancel", "actor": "captain", "expect_err": "conflict"}])
+R1 = {"kind": "request", "from": "tactical", "to": "engineering", "state": "issued"}
+ov("request-accept", R1, [{"action": "accept", "actor": "engineering", "expect": "accepted"}, {"action": "accept", "actor": "engineering", "expect_err": "conflict"}])
+ov("request-sender-cannot-accept", R1, [{"action": "accept", "actor": "tactical", "expect_err": "not_permitted"}, {"action": "deny", "actor": "tactical", "expect_err": "not_permitted"}])
+ov("request-deny", R1, [{"action": "deny", "actor": "engineering", "expect": "denied"}])
+ov("request-sender-cancels", R1, [{"action": "cancel", "actor": "tactical", "expect": "cancelled"}])
+ov("order-verbs-do-not-apply-to-requests", R1, [{"action": "ack", "actor": "engineering", "expect_err": "conflict"}])
+ov("expiry", dict(O1, expires_t=100), [{"action": "expire", "actor": "system", "now": 99, "expect_err": "conflict"},
+                                       {"action": "expire", "actor": "system", "now": 100, "expect": "expired"}])
+dump("orders.json", {"description": "Order and request lifecycles (spec/18.4). 'order' is the starting state; each step names an action and the acting role; 'expect' is the new state or 'expect_err' the error code (not_permitted: wrong role; conflict: invalid transition). Steps run in sequence on the evolving order.",
+                     "vectors": ORD})
+
+RO = {"captain": {"holder": "Mara", "ai": False, "ai_mode": "off"}, "helm": {"holder": None, "ai": True, "ai_mode": "auto"},
+      "tactical": {"holder": "Ilex", "ai": False, "ai_mode": "advise"}, "security": {"holder": None, "ai": False, "ai_mode": "off"},
+      "science": {"holder": "Pip", "ai": False, "ai_mode": "off"}}
+RS = []
+
+
+def rs(name, steps):
+    RS.append({"name": name, "roster": RO, "steps": steps})
+
+
+rs("leave-hands-the-role-to-the-ai-when-its-mode-allows", [{"event": {"event": "leave", "role": "tactical", "player": "Ilex"}, "result": "ok", "role": "tactical", "holder": None, "ai": True}])
+rs("leave-with-ai-mode-off-leaves-the-role-vacant", [{"event": {"event": "leave", "role": "science", "player": "Pip"}, "result": "ok", "role": "science", "holder": None, "ai": False}])
+rs("leave-by-someone-else-is-a-conflict", [{"event": {"event": "leave", "role": "tactical", "player": "Zed"}, "result": "conflict", "role": "tactical", "holder": "Ilex", "ai": False}])
+rs("player-takes-an-ai-role-at-once", [{"event": {"event": "join", "role": "helm", "player": "Quill"}, "result": "ok", "role": "helm", "holder": "Quill", "ai": False}])
+rs("cannot-take-a-held-role", [{"event": {"event": "join", "role": "tactical", "player": "Zed"}, "result": "console_taken", "role": "tactical", "holder": "Ilex", "ai": False}])
+rs("join-a-vacant-role", [{"event": {"event": "join", "role": "security", "player": "Quill"}, "result": "ok", "role": "security", "holder": "Quill", "ai": False}])
+rs("captain-relieves", [{"event": {"event": "relieve", "role": "tactical", "by": "captain"}, "result": "ok", "role": "tactical", "holder": None, "ai": True}])
+rs("others-cannot-relieve", [{"event": {"event": "relieve", "role": "tactical", "by": "science"}, "result": "not_permitted", "role": "tactical", "holder": "Ilex", "ai": False}])
+rs("cannot-relieve-an-ai", [{"event": {"event": "relieve", "role": "helm", "by": "captain"}, "result": "conflict", "role": "helm", "holder": None, "ai": True}])
+rs("captain-assigns", [{"event": {"event": "assign", "role": "security", "player": "Quill", "by": "captain"}, "result": "ok", "role": "security", "holder": "Quill", "ai": False},
+                       {"event": {"event": "assign", "role": "science", "player": "Zed", "by": "tactical"}, "result": "not_permitted", "role": "science", "holder": "Pip", "ai": False}])
+rs("holder-hands-off", [{"event": {"event": "handoff", "role": "tactical", "player": "Zed", "by": "Ilex"}, "result": "ok", "role": "tactical", "holder": "Zed", "ai": False},
+                        {"event": {"event": "handoff", "role": "tactical", "player": "Pip", "by": "Ilex"}, "result": "not_permitted", "role": "tactical", "holder": "Zed", "ai": False}])
+rs("no-handoff-of-an-ai-role", [{"event": {"event": "handoff", "role": "helm", "player": "Zed", "by": "Zed"}, "result": "not_permitted", "role": "helm", "holder": None, "ai": True}])
+rs("captain-sets-ai-mode", [{"event": {"event": "ai_mode", "role": "helm", "mode": "off", "by": "captain"}, "result": "ok", "role": "helm", "holder": None, "ai": False},
+                            {"event": {"event": "ai_mode", "role": "helm", "mode": "auto", "by": "captain"}, "result": "ok", "role": "helm", "holder": None, "ai": True},
+                            {"event": {"event": "ai_mode", "role": "helm", "mode": "off", "by": "tactical"}, "result": "not_permitted", "role": "helm", "holder": None, "ai": True}])
+rs("ai-mode-does-not-touch-a-human", [{"event": {"event": "ai_mode", "role": "tactical", "mode": "off", "by": "captain"}, "result": "ok", "role": "tactical", "holder": "Ilex", "ai": False}])
+dump("roster.json", {"description": "Role handoff and AI crew (spec/18.5). Each scenario starts from 'roster' (role -> holder, ai flag, ai_mode) and applies events in order; after each, the named role must have the stated holder and ai flag and the result code must match.",
+                     "scenarios": RS})
+
 print("conformance written")

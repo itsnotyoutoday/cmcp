@@ -1,0 +1,113 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 10,
+    "ship": {
+      "id": "ss-booty-king",
+      "name": "SS Booty King",
+      "class": "Marauder",
+      "empire": "federation",
+      "epoch": 1,
+      "ai": false,
+      "theme": "tng",
+      "pack": {
+        "id": "fspace-crew",
+        "version": "1.0.0",
+        "sha256": "82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e"
+      }
+    },
+    "console": {
+      "id": "command",
+      "name": "Command Chair",
+      "manned_by": "Mara"
+    },
+    "reason": "manned",
+    "screen": "fspace-crew/command",
+    "title": "Command",
+    "subscribe": [
+      {
+        "pkg": "Ship.Orders",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Ship.Target",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Ship.Viewscreen",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Ship.Log",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Crew.Roster",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Transporter",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Ship.Cargo",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Contacts",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Map",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Nav",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Weapons",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Shields",
+        "rate_ms": 1000
+      }
+    ],
+    "commands": [
+      "nav.waypoint_add",
+      "nav.waypoint_remove",
+      "nav.plot",
+      "nav.plot_to",
+      "nav.cancel",
+      "contact.tag",
+      "comms.offer",
+      "announce.send",
+      "security.lockdown",
+      "marine.board",
+      "transporter.recall",
+      "order.issue",
+      "order.cancel",
+      "stance.set",
+      "alert.set",
+      "viewscreen.set",
+      "target.designate",
+      "target.clear",
+      "mission.track",
+      "crew.relieve",
+      "crew.assign",
+      "ai.mode",
+      "request.send",
+      "request.accept",
+      "request.deny",
+      "order.ack",
+      "order.done",
+      "order.reject",
+      "crew.handoff",
+      "console.man",
+      "console.unman",
+      "ship.board",
+      "ship.ai"
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 13,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "push",
+    "reason": "entered",
+    "context": {
+      "key": "room:transporter",
+      "ctx": 3,
+      "kind": "room",
+      "id": "transporter",
+      "name": "Transporter Room",
+      "screen": "fspace-crew/transporter",
+      "priority": 50,
+      "subscribe": [
+        {
+          "pkg": "Space.Transporter",
+          "rate_ms": 500
+        },
+        {
+          "pkg": "Space.Contacts",
+          "rate_ms": 500
+        },
+        {
+          "pkg": "Crew.Away",
+          "rate_ms": 500
+        },
+        {
+          "pkg": "Space.Power",
+          "rate_ms": 500
+        }
+      ],
+      "commands": [
+        "transporter.select",
+        "transporter.assign",
+        "transporter.lock",
+        "transporter.tune",
+        "transporter.energize",
+        "transporter.abort",
+        "transporter.recall",
+        "scan.transporter"
+      ]
+    }
+  }
+}

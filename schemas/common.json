@@ -89,6 +89,11 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]{0,31}$"
     },
+    "perm_token": {
+      "type": "string",
+      "pattern": "^(\\*|[a-z][a-z0-9_]{0,31}|(room|away|event|dock):(\\*|[a-z][a-z0-9_]{0,31}))$",
+      "description": "who may use a verb: '*' any manned console, a console id, or 'room:<id>' / 'away:<id|*>' / 'event:<id>' / 'dock:<id>' for a context"
+    },
     "screen_id": {
       "type": "string",
       "pattern": "^([a-z][a-z0-9_-]{0,31}/)?[a-z][a-z0-9_.-]{0,47}$",
@@ -138,7 +143,11 @@
             "string",
             "bool",
             "enum",
-            "cid"
+            "cid",
+            "list",
+            "pos",
+            "id",
+            "text"
           ]
         },
         "min": {
@@ -167,6 +176,14 @@
         },
         "doc": {
           "type": "string"
+        },
+        "items": {
+          "$ref": "#/$defs/argspec"
+        },
+        "maxitems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
         }
       },
       "required": [
@@ -182,7 +199,7 @@
         "consoles": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/console_id"
+            "$ref": "#/$defs/perm_token"
           }
         },
         "mutating": {
@@ -211,6 +228,7 @@
         "status": {
           "enum": [
             "live-verified",
+            "designed",
             "component-model",
             "proposed"
           ]

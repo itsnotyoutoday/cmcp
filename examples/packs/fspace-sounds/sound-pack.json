@@ -764,6 +764,293 @@
         ],
         "seed": "event"
       }
+    },
+    "order_new": {
+      "format": 1,
+      "id": "order_new",
+      "duration": 0.5,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 880
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.005,
+            "d": 0.05,
+            "s": 0.5,
+            "r": 0.08
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1320
+          },
+          "amp": {
+            "peak": 0.25,
+            "a": 0.005,
+            "d": 0.05,
+            "s": 0.5,
+            "r": 0.15
+          },
+          "delay": 0.12
+        }
+      ],
+      "vary": {
+        "pitch_cents": [
+          -10,
+          10
+        ],
+        "seed": "event"
+      }
+    },
+    "order_flash": {
+      "format": 1,
+      "id": "order_flash",
+      "duration": 0.9,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "square",
+          "freq": {
+            "start": 1200
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.002,
+            "d": 0.02,
+            "s": 0.8,
+            "r": 0.02
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 8,
+            "depth": 0.9,
+            "wave": "square"
+          }
+        }
+      ],
+      "master": {
+        "gain": 0.8
+      },
+      "vary": {
+        "gain_db": [
+          -1,
+          0
+        ],
+        "seed": "event"
+      }
+    },
+    "hail_incoming": {
+      "format": 1,
+      "id": "hail_incoming",
+      "duration": 1.6,
+      "loop": true,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1480
+          },
+          "amp": {
+            "peak": 0.2,
+            "a": 0.005,
+            "d": 0.05,
+            "s": 0.6,
+            "r": 0.1
+          },
+          "lfo": {
+            "target": "amp",
+            "rate": 1.2,
+            "depth": 1.0,
+            "wave": "square"
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1760
+          },
+          "amp": {
+            "peak": 0.2,
+            "a": 0.005,
+            "d": 0.05,
+            "s": 0.6,
+            "r": 0.1
+          },
+          "delay": 0.1,
+          "lfo": {
+            "target": "amp",
+            "rate": 1.2,
+            "depth": 1.0,
+            "wave": "square"
+          }
+        }
+      ]
+    },
+    "announce": {
+      "format": 1,
+      "id": "announce",
+      "duration": 0.9,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 523
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.2
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 659
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.25
+          },
+          "delay": 0.18
+        },
+        {
+          "type": "osc",
+          "wave": "triangle",
+          "freq": {
+            "start": 784
+          },
+          "amp": {
+            "peak": 0.22,
+            "a": 0.01,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.35
+          },
+          "delay": 0.36
+        }
+      ]
+    },
+    "objective_done": {
+      "format": 1,
+      "id": "objective_done",
+      "duration": 1.0,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 659
+          },
+          "amp": {
+            "peak": 0.2,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.2
+          }
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 880
+          },
+          "amp": {
+            "peak": 0.2,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.3
+          },
+          "delay": 0.15
+        },
+        {
+          "type": "osc",
+          "wave": "sine",
+          "freq": {
+            "start": 1319
+          },
+          "amp": {
+            "peak": 0.2,
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.5
+          },
+          "delay": 0.3
+        }
+      ]
+    },
+    "casualty": {
+      "format": 1,
+      "id": "casualty",
+      "duration": 0.8,
+      "voices": [
+        {
+          "type": "osc",
+          "wave": "saw",
+          "freq": {
+            "start": {
+              "param": "severity",
+              "map": [
+                [
+                  0,
+                  440
+                ],
+                [
+                  1,
+                  330
+                ]
+              ],
+              "default": 400
+            },
+            "end": 220,
+            "curve": "exp"
+          },
+          "amp": {
+            "peak": {
+              "param": "severity",
+              "map": [
+                [
+                  0,
+                  0.15
+                ],
+                [
+                  1,
+                  0.3
+                ]
+              ],
+              "default": 0.2
+            },
+            "a": 0.005,
+            "d": 0.1,
+            "s": 0.4,
+            "r": 0.3
+          }
+        }
+      ],
+      "params": {
+        "severity": {
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      }
     }
   },
   "events": {
@@ -822,6 +1109,41 @@
     "comm_beep": [
       {
         "recipe": "comm_beep"
+      }
+    ],
+    "order_new": [
+      {
+        "recipe": "order_new"
+      }
+    ],
+    "order_flash": [
+      {
+        "recipe": "order_flash"
+      }
+    ],
+    "request_new": [
+      {
+        "recipe": "order_new"
+      }
+    ],
+    "hail_incoming": [
+      {
+        "recipe": "hail_incoming"
+      }
+    ],
+    "announce": [
+      {
+        "recipe": "announce"
+      }
+    ],
+    "objective_done": [
+      {
+        "recipe": "objective_done"
+      }
+    ],
+    "casualty": [
+      {
+        "recipe": "casualty"
       }
     ]
   }

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/cobra.commands.json",
+  "title": "Cobra.Commands: further parts of the command catalogue (part 1 is in Cobra.Welcome)",
+  "type": "object",
+  "properties": {
+    "part": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16
+    },
+    "parts": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/commandspec"
+      }
+    }
+  },
+  "required": [
+    "part",
+    "parts",
+    "commands"
+  ]
+}

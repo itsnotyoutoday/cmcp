@@ -1,0 +1,40 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 11,
+    "ship": {
+      "id": "ss-booty-king",
+      "name": "SS Booty King",
+      "class": "Marauder",
+      "empire": "federation",
+      "epoch": 1,
+      "ai": false,
+      "theme": "tng",
+      "pack": {
+        "id": "fspace-std",
+        "version": "1.0.0",
+        "sha256": "d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56"
+      }
+    },
+    "console": {
+      "id": "engineering",
+      "name": "Engineering Console",
+      "manned_by": "AI crew (Lt. Okonkwo)",
+      "ai": true
+    },
+    "readonly": true,
+    "reason": "unmanned",
+    "screen": "fspace-crew/engineering",
+    "subscribe": [
+      {
+        "pkg": "Space.Power",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Damage.Stat",
+        "rate_ms": 1000
+      }
+    ],
+    "commands": []
+  }
+}

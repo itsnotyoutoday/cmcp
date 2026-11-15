@@ -48,6 +48,12 @@
         "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/commandspec"
       }
     },
+    "commands_parts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "description": "the catalogue is split over this many messages: this one carries part 1, Cobra.Commands carries 2..n (default 1)"
+    },
     "consoles": {
       "type": "array",
       "items": {
@@ -58,6 +64,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "role": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
           },
           "screens": {
             "type": "array",

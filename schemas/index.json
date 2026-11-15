@@ -17,6 +17,11 @@
       "direction": "s2c",
       "plane": "control"
     },
+    "Cobra.Commands": {
+      "schema": "cobra.commands.json",
+      "direction": "s2c",
+      "plane": "control"
+    },
     "Cobra.Bye": {
       "schema": "cobra.bye.json",
       "direction": "both",
@@ -29,6 +34,11 @@
     },
     "Cobra.Console": {
       "schema": "cobra.console.json",
+      "direction": "s2c",
+      "plane": "console"
+    },
+    "Cobra.Context": {
+      "schema": "cobra.context.json",
       "direction": "s2c",
       "plane": "console"
     },
@@ -102,7 +112,9 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations"
+        "command",
+        "operations",
+        "engineering"
       ]
     },
     "Space.Damage.Teams": {
@@ -110,7 +122,8 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations"
+        "operations",
+        "engineering"
       ]
     },
     "Space.Power": {
@@ -118,7 +131,9 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations"
+        "command",
+        "operations",
+        "engineering"
       ]
     },
     "Space.Power.Group": {
@@ -126,7 +141,8 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations"
+        "operations",
+        "engineering"
       ]
     },
     "Space.Ops.Stat": {
@@ -134,7 +150,9 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations"
+        "command",
+        "operations",
+        "security"
       ]
     },
     "Space.Tractor": {
@@ -150,10 +168,13 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
+        "command",
+        "navigation",
+        "tactical",
         "operations",
         "science",
-        "tactical",
-        "navigation"
+        "communications",
+        "security"
       ]
     },
     "Space.Ship.Status": {
@@ -169,9 +190,10 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
+        "command",
         "navigation",
-        "science",
-        "tactical"
+        "tactical",
+        "science"
       ]
     },
     "Space.Weapons": {
@@ -179,6 +201,7 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
+        "command",
         "tactical"
       ]
     },
@@ -187,8 +210,9 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
+        "command",
         "tactical",
-        "operations"
+        "engineering"
       ]
     },
     "Space.Fuel": {
@@ -196,8 +220,9 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
-        "operations",
-        "navigation"
+        "command",
+        "navigation",
+        "engineering"
       ]
     },
     "Space.Comms": {
@@ -205,8 +230,143 @@
       "direction": "s2c",
       "plane": "data",
       "consoles": [
+        "science",
+        "communications"
+      ]
+    },
+    "Ship.Orders": {
+      "schema": "ship.orders.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Target": {
+      "schema": "ship.target.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Viewscreen": {
+      "schema": "ship.viewscreen.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Log": {
+      "schema": "ship.log.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Ship.Cargo": {
+      "schema": "ship.cargo.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations"
+      ]
+    },
+    "Crew.Roster": {
+      "schema": "crew.roster.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "*"
+      ]
+    },
+    "Crew.Medical": {
+      "schema": "crew.medical.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "medical"
+      ]
+    },
+    "Crew.Security": {
+      "schema": "crew.security.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "security"
+      ]
+    },
+    "Crew.Away": {
+      "schema": "crew.away.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
         "operations",
+        "security"
+      ]
+    },
+    "Comms.Hails": {
+      "schema": "comms.hails.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "communications"
+      ]
+    },
+    "Comms.Treaties": {
+      "schema": "comms.treaties.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "communications"
+      ]
+    },
+    "Mission.Objectives": {
+      "schema": "mission.objectives.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
         "science"
+      ]
+    },
+    "Space.Map": {
+      "schema": "space.map.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "navigation",
+        "science"
+      ]
+    },
+    "Space.Analysis": {
+      "schema": "space.analysis.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "tactical",
+        "science"
+      ]
+    },
+    "Space.Transporter": {
+      "schema": "space.transporter.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "security"
       ]
     },
     "Space.Scan.Report": {

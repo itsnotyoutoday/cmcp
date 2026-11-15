@@ -1,0 +1,19 @@
+{
+  "package": "Crew.Roster",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "roles": {
+        "security": {
+          "holder": "Quill",
+          "ai": false,
+          "status": "ok",
+          "efficiency": 1.0
+        }
+      }
+    }
+  }
+}

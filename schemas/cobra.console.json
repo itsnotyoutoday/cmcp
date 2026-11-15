@@ -7,7 +7,7 @@
     "rev": {
       "type": "integer",
       "minimum": 1,
-      "description": "increases by one for every Cobra.Console the server sends on this connection"
+      "description": "increases by one for every Cobra.Console or Cobra.Context the server sends on this connection (one shared counter)"
     },
     "ship": {
       "type": "object",
@@ -83,6 +83,10 @@
             },
             "manned_by": {
               "type": "string"
+            },
+            "ai": {
+              "type": "boolean",
+              "description": "true: the AI crew holds this console; a player may take it with console.man"
             }
           },
           "required": [
@@ -108,7 +112,8 @@
         "ai_off",
         "taken",
         "resume",
-        "pack_changed"
+        "pack_changed",
+        "handoff"
       ]
     },
     "screen": {

@@ -1,0 +1,67 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 12,
+    "ship": {
+      "id": "ss-booty-king",
+      "name": "SS Booty King",
+      "class": "Marauder",
+      "empire": "federation",
+      "epoch": 1,
+      "ai": false,
+      "theme": "tng",
+      "pack": {
+        "id": "fspace-std",
+        "version": "1.0.0",
+        "sha256": "d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56"
+      }
+    },
+    "console": {
+      "id": "engineering",
+      "name": "Engineering Console",
+      "manned_by": "Dov",
+      "ai": false
+    },
+    "reason": "handoff",
+    "screen": "fspace-crew/engineering",
+    "subscribe": [
+      {
+        "pkg": "Space.Power",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Power.Group",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Damage.Stat",
+        "rate_ms": 1000
+      },
+      {
+        "pkg": "Space.Damage.Teams",
+        "rate_ms": 1000
+      }
+    ],
+    "commands": [
+      "dmg.assign",
+      "power.set",
+      "eng.main",
+      "eng.aux",
+      "shield.set",
+      "power.reroute",
+      "power.preset",
+      "repair.priority",
+      "request.send",
+      "request.accept",
+      "request.deny",
+      "order.ack",
+      "order.done",
+      "order.reject",
+      "crew.handoff",
+      "console.man",
+      "console.unman",
+      "ship.board",
+      "ship.ai"
+    ]
+  }
+}

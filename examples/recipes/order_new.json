@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "order_new",
+  "duration": 0.5,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 880
+      },
+      "amp": {
+        "peak": 0.25,
+        "a": 0.005,
+        "d": 0.05,
+        "s": 0.5,
+        "r": 0.08
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1320
+      },
+      "amp": {
+        "peak": 0.25,
+        "a": 0.005,
+        "d": 0.05,
+        "s": 0.5,
+        "r": 0.15
+      },
+      "delay": 0.12
+    }
+  ],
+  "vary": {
+    "pitch_cents": [
+      -10,
+      10
+    ],
+    "seed": "event"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "package": "Ship.Orders",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "orders": {
+        "13": {
+          "state": "accepted"
+        }
+      }
+    },
+    "t": 1794674109000
+  }
+}

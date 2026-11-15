@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "hail_incoming",
+  "duration": 1.6,
+  "loop": true,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1480
+      },
+      "amp": {
+        "peak": 0.2,
+        "a": 0.005,
+        "d": 0.05,
+        "s": 0.6,
+        "r": 0.1
+      },
+      "lfo": {
+        "target": "amp",
+        "rate": 1.2,
+        "depth": 1.0,
+        "wave": "square"
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1760
+      },
+      "amp": {
+        "peak": 0.2,
+        "a": 0.005,
+        "d": 0.05,
+        "s": 0.6,
+        "r": 0.1
+      },
+      "delay": 0.1,
+      "lfo": {
+        "target": "amp",
+        "rate": 1.2,
+        "depth": 1.0,
+        "wave": "square"
+      }
+    }
+  ]
+}

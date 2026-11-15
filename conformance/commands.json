@@ -1,0 +1,1833 @@
+{
+ "description": "Command validation in the order of spec/04.3 (ready, shape, epoch, known verb, AI, console/room permission, read-only, arguments) against examples/commands.catalogue.json. 'state.held' lists what the player holds: a console id, 'room:<id>' or 'away:<id>'. 'expect' is {ok:true} or {err, hint_cmd?}.",
+ "vectors": [
+  {
+   "name": "real-dmg-assign-from-operations",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 1,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 3,
+     "system": "Port_Nacelle"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "dmg-assign-from-engineering",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "engineering"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 2,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 3,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "dmg-assign-from-tactical-not-available",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 3,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 3,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man operations"
+   }
+  },
+  {
+   "name": "no-console-held",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 4,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 1,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man operations"
+   }
+  },
+  {
+   "name": "unknown-verb",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 5,
+    "cmd": "dmg.explode",
+    "args": {}
+   },
+   "expect": {
+    "err": "unknown_cmd"
+   }
+  },
+  {
+   "name": "stale-epoch",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 6,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 1,
+     "system": "Hull"
+    },
+    "epoch": 7
+   },
+   "expect": {
+    "err": "stale_ship"
+   }
+  },
+  {
+   "name": "ship-on-ai-blocks-console-verbs",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": true,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 7,
+    "cmd": "weapon.fire",
+    "args": {
+     "mount": "all"
+    }
+   },
+   "expect": {
+    "err": "ship_on_ai",
+    "hint_cmd": "ai off"
+   }
+  },
+  {
+   "name": "ship-on-ai-allows-ai-off",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": true,
+    "held": [],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 8,
+    "cmd": "ship.ai",
+    "args": {
+     "state": "off"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "console-man-needs-no-console",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 9,
+    "cmd": "console.man",
+    "args": {
+     "console": "engineering"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "readonly-console-taken",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": true,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 10,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 1,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "console_taken"
+   }
+  },
+  {
+   "name": "team-zero",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 11,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 0,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "team-too-big",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 12,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 21,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "team-bool-is-not-int",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 13,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": true,
+     "system": "Hull"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "missing-required-arg",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 14,
+    "cmd": "dmg.assign",
+    "args": {
+     "team": 1
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "power-set-percent",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 15,
+    "cmd": "power.set",
+    "args": {
+     "target": "Weapons",
+     "value": "50%"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "power-set-bad-value",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 16,
+    "cmd": "power.set",
+    "args": {
+     "target": "Weapons",
+     "value": "loud"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "extra-args-ignored",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 17,
+    "cmd": "hatch.toggle",
+    "args": {
+     "surprise": 1
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "order-issue-from-command",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 18,
+    "cmd": "order.issue",
+    "args": {
+     "to": "tactical",
+     "text": "Hold fire",
+     "priority": "urgent"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "order-issue-optional-omitted",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 19,
+    "cmd": "order.issue",
+    "args": {
+     "to": "all",
+     "text": "Stations"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "order-issue-from-tactical",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 20,
+    "cmd": "order.issue",
+    "args": {
+     "to": "all",
+     "text": "Mutiny"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man command"
+   }
+  },
+  {
+   "name": "order-issue-bad-recipient",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 21,
+    "cmd": "order.issue",
+    "args": {
+     "to": "janitor",
+     "text": "x"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "order-text-control-char",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 22,
+    "cmd": "order.issue",
+    "args": {
+     "to": "all",
+     "text": "line1\nline2"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "order-text-too-long",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 23,
+    "cmd": "order.issue",
+    "args": {
+     "to": "all",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "order-text-at-limit",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 24,
+    "cmd": "order.issue",
+    "args": {
+     "to": "all",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "any-console-may-ack",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 25,
+    "cmd": "order.ack",
+    "args": {
+     "id": 12
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "ack-needs-a-console",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 26,
+    "cmd": "order.ack",
+    "args": {
+     "id": 12
+    }
+   },
+   "expect": {
+    "err": "not_available"
+   }
+  },
+  {
+   "name": "room-is-not-a-console-for-star",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:cargo"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 27,
+    "cmd": "order.ack",
+    "args": {
+     "id": 12
+    }
+   },
+   "expect": {
+    "err": "not_available"
+   }
+  },
+  {
+   "name": "request-send-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 28,
+    "cmd": "request.send",
+    "args": {
+     "to": "captain",
+     "kind": "viewscreen",
+     "text": "Look at this",
+     "cid": 17
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "request-bad-kind",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 29,
+    "cmd": "request.send",
+    "args": {
+     "to": "captain",
+     "kind": "gossip",
+     "text": "x"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "nav-plot-list",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 30,
+    "cmd": "nav.plot",
+    "args": {
+     "legs": [
+      "wp1",
+      "wp2"
+     ]
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "nav-plot-too-many-legs",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 31,
+    "cmd": "nav.plot",
+    "args": {
+     "legs": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i"
+     ]
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "nav-plot-bad-leg-id",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 32,
+    "cmd": "nav.plot",
+    "args": {
+     "legs": [
+      "ok",
+      "has space"
+     ]
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "waypoint-pos-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 33,
+    "cmd": "nav.waypoint_add",
+    "args": {
+     "name": "wp9",
+     "pos": [
+      1000000000.0,
+      250000000.0,
+      -30000000.0
+     ]
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "waypoint-pos-two-elements",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 34,
+    "cmd": "nav.waypoint_add",
+    "args": {
+     "name": "wp9",
+     "pos": [
+      1,
+      2
+     ]
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "waypoint-pos-string",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 35,
+    "cmd": "nav.waypoint_add",
+    "args": {
+     "name": "wp9",
+     "pos": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "waypoint-from-science-allowed",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 36,
+    "cmd": "nav.waypoint_add",
+    "args": {
+     "name": "sci1",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "target-lock-known-cid",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 37,
+    "cmd": "target.lock",
+    "args": {
+     "cid": 17
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "target-lock-unknown-cid",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 38,
+    "cmd": "target.lock",
+    "args": {
+     "cid": 99
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "designate-from-science",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 39,
+    "cmd": "target.designate",
+    "args": {
+     "cid": 11
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "energize-from-transporter-room",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:transporter"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 40,
+    "cmd": "transporter.energize",
+    "args": {
+     "direction": "down"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "energize-from-operations",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 41,
+    "cmd": "transporter.energize",
+    "args": {
+     "direction": "up"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "energize-from-science",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 42,
+    "cmd": "transporter.energize",
+    "args": {
+     "direction": "down"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man operations"
+   }
+  },
+  {
+   "name": "transporter-tune-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:transporter"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 43,
+    "cmd": "transporter.tune",
+    "args": {
+     "param": "power",
+     "value": 55
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "transporter-tune-out-of-range",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:transporter"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 44,
+    "cmd": "transporter.tune",
+    "args": {
+     "param": "pattern",
+     "value": 101
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "away-order-from-away-context",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "away:alpha"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 45,
+    "cmd": "away.order",
+    "args": {
+     "team": "alpha",
+     "order": "extract"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "away-order-from-tactical",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 46,
+    "cmd": "away.order",
+    "args": {
+     "team": "alpha",
+     "order": "extract"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man security"
+   }
+  },
+  {
+   "name": "medical-from-sickbay-room",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:sickbay"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 47,
+    "cmd": "medical.triage",
+    "args": {
+     "casualty": "k1",
+     "priority": "urgent"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "helm-stick-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 48,
+    "cmd": "helm.stick",
+    "args": {
+     "yaw": 0.2,
+     "pitch": -0.1,
+     "throttle": 0.5
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "helm-stick-negative-throttle",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 49,
+    "cmd": "helm.stick",
+    "args": {
+     "yaw": 0,
+     "pitch": 0,
+     "throttle": -0.1
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "id-bool-is-bad-request",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": true,
+    "cmd": "hatch.toggle"
+   },
+   "expect": {
+    "err": "bad_request"
+   }
+  },
+  {
+   "name": "missing-cmd-bad-request",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 3
+   },
+   "expect": {
+    "err": "bad_request"
+   }
+  },
+  {
+   "name": "not-ready",
+   "state": {
+    "ready": false,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "operations"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 50,
+    "cmd": "hatch.toggle"
+   },
+   "expect": {
+    "err": "not_ready"
+   }
+  },
+  {
+   "name": "relieve-from-command",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 51,
+    "cmd": "crew.relieve",
+    "args": {
+     "role": "tactical"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "relieve-from-tactical",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 52,
+    "cmd": "crew.relieve",
+    "args": {
+     "role": "tactical"
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man command"
+   }
+  },
+  {
+   "name": "srs-from-science",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "science"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 53,
+    "cmd": "scan.srs"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "srs-from-navigation",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 54,
+    "cmd": "scan.srs"
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man operations"
+   }
+  },
+  {
+   "name": "cargo-move-from-cargo-room",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:cargo"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 55,
+    "cmd": "cargo.move",
+    "args": {
+     "item": "rations",
+     "qty": 10,
+     "from_bay": "bay1",
+     "to_bay": "bay2"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "cargo-qty-zero",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:cargo"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 56,
+    "cmd": "cargo.move",
+    "args": {
+     "item": "rations",
+     "qty": 0,
+     "from_bay": "bay1",
+     "to_bay": "bay2"
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "brig-seal-from-room",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "room:brig"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 57,
+    "cmd": "security.seal",
+    "args": {
+     "deck": "deck3",
+     "state": "seal"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "shield-set-from-engineering",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "engineering"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 58,
+    "cmd": "shield.set",
+    "args": {
+     "facing": "port",
+     "pct": 80
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "viewscreen-set-optional-cid",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "command"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 59,
+    "cmd": "viewscreen.set",
+    "args": {
+     "mode": "forward"
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 15,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "push",
+    "reason": "event",
+    "context": {
+      "key": "event:boarding",
+      "ctx": 4,
+      "kind": "event",
+      "id": "boarding",
+      "name": "Boarding alert",
+      "screen": "fspace-crew/security",
+      "priority": 80,
+      "ttl_s": 600,
+      "subscribe": [
+        {
+          "pkg": "Crew.Security",
+          "rate_ms": 500
+        }
+      ],
+      "commands": [
+        "security.deploy",
+        "security.seal",
+        "security.lockdown"
+      ]
+    }
+  }
+}

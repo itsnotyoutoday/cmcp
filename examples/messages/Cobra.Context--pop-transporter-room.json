@@ -1,0 +1,14 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 14,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "pop",
+    "reason": "left",
+    "key": "room:transporter",
+    "ctx": 3
+  }
+}

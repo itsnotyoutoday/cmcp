@@ -189,6 +189,10 @@
         },
         "enabled": {
           "type": "boolean"
+        },
+        "hold_ms": {
+          "type": "integer",
+          "doc": "press and hold this long before click fires (the transporter's energize control)"
         }
       },
       "events": [
@@ -375,6 +379,100 @@
       "fallback": [
         "table"
       ],
+      "core": true
+    },
+    "sector-map": {
+      "props": {
+        "map": {
+          "type": "object",
+          "required": true,
+          "doc": "the Space.Map document"
+        },
+        "contacts": {
+          "type": "object"
+        },
+        "course": {
+          "type": "object"
+        },
+        "selected": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "select",
+        "plot"
+      ],
+      "output": "select: $value is a body or waypoint id; plot: $value is a [x,y,z] position in metres (a click on empty space)",
+      "fallback": [],
+      "core": true
+    },
+    "portrait": {
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "sprite": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object"
+        },
+        "mood": {
+          "type": "string"
+        }
+      },
+      "events": [],
+      "fallback": [],
+      "doc": "a face for a hail: a sprite id from the pack, or a parametric model from the client library",
+      "core": true
+    },
+    "log": {
+      "props": {
+        "rows": {
+          "type": "object",
+          "required": true,
+          "doc": "a map id -> {t, kind, text, from, severity}; shown oldest first"
+        },
+        "kinds": {
+          "type": "string",
+          "doc": "comma list of kinds to show"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "fallback": [
+        "list"
+      ],
+      "core": true
+    },
+    "pad-diagram": {
+      "props": {
+        "pads": {
+          "type": "object",
+          "required": true
+        },
+        "selected": {
+          "type": "string"
+        },
+        "progress": {
+          "type": "number"
+        }
+      },
+      "events": [
+        "select"
+      ],
+      "output": "$value is the pad number",
+      "fallback": [
+        "table"
+      ],
+      "doc": "transporter pads drawn as a diagram, with occupants and the energizing progress",
       "core": true
     },
     "group-picker": {

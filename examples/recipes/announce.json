@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "id": "announce",
+  "duration": 0.9,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "triangle",
+      "freq": {
+        "start": 523
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.01,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.2
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "triangle",
+      "freq": {
+        "start": 659
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.01,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.25
+      },
+      "delay": 0.18
+    },
+    {
+      "type": "osc",
+      "wave": "triangle",
+      "freq": {
+        "start": 784
+      },
+      "amp": {
+        "peak": 0.22,
+        "a": 0.01,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.35
+      },
+      "delay": 0.36
+    }
+  ]
+}

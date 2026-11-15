@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "id": "objective_done",
+  "duration": 1.0,
+  "voices": [
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 659
+      },
+      "amp": {
+        "peak": 0.2,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.2
+      }
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 880
+      },
+      "amp": {
+        "peak": 0.2,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.3
+      },
+      "delay": 0.15
+    },
+    {
+      "type": "osc",
+      "wave": "sine",
+      "freq": {
+        "start": 1319
+      },
+      "amp": {
+        "peak": 0.2,
+        "a": 0.005,
+        "d": 0.1,
+        "s": 0.4,
+        "r": 0.5
+      },
+      "delay": 0.3
+    }
+  ]
+}

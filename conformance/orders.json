@@ -1,0 +1,271 @@
+{
+ "description": "Order and request lifecycles (spec/18.4). 'order' is the starting state; each step names an action and the acting role; 'expect' is the new state or 'expect_err' the error code (not_permitted: wrong role; conflict: invalid transition). Steps run in sequence on the evolving order.",
+ "vectors": [
+  {
+   "name": "order-lifecycle",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "ack",
+     "actor": "tactical",
+     "expect": "acked"
+    },
+    {
+     "action": "done",
+     "actor": "tactical",
+     "expect": "done"
+    },
+    {
+     "action": "done",
+     "actor": "tactical",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "wrong-recipient",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "ack",
+     "actor": "engineering",
+     "expect_err": "not_permitted"
+    },
+    {
+     "action": "done",
+     "actor": "captain",
+     "expect_err": "not_permitted"
+    }
+   ]
+  },
+  {
+   "name": "reject-is-final",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "reject",
+     "actor": "tactical",
+     "expect": "rejected"
+    },
+    {
+     "action": "ack",
+     "actor": "tactical",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "done-without-ack",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "done",
+     "actor": "tactical",
+     "expect": "done"
+    }
+   ]
+  },
+  {
+   "name": "order-to-all",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "all",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "ack",
+     "actor": "helm",
+     "expect": "acked"
+    },
+    {
+     "action": "ack",
+     "actor": "captain",
+     "expect_err": "not_permitted"
+    }
+   ]
+  },
+  {
+   "name": "cancel-only-by-issuer",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "cancel",
+     "actor": "tactical",
+     "expect_err": "not_permitted"
+    },
+    {
+     "action": "cancel",
+     "actor": "captain",
+     "expect": "cancelled"
+    },
+    {
+     "action": "ack",
+     "actor": "tactical",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "cancel-after-done",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "done",
+     "actor": "tactical",
+     "expect": "done"
+    },
+    {
+     "action": "cancel",
+     "actor": "captain",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "request-accept",
+   "order": {
+    "kind": "request",
+    "from": "tactical",
+    "to": "engineering",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "accept",
+     "actor": "engineering",
+     "expect": "accepted"
+    },
+    {
+     "action": "accept",
+     "actor": "engineering",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "request-sender-cannot-accept",
+   "order": {
+    "kind": "request",
+    "from": "tactical",
+    "to": "engineering",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "accept",
+     "actor": "tactical",
+     "expect_err": "not_permitted"
+    },
+    {
+     "action": "deny",
+     "actor": "tactical",
+     "expect_err": "not_permitted"
+    }
+   ]
+  },
+  {
+   "name": "request-deny",
+   "order": {
+    "kind": "request",
+    "from": "tactical",
+    "to": "engineering",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "deny",
+     "actor": "engineering",
+     "expect": "denied"
+    }
+   ]
+  },
+  {
+   "name": "request-sender-cancels",
+   "order": {
+    "kind": "request",
+    "from": "tactical",
+    "to": "engineering",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "cancel",
+     "actor": "tactical",
+     "expect": "cancelled"
+    }
+   ]
+  },
+  {
+   "name": "order-verbs-do-not-apply-to-requests",
+   "order": {
+    "kind": "request",
+    "from": "tactical",
+    "to": "engineering",
+    "state": "issued"
+   },
+   "steps": [
+    {
+     "action": "ack",
+     "actor": "engineering",
+     "expect_err": "conflict"
+    }
+   ]
+  },
+  {
+   "name": "expiry",
+   "order": {
+    "kind": "order",
+    "from": "captain",
+    "to": "tactical",
+    "state": "issued",
+    "expires_t": 100
+   },
+   "steps": [
+    {
+     "action": "expire",
+     "actor": "system",
+     "now": 99,
+     "expect_err": "conflict"
+    },
+    {
+     "action": "expire",
+     "actor": "system",
+     "now": 100,
+     "expect": "expired"
+    }
+   ]
+  }
+ ]
+}

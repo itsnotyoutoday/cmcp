@@ -1,0 +1,23 @@
+{
+  "package": "Space.Map",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "waypoints": {
+        "wp2": {
+          "id": "wp2",
+          "name": "Fallback",
+          "pos_m": [
+            900000000.0,
+            900000000.0,
+            1000000000.0
+          ],
+          "by": "navigation"
+        }
+      }
+    }
+  }
+}

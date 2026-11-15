@@ -1,0 +1,396 @@
+{
+  "package": "Cobra.Commands",
+  "payload": {
+    "part": 3,
+    "parts": 3,
+    "commands": [
+      {
+        "name": "target.designate",
+        "consoles": [
+          "command",
+          "tactical",
+          "science"
+        ],
+        "mutating": true,
+        "text": "designate {cid}",
+        "status": "designed",
+        "args": {
+          "cid": {
+            "type": "cid"
+          },
+          "note": {
+            "type": "text",
+            "maxlen": 80,
+            "required": false
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "target.clear",
+        "consoles": [
+          "command",
+          "tactical"
+        ],
+        "mutating": true,
+        "text": "designate clear",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "mission.track",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "track {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "crew.relieve",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "relieve {role}",
+        "status": "designed",
+        "args": {
+          "role": {
+            "type": "enum",
+            "values": [
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          }
+        },
+        "rate_per_s": 1,
+        "doc": "relieve the human at a role; the AI crew takes it if its mode allows"
+      },
+      {
+        "name": "crew.assign",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "assign {role} {player}",
+        "status": "designed",
+        "args": {
+          "role": {
+            "type": "enum",
+            "values": [
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          },
+          "player": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "ai.mode",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "aimode {role} {mode}",
+        "status": "designed",
+        "args": {
+          "role": {
+            "type": "enum",
+            "values": [
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          },
+          "mode": {
+            "type": "enum",
+            "values": [
+              "off",
+              "advise",
+              "auto"
+            ]
+          }
+        },
+        "rate_per_s": 1,
+        "doc": "what the AI crew does at an unmanned role: nothing, advise through requests, or act on orders and doctrine"
+      },
+      {
+        "name": "request.send",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "request {to}/{kind}={text}",
+        "status": "designed",
+        "args": {
+          "to": {
+            "type": "enum",
+            "values": [
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          },
+          "kind": {
+            "type": "enum",
+            "values": [
+              "viewscreen",
+              "power",
+              "target",
+              "hail",
+              "repair",
+              "course",
+              "alert",
+              "medical",
+              "security",
+              "other"
+            ]
+          },
+          "text": {
+            "type": "text",
+            "maxlen": 160
+          },
+          "cid": {
+            "type": "cid",
+            "required": false
+          },
+          "group": {
+            "type": "string",
+            "maxlen": 64,
+            "required": false
+          },
+          "pct": {
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "required": false
+          }
+        },
+        "rate_per_s": 1,
+        "doc": "ask another role for something (tactical asks engineering for power, science asks the captain for the viewscreen)"
+      },
+      {
+        "name": "request.accept",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "accept {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "the recipient accepts a request"
+      },
+      {
+        "name": "request.deny",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "deny {id} {reason}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          },
+          "reason": {
+            "type": "text",
+            "maxlen": 80,
+            "required": false
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "order.ack",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "ack {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "order.done",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "done {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "order.reject",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "reject {id} {reason}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          },
+          "reason": {
+            "type": "text",
+            "maxlen": 80,
+            "required": false
+          }
+        },
+        "rate_per_s": 2
+      },
+      {
+        "name": "crew.handoff",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "handoff {role} {player}",
+        "status": "designed",
+        "args": {
+          "role": {
+            "type": "enum",
+            "values": [
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          },
+          "player": {
+            "type": "id"
+          }
+        },
+        "rate_per_s": 1,
+        "doc": "the holder of a role hands it to another player"
+      },
+      {
+        "name": "console.man",
+        "consoles": [],
+        "mutating": true,
+        "text": "man {console}",
+        "status": "designed",
+        "args": {
+          "console": {
+            "type": "enum",
+            "values": [
+              "command",
+              "navigation",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          }
+        },
+        "rate_per_s": 1,
+        "doc": "take a console; if the AI crew holds it, it hands over at once"
+      },
+      {
+        "name": "console.unman",
+        "consoles": [],
+        "mutating": true,
+        "text": "unman",
+        "status": "designed",
+        "args": {},
+        "rate_per_s": 1
+      },
+      {
+        "name": "ship.board",
+        "consoles": [],
+        "mutating": true,
+        "text": "board {ship}",
+        "status": "designed",
+        "args": {
+          "ship": {
+            "type": "string",
+            "maxlen": 64
+          }
+        },
+        "rate_per_s": 0.5
+      },
+      {
+        "name": "ship.ai",
+        "consoles": [],
+        "mutating": true,
+        "text": "ai {state}",
+        "status": "designed",
+        "args": {
+          "state": {
+            "type": "enum",
+            "values": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "rate_per_s": 0.5
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "package": "Ship.Log",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "entries": {
+        "4": {
+          "id": 4,
+          "t": 1794674109000,
+          "kind": "announce",
+          "text": "All hands: shields up",
+          "from": "captain",
+          "severity": "warn"
+        }
+      }
+    }
+  }
+}

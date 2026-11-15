@@ -101,9 +101,22 @@
         "properties": {
           "fov_deg": {
             "type": "number",
-            "minimum": 30,
+            "minimum": 5,
             "maximum": 120,
             "default": 60
+          },
+          "focus": {
+            "enum": [
+              "none",
+              "designated",
+              "selected"
+            ]
+          },
+          "projection": {
+            "enum": [
+              "forward",
+              "topdown"
+            ]
           },
           "backdrop": {
             "type": "object",
@@ -180,7 +193,9 @@
                     "torpedo",
                     "explosion",
                     "shield_flash",
-                    "flash"
+                    "flash",
+                    "reticle",
+                    "transporter"
                   ]
                 },
                 "color": {
@@ -203,7 +218,7 @@
               ]
             },
             "propertyNames": {
-              "pattern": "^(fire\\.phaser|fire\\.torpedo|hit|hit\\.shield|destroyed)$"
+              "pattern": "^(fire\\.phaser|fire\\.torpedo|hit|hit\\.shield|destroyed|target\\.designated|transporter\\.beam|waypoint\\.set)$"
             }
           }
         },
@@ -245,9 +260,13 @@
             "label",
             "lights",
             "list",
+            "log",
+            "pad-diagram",
+            "portrait",
             "radar",
             "schematic",
             "scope",
+            "sector-map",
             "slider",
             "table",
             "team-assigner",
@@ -306,9 +325,13 @@
               "label",
               "lights",
               "list",
+              "log",
+              "pad-diagram",
+              "portrait",
               "radar",
               "schematic",
               "scope",
+              "sector-map",
               "slider",
               "table",
               "team-assigner",

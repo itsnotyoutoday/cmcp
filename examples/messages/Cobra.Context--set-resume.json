@@ -1,0 +1,98 @@
+{
+  "package": "Cobra.Context",
+  "payload": {
+    "rev": 16,
+    "ship": {
+      "id": "ss-booty-king",
+      "epoch": 1
+    },
+    "op": "set",
+    "reason": "resume",
+    "stack": [
+      {
+        "key": "console",
+        "ctx": 10,
+        "kind": "console",
+        "id": "operations",
+        "name": "Operations Console",
+        "screen": "fspace-crew/operations",
+        "priority": 100,
+        "subscribe": [
+          {
+            "pkg": "Space.Power",
+            "rate_ms": 1000
+          },
+          {
+            "pkg": "Space.Transporter",
+            "rate_ms": 500
+          }
+        ],
+        "commands": [
+          "dmg.assign",
+          "power.set",
+          "eng.main",
+          "eng.aux",
+          "hatch.toggle",
+          "dock.doors",
+          "tractor.lock",
+          "tractor.dest",
+          "tractor.engage",
+          "tractor.reset",
+          "scan.srs",
+          "scan.lrs",
+          "scan.passive",
+          "scan.internal",
+          "scan.dock",
+          "away.recall",
+          "scan.transporter",
+          "transporter.select",
+          "transporter.assign",
+          "transporter.lock",
+          "transporter.tune",
+          "transporter.energize",
+          "transporter.abort",
+          "transporter.recall",
+          "cargo.move",
+          "cargo.jettison",
+          "cargo.manifest",
+          "request.send",
+          "request.accept",
+          "request.deny",
+          "order.ack",
+          "order.done",
+          "order.reject",
+          "crew.handoff",
+          "console.man",
+          "console.unman",
+          "ship.board",
+          "ship.ai"
+        ]
+      },
+      {
+        "key": "room:transporter",
+        "ctx": 11,
+        "kind": "room",
+        "id": "transporter",
+        "name": "Transporter Room",
+        "screen": "fspace-crew/transporter",
+        "priority": 50,
+        "subscribe": [
+          {
+            "pkg": "Space.Transporter",
+            "rate_ms": 500
+          }
+        ],
+        "commands": [
+          "transporter.select",
+          "transporter.assign",
+          "transporter.lock",
+          "transporter.tune",
+          "transporter.energize",
+          "transporter.abort",
+          "transporter.recall",
+          "scan.transporter"
+        ]
+      }
+    ]
+  }
+}

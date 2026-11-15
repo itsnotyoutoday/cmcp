@@ -9,6 +9,10 @@ JSON Schema draft 2020-12 and leave additionalProperties open: receivers MUST ig
 """
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import crew_game as G  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "schemas")
@@ -95,6 +99,8 @@ common_defs = {
                    "Azimuth and elevation (mark) in degrees, as the game prints them: 333+22 is az 333, mark +22"),
     "cmdname": {"type": "string", "pattern": r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*)+$", "maxLength": 48},
     "console_id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"},
+    "perm_token": {"type": "string", "pattern": r"^(\*|[a-z][a-z0-9_]{0,31}|(room|away|event|dock):(\*|[a-z][a-z0-9_]{0,31}))$",
+                   "description": "who may use a verb: '*' any manned console, a console id, or 'room:<id>' / 'away:<id|*>' / 'event:<id>' / 'dock:<id>' for a context"},
     "screen_id": {"type": "string", "pattern": r"^([a-z][a-z0-9_-]{0,31}/)?[a-z][a-z0-9_.-]{0,47}$",
                   "description": "std.<name> for a built-in screen, or <packid>/<screen> for a pack screen"},
     "errcode": enum("bad_request", "unknown_cmd", "not_available", "bad_args", "not_permitted", "not_ready", "rate_limited",
@@ -102,18 +108,19 @@ common_defs = {
                     "unsupported_version", "not_found", "ship_on_ai", "console_taken", "stale_ship", "internal"),
     "widgetmap": mp({"type": "integer", "minimum": 1}, r"^[a-z][a-z0-9-]{0,31}$"),
     "argspec": obj({
-        "type": enum("int", "number", "string", "bool", "enum", "cid"),
+        "type": enum("int", "number", "string", "bool", "enum", "cid", "list", "pos", "id", "text"),
         "min": N, "max": N, "maxlen": {"type": "integer", "minimum": 1}, "values": arr(S, minItems=1),
-        "pattern": S, "required": {"type": "boolean", "default": True}, "doc": S}, ["type"]),
+        "pattern": S, "required": {"type": "boolean", "default": True}, "doc": S,
+        "items": {"$ref": "#/$defs/argspec"}, "maxitems": {"type": "integer", "minimum": 1, "maximum": 32}}, ["type"]),
     "commandspec": obj({
         "name": {"$ref": "#/$defs/cmdname"},
-        "consoles": arr({"$ref": "#/$defs/console_id"}),
+        "consoles": arr({"$ref": "#/$defs/perm_token"}),
         "mutating": B,
         "class": enum("action", "continuous"),
         "text": {"type": "string", "description": "the equivalent typed command with {arg} placeholders; shown to the player"},
         "args": mp({"$ref": "#/$defs/argspec"}),
         "rate_per_s": {"type": "number", "exclusiveMinimum": 0},
-        "status": enum("live-verified", "component-model", "proposed"),
+        "status": enum("live-verified", "designed", "component-model", "proposed"),
         "doc": S}, ["name", "consoles", "mutating", "text", "args"]),
     "subspec": obj({"pkg": {"$ref": "#/$defs/pkgname"}, "rate_ms": {"type": "integer", "minimum": 100, "maximum": 60000},
                     "args": {"type": "object"}}, ["pkg"]),
@@ -163,7 +170,9 @@ add("cobra.welcome", obj({
     "ship": obj({"id": S, "name": S, "class": S}),
     "packages": arr(c("pkgname"), description="data and event packages the server can send"),
     "commands": arr(c("commandspec")),
-    "consoles": arr(obj({"id": c("console_id"), "name": S, "screens": arr(c("screen_id"))}, ["id", "name"])),
+    "commands_parts": {"type": "integer", "minimum": 1, "maximum": 16,
+                       "description": "the catalogue is split over this many messages: this one carries part 1, Cobra.Commands carries 2..n (default 1)"},
+    "consoles": arr(obj({"id": c("console_id"), "name": S, "role": c("ident"), "screens": arr(c("screen_id"))}, ["id", "name"])),
     "limits": obj({"max_subs": I, "cmd_rate_per_s": N, "max_msg": I, "max_resync_per_s": N}),
     "assets": obj({"origin": {"type": "string", "pattern": r"^https://[^/?#]+$"},
                    "base": {"type": "string", "pattern": r"^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$", "default": "/cmcp/v1",
@@ -171,6 +180,9 @@ add("cobra.welcome", obj({
     "packs": arr(c("packref")), "features": arr(S)},
     ["proto", "session", "packages", "commands"]), "Cobra.Welcome: the server's capabilities and the commands it will accept", "Cobra.Welcome", "s2c", "control")
 
+add("cobra.commands", obj({"part": {"type": "integer", "minimum": 2, "maximum": 16}, "parts": {"type": "integer", "minimum": 2, "maximum": 16},
+                           "commands": arr(c("commandspec"))}, ["part", "parts", "commands"]),
+    "Cobra.Commands: further parts of the command catalogue (part 1 is in Cobra.Welcome)", "Cobra.Commands", "s2c", "control")
 add("cobra.bye", obj({"reason": enum("no_common_version", "client_request", "server_shutdown", "protocol_error", "disabled"), "text": S}, ["reason"]),
     "Cobra.Bye: CMCP ends for this connection", "Cobra.Bye", "both", "control")
 
@@ -187,15 +199,39 @@ SHIPREF = obj({
     "packs": arr(c("packref"), description="pack entries not yet announced (the client may need to fetch them)")},
     ["id", "epoch"])
 add("cobra.console", obj({
-    "rev": {"type": "integer", "minimum": 1, "description": "increases by one for every Cobra.Console the server sends on this connection"},
+    "rev": {"type": "integer", "minimum": 1, "description": "increases by one for every Cobra.Console or Cobra.Context the server sends on this connection (one shared counter)"},
     "ship": SHIPREF,
-    "console": NULLABLE(obj({"id": c("console_id"), "name": S, "manned_by": S}, ["id", "name"])),
+    "console": NULLABLE(obj({"id": c("console_id"), "name": S, "manned_by": S,
+                             "ai": {"type": "boolean", "description": "true: the AI crew holds this console; a player may take it with console.man"}}, ["id", "name"])),
     "readonly": {"type": "boolean", "description": "true: show the screen but do not offer commands (ship on AI, console manned by someone else)"},
-    "reason": enum("manned", "unmanned", "boarded", "ai_on", "ai_off", "taken", "resume", "pack_changed"),
+    "reason": enum("manned", "unmanned", "boarded", "ai_on", "ai_off", "taken", "resume", "pack_changed", "handoff"),
     "screen": c("screen_id"), "title": S, "theme": {"type": "string", "description": "a suggestion; overrides the ship's theme for this console only"},
     "subscribe": arr(c("subspec"), description="packages the server will push while this console is active (implicit subscription)"),
     "commands": arr(c("cmdname"), description="commands accepted while this console is active")},
     ["rev", "ship", "console"]), "Cobra.Console: the active ship or console changed (plane b)", "Cobra.Console", "s2c", "console")
+
+CTXDEF = obj({
+    "key": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$", "maxLength": 64,
+            "description": "identity within the stack: 'console', 'room:transporter', 'away:alpha', 'event:boarding'"},
+    "ctx": {"type": "integer", "minimum": 1, "description": "instance serial, increasing per push on this connection; a pop names the instance it removes"},
+    "kind": enum("console", "room", "away", "dock", "event"), "id": c("id"), "name": S,
+    "screen": c("screen_id"), "title": S,
+    "priority": {"type": "integer", "minimum": 0, "maximum": 200, "description": "default by kind: console 100, event 80, away 60, room 50, dock 40"},
+    "subscribe": arr(c("subspec")), "commands": arr(c("cmdname")), "readonly": B, "manned_by": S,
+    "ttl_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "the client removes this context by itself after this many seconds"},
+    "theme": S}, ["key", "ctx", "kind", "id", "screen"])
+add("cobra.context", obj({
+    "rev": {"type": "integer", "minimum": 1},
+    "ship": obj({"id": c("id"), "epoch": {"type": "integer", "minimum": 1}}, ["id", "epoch"]),
+    "op": enum("push", "pop", "clear", "set"),
+    "reason": enum("entered", "left", "manned", "unmanned", "resume", "event", "expired", "boarded", "docked", "away", "ship_hop", "reset"),
+    "context": CTXDEF,
+    "key": {"type": "string", "maxLength": 64}, "ctx": {"type": "integer", "minimum": 1},
+    "stack": arr(CTXDEF, maxItems=16)}, ["rev", "ship", "op"],
+    extra={"allOf": [{"if": {"properties": {"op": {"const": "push"}}, "required": ["op"]}, "then": {"required": ["context"]}},
+                     {"if": {"properties": {"op": {"const": "pop"}}, "required": ["op"]}, "then": {"required": ["key", "ctx"]}},
+                     {"if": {"properties": {"op": {"const": "set"}}, "required": ["op"]}, "then": {"required": ["stack"]}}]}),
+    "Cobra.Context: the context stack changed (room entered, away team, docking, event); generalises Cobra.Console", "Cobra.Context", "s2c", "console")
 
 add("cobra.subscribe", obj({"subs": arr(c("subspec"), minItems=1)}, ["subs"]), "Cobra.Subscribe: ask for more packages",
     "Cobra.Subscribe", "c2s", "data")
@@ -350,7 +386,118 @@ DATA = [
     ("Space.Comms", "space.comms", "comms", ["operations", "science"]),
 ]
 for pkg, fname, st, cons in DATA:
-    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=cons)
+    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=(G.package_consoles(pkg) if pkg in ("Space.Contacts", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Power", "Space.Power.Group", "Space.Ops.Stat", "Space.Tractor", "Space.Ship.Status") else cons))
+
+
+# ----------------------------------------------------------------------------- the crew game (spec/18)
+ROLE_E = enum(*G.ROLE_IDS)
+TO_E = enum("all", *G.ROLE_IDS)
+KEY_ID = r"^[A-Za-z0-9_.-]{1,64}$"
+KEY_INT = r"^[1-9][0-9]{0,8}$"
+POS3 = arr(N, minItems=3, maxItems=3)
+states.update({
+    "orders": obj({
+        "stance": enum("defensive", "balanced", "aggressive", "evasive", "stealth"),
+        "orders": mp(obj({
+            "id": c("intid"), "kind": enum("order", "request"), "from": ROLE_E, "to": TO_E,
+            "priority": enum("routine", "priority", "urgent", "flash"), "text": S,
+            "state": enum("issued", "acked", "done", "rejected", "accepted", "denied", "expired", "cancelled"),
+            "t": c("ts"), "expires_t": c("ts"), "reason": S, "req_kind": S, "cid": I, "group": S, "pct": c("pct")},
+            ["id", "kind", "from", "to", "state", "text"]), KEY_INT)}, ["orders"]),
+    "target": obj({
+        "designated": NULLABLE(obj({"cid": I, "by": ROLE_E, "t": c("ts"), "note": S}, ["cid", "by"])),
+        "secondary": mp(obj({"by": ROLE_E, "note": S}), KEY_INT)}, ["designated"]),
+    "viewscreen": obj({
+        "mode": enum("forward", "target", "tactical", "sector", "hail", "ship"), "cid": NULLABLE(I),
+        "by": {"type": "string"}, "hail": NULLABLE(I)}, ["mode"]),
+    "log": obj({"entries": mp(obj({
+        "id": c("intid"), "t": c("ts"), "kind": enum("order", "request", "announce", "alert", "mission", "system", "comms", "medical", "security"),
+        "text": S, "from": S, "severity": enum("info", "warn", "alert")}, ["id", "kind", "text"]), KEY_INT)}, ["entries"]),
+    "roster": obj({
+        "roles": mp(obj({"console": c("console_id"), "holder": NULLABLE(S), "ai": B, "ai_mode": enum("off", "advise", "auto"),
+                         "efficiency": c("unit"), "status": enum("ok", "degraded", "down", "vacant")},
+                        ["console", "holder", "ai", "ai_mode", "efficiency"]), r"^(" + "|".join(G.ROLE_IDS) + r")$"),
+        "crew": mp(obj({"name": S, "role": S, "deck": S, "status": enum("ok", "injured", "critical", "away", "dead"), "efficiency": c("unit")}, ["name", "status"]), KEY_ID),
+        "totals": obj({"aboard": I, "injured": I, "dead": I, "away": I})}, ["roles"]),
+    "medical": obj({
+        "sickbay": obj({"beds": I, "used": I}, ["beds", "used"]),
+        "casualties": mp(obj({"name": S, "role": S, "deck": S, "injury": enum("minor", "serious", "critical"),
+                              "state": enum("untreated", "treating", "stable", "recovered", "dead"), "eta_s": N, "team": NULLABLE(S)},
+                             ["name", "injury", "state"]), KEY_ID),
+        "teams": mp(obj({"size": I, "assign": NULLABLE(S), "state": enum("ready", "busy")}, ["size", "state"]), KEY_ID),
+        "quarantine": mp(B, KEY_ID),
+        "penalty": mp(c("unit"), r"^(" + "|".join(G.ROLE_IDS) + r")$")}, ["sickbay", "casualties"]),
+    "security": obj({
+        "decks": mp(obj({"name": S, "integrity": c("pct"), "sealed": B, "intruders": I, "atmosphere": enum("ok", "thin", "none")}, ["name", "sealed"]), KEY_ID),
+        "intruders": mp(obj({"deck": S, "count": I, "state": enum("hidden", "detected", "engaged"), "armed": B}, ["deck", "count", "state"]), KEY_ID),
+        "teams": mp(obj({"name": S, "size": I, "state": enum("standby", "deployed", "engaged", "down"), "deck": NULLABLE(S), "order": S,
+                         "arm": enum("standby", "armed", "stun")}, ["size", "state"]), KEY_ID),
+        "cells": mp(obj({"occupant": NULLABLE(S), "state": enum("empty", "occupied", "escaped")}, ["state"]), KEY_ID),
+        "lockdown": B}, ["decks", "lockdown"]),
+    "away": obj({"teams": mp(obj({
+        "name": S, "members": I, "state": enum("aboard", "beaming", "away", "returning", "lost"),
+        "location": NULLABLE(obj({"cid": I, "name": S}, ["cid"])), "order": S, "health_pct": c("pct"), "report": S}, ["name", "members", "state"]), KEY_ID)}, ["teams"]),
+    "hails": obj({
+        "frequency": N,
+        "hails": mp(obj({
+            "id": c("intid"), "cid": I, "name": S, "faction": S, "state": enum("incoming", "open", "negotiating", "ended", "failed"),
+            "portrait": obj({"sprite": c("id"), "model": S, "params": {"type": "object"}, "mood": enum("calm", "friendly", "hostile", "afraid", "amused")}),
+            "lines": mp(obj({"from": enum("us", "them"), "text": S}, ["from", "text"]), KEY_INT),
+            "options": mp(obj({"text": S, "kind": enum("neutral", "threat", "offer", "accept", "refuse"), "enabled": B}, ["text"]), KEY_ID),
+            "attitude": {"type": "number", "minimum": -100, "maximum": 100}, "deadline_s": N}, ["id", "cid", "name", "state"]), KEY_INT)}, ["hails"]),
+    "treaties": obj({"treaties": mp(obj({
+        "id": c("intid"), "with": S, "kind": enum("ceasefire", "trade", "passage", "aid", "alliance"),
+        "state": enum("proposed", "active", "expired", "broken"), "terms": S, "expires_t": c("ts"), "since_t": c("ts")}, ["id", "with", "kind", "state"]), KEY_INT)}, ["treaties"]),
+    "objectives": obj({
+        "mission": NULLABLE(obj({"id": c("id"), "title": S, "briefing": S}, ["id", "title"])),
+        "objectives": mp(obj({"id": c("id"), "title": S, "text": S, "state": enum("active", "done", "failed", "hidden"), "optional": B,
+                              "progress": obj({"cur": N, "max": N}, ["cur", "max"]), "waypoint": NULLABLE(S), "deadline_t": c("ts")}, ["id", "title", "state"]), KEY_ID),
+        "tracked": NULLABLE(S)}, ["objectives"]),
+    "map": obj({
+        "sector": obj({"id": c("id"), "name": S, "size_m": N}, ["id", "name"]),
+        "bodies": mp(obj({"id": c("id"), "kind": enum("star", "planet", "moon", "station", "nebula", "asteroids", "anomaly", "gate", "wreck"),
+                          "name": S, "pos_m": POS3, "radius_m": N}, ["id", "kind", "name", "pos_m"]), KEY_ID),
+        "waypoints": mp(obj({"id": c("id"), "name": S, "pos_m": POS3, "by": S}, ["id", "name", "pos_m"]), KEY_ID),
+        "course": NULLABLE(obj({"legs": arr(c("id"), maxItems=16), "leg": I, "eta_s": N, "dist_m": N, "mode": enum("impulse", "warp"), "engaged": B},
+                               ["legs", "leg", "engaged"]))}, ["sector", "bodies"]),
+    "analysis": obj({"analyses": mp(obj({
+        "cid": c("intid"), "kind": S, "state": enum("queued", "scanning", "done", "failed"), "progress": c("pct"), "by": S,
+        "findings": obj({
+            "class": S, "hull_pct": c("pct"), "shield_freq": N, "weak_facing": enum("fore", "aft", "port", "starboard", "dorsal", "ventral"),
+            "weaknesses": mp(obj({"system": S, "effect": S, "bonus": c("unit")}, ["system", "effect", "bonus"]), KEY_ID),
+            "crew": I, "cargo": S, "threat": {"type": "number", "minimum": 0, "maximum": 10}})}, ["cid", "state"]), KEY_INT)}, ["analyses"]),
+    "transporter": obj({
+        "state": enum("ready", "locking", "charging", "energizing", "cycling", "cooldown", "offline", "blocked"),
+        "mode": NULLABLE(enum("down", "up", "swap")),
+        "pads": mp(obj({"label": S, "occupants": mp(obj({"name": S, "role": S}, ["name"]), KEY_ID)}, ["label"]), r"^[1-8]$"),
+        "destinations": mp(obj({
+            "cid": c("intid"), "name": S, "distance_m": {"type": "number", "minimum": 0}, "in_range": B,
+            "status": enum("ready", "blocked"),
+            "reasons": arr(enum("shields", "range", "power", "cooldown", "obstruction", "lock", "offline"), maxItems=8),
+            "lock_quality": c("unit")}, ["cid", "name", "distance_m", "in_range", "status"]), KEY_INT),
+        "selected": NULLABLE(obj({"cid": I}, ["cid"])),
+        "lock": obj({"state": enum("none", "acquiring", "held", "lost"), "quality": c("unit")}, ["state", "quality"]),
+        "buffer": obj({"level": c("unit"), "integrity": c("unit")}, ["level", "integrity"]),
+        "power": obj({"draw_w": c("watts"), "available_w": c("watts"), "allocated_pct": c("pct")}, ["draw_w", "allocated_pct"]),
+        "tune": obj({"power_pct": c("pct"), "pattern_pct": c("pct")}, ["power_pct", "pattern_pct"]),
+        "progress": obj({"pct": c("pct"), "phase": enum("idle", "dematerialise", "transit", "rematerialise"), "eta_s": N}, ["pct", "phase"]),
+        "range_m": {"type": "number", "minimum": 0}, "cooldown_s": {"type": "number", "minimum": 0}}, ["state", "pads", "lock", "buffer", "power", "progress"]),
+    "cargo": obj({"bays": mp(obj({
+        "name": S, "capacity": N, "used": N,
+        "items": mp(obj({"name": S, "qty": I, "kind": S, "mass": N}, ["name", "qty"]), KEY_ID)}, ["name", "capacity", "used"]), KEY_ID),
+        "jettison_ok": B}, ["bays"]),
+})
+files["states.json"] = {"$schema": DRAFT, "$id": BASE + "states.json", "title": "CMCP package state documents", "$defs": states}
+NEWDATA = [
+    ("Ship.Orders", "ship.orders", "orders"), ("Ship.Target", "ship.target", "target"), ("Ship.Viewscreen", "ship.viewscreen", "viewscreen"),
+    ("Ship.Log", "ship.log", "log"), ("Ship.Cargo", "ship.cargo", "cargo"),
+    ("Crew.Roster", "crew.roster", "roster"), ("Crew.Medical", "crew.medical", "medical"), ("Crew.Security", "crew.security", "security"),
+    ("Crew.Away", "crew.away", "away"), ("Comms.Hails", "comms.hails", "hails"), ("Comms.Treaties", "comms.treaties", "treaties"),
+    ("Mission.Objectives", "mission.objectives", "objectives"), ("Space.Map", "space.map", "map"), ("Space.Analysis", "space.analysis", "analysis"),
+    ("Space.Transporter", "space.transporter", "transporter"),
+]
+for pkg, fname, st in NEWDATA:
+    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=G.package_consoles(pkg))
 
 add("space.scan.report", obj({
     "ship": c("id"), "epoch": {"type": "integer", "minimum": 1},
@@ -360,7 +507,7 @@ add("space.scan.report", obj({
     "fields": mp({"type": ["number", "string", "boolean", "null"]}),
     "text": arr(S, description="the report as the game prints it, one entry per line"), "t": c("ts")},
     ["kind", "fields"]), "Space.Scan.Report: the result of a scan the player ran (event, no seq)", "Space.Scan.Report", "s2c", "data",
-    consoles=["operations", "science"])
+    consoles=G.package_consoles("Space.Scan.Report"))
 
 # ----------------------------------------------------------------------------- layout pack, sprites, sounds, index
 
@@ -387,7 +534,8 @@ CATALOGUE = {
                             "samples": {"type": "integer"}, "label": {"type": "string"}}, "events": [], "fallback": ["bar"]},
         "lights": {"props": {"count": {"type": "integer"}, "tone": {"type": "string"}, "pattern": {"type": "string"}},
                    "events": [], "doc": "decorative status lights; clients MAY draw nothing", "fallback": []},
-        "button": {"props": {"text": {"type": "string", "required": True}, "tone": {"type": "string"}, "enabled": {"type": "boolean"}},
+        "button": {"props": {"text": {"type": "string", "required": True}, "tone": {"type": "string"}, "enabled": {"type": "boolean"},
+                             "hold_ms": {"type": "integer", "doc": "press and hold this long before click fires (the transporter's energize control)"}},
                    "events": ["click"], "fallback": []},
         "toggle": {"props": {"text": {"type": "string", "required": True}, "value": {"type": "boolean", "required": True}},
                    "events": ["change"], "fallback": ["button"]},
@@ -410,6 +558,19 @@ CATALOGUE = {
                            "events": ["select"], "output": "$value is the contact cid", "fallback": ["table"]},
         "team-assigner": {"props": {"teams": {"type": "object", "required": True}, "systems": {"type": "array"}},
                           "events": ["assign"], "output": "$value is {team, system}", "fallback": ["table"]},
+        "sector-map": {"props": {"map": {"type": "object", "required": True, "doc": "the Space.Map document"}, "contacts": {"type": "object"},
+                                 "course": {"type": "object"}, "selected": {"type": "string"}},
+                       "events": ["select", "plot"], "output": "select: $value is a body or waypoint id; plot: $value is a [x,y,z] position in metres (a click on empty space)",
+                       "fallback": []},
+        "portrait": {"props": {"name": {"type": "string"}, "sprite": {"type": "string"}, "model": {"type": "string"}, "params": {"type": "object"},
+                               "mood": {"type": "string"}}, "events": [], "fallback": [],
+                     "doc": "a face for a hail: a sprite id from the pack, or a parametric model from the client library"},
+        "log": {"props": {"rows": {"type": "object", "required": True, "doc": "a map id -> {t, kind, text, from, severity}; shown oldest first"},
+                          "kinds": {"type": "string", "doc": "comma list of kinds to show"}, "max": {"type": "integer"}},
+                "events": ["select"], "fallback": ["list"]},
+        "pad-diagram": {"props": {"pads": {"type": "object", "required": True}, "selected": {"type": "string"}, "progress": {"type": "number"}},
+                        "events": ["select"], "output": "$value is the pad number", "fallback": ["table"],
+                        "doc": "transporter pads drawn as a diagram, with occupants and the energizing progress"},
         "group-picker": {"props": {"groups": {"type": "object", "required": True}, "selected": {"type": "string"}},
                          "events": ["select"], "output": "$value is the group id", "fallback": ["list"]},
     },
@@ -440,10 +601,11 @@ node_defs = {
     "action": ACTION,
     "screen": obj({"title": S, "console": c("console_id"), "suggest_theme": S, "root": {"$ref": "#/$defs/node"}}, ["title", "root"]),
 }
-EFFECT = obj({"effect": enum("beam", "torpedo", "explosion", "shield_flash", "flash"), "color": c("color"),
+EFFECT = obj({"effect": enum("beam", "torpedo", "explosion", "shield_flash", "flash", "reticle", "transporter"), "color": c("color"),
               "duration_ms": {"type": "integer", "minimum": 50, "maximum": 10000}, "width": N, "size": N}, ["effect"])
 SCENE = obj({
-    "fov_deg": {"type": "number", "minimum": 30, "maximum": 120, "default": 60},
+    "fov_deg": {"type": "number", "minimum": 5, "maximum": 120, "default": 60},
+    "focus": enum("none", "designated", "selected"), "projection": enum("forward", "topdown"),
     "backdrop": obj({"kind": enum("stars", "nebula", "none"), "seed": I, "density": c("unit"), "color": c("color")}),
     "contacts": obj({
         "art": mp(c("id"), r"^[A-Za-z0-9_.-]{1,48}$"),
@@ -451,7 +613,7 @@ SCENE = obj({
         "min_px": N,
         "views": obj({"blend": B, "perspective": B})}),
     "planets": obj({"model": S, "params": {"type": "object"}}),
-    "effects": mp(EFFECT, r"^(fire\.phaser|fire\.torpedo|hit|hit\.shield|destroyed)$")},
+    "effects": mp(EFFECT, r"^(fire\.phaser|fire\.torpedo|hit|hit\.shield|destroyed|target\.designated|transporter\.beam|waypoint\.set)$")},
     desc="Viewscreen scene composition as data (spec/07.8)")
 add("layout-pack", obj({
     "format": {"const": 1}, "id": c("id"), "version": c("semver"), "title": S, "description": S,

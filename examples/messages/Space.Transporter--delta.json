@@ -1,0 +1,21 @@
+{
+  "package": "Space.Transporter",
+  "payload": {
+    "seq": 2,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": false,
+    "d": {
+      "state": "energizing",
+      "mode": "down",
+      "progress": {
+        "pct": 35,
+        "phase": "transit",
+        "eta_s": 4
+      },
+      "buffer": {
+        "level": 0.35
+      }
+    }
+  }
+}

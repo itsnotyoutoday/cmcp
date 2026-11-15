@@ -120,9 +120,15 @@ def walk_action(a, label, cmds):
     if "cmd" in a:
         if a["cmd"] not in cmds:
             fail("%s: action uses command %s that is not in the command catalogue" % (label, a["cmd"]))
-        for v in (a.get("args") or {}).values():
+        def arg_exprs(v):
             if isinstance(v, str) and v.startswith("="):
                 check_expr(v[1:], label + " args")
+            elif isinstance(v, list):
+                for x in v:
+                    arg_exprs(x)
+
+        for v in (a.get("args") or {}).values():
+            arg_exprs(v)
     if isinstance(a.get("to"), str) and a["to"].startswith("="):
         check_expr(a["to"][1:], label + " set")
 
@@ -264,6 +270,86 @@ for p in sorted(glob.glob(os.path.join(ROOT, "examples", "era-maps", "*.json")))
     if os.path.basename(p) == "index.json":
         continue
     check("era-map.json", load(p), os.path.relpath(p, ROOT))
+import crew_game as G  # noqa: E402
+
+cat_list = load(os.path.join(ROOT, "examples", "commands.catalogue.json"))
+spec_validator = Draft202012Validator({"$ref": index["base"] + "common.json#/$defs/commandspec"}, registry=registry)
+seen_verbs = set()
+for v in cat_list:
+    label = "commands.catalogue:" + v["name"]
+    errs = list(spec_validator.iter_errors(v))
+    if errs:
+        fail("%s: %s" % (label, errs[0].message[:150]))
+    else:
+        ok()
+    if v["name"] in seen_verbs:
+        fail("%s: duplicate verb" % label)
+    seen_verbs.add(v["name"])
+    import re as _re
+    for ph in _re.findall(r"\{([a-z_]+)\}", v["text"]):
+        if ph not in v["args"]:
+            fail("%s: text placeholder {%s} is not an argument" % (label, ph))
+    for tok in v["consoles"]:
+        if ":" not in tok and tok != "*" and tok not in G.CONSOLE_IDS:
+            fail("%s: unknown console %s" % (label, tok))
+    if v["status"] not in ("live-verified", "designed"):
+        fail("%s: status must be live-verified or designed (got %s)" % (label, v["status"]))
+    else:
+        ok()
+for room, r_ in G.ROOMS.items():
+    for cmdname in r_["commands"]:
+        spec = next((x for x in cat_list if x["name"] == cmdname), None)
+        if spec is None:
+            fail("room %s: verb %s is not in the catalogue" % (room, cmdname))
+        elif spec["consoles"] and "*" not in spec["consoles"] and ("room:" + room) not in spec["consoles"] and "room:*" not in spec["consoles"]:
+            fail("room %s: verb %s does not list room:%s" % (room, cmdname, room))
+        else:
+            ok()
+    for pkg in r_["subscribe"]:
+        if pkg not in index["packages"]:
+            fail("room %s: unknown package %s" % (room, pkg))
+for console, pkgs in G.SUBS.items():
+    for pkg in pkgs:
+        if pkg not in index["packages"]:
+            fail("SUBS %s: unknown package %s" % (console, pkg))
+        elif console not in index["packages"][pkg].get("consoles", []) and "*" not in index["packages"][pkg].get("consoles", []):
+            fail("SUBS %s: schema index does not list the console for %s" % (console, pkg))
+        else:
+            ok()
+# every screen id used by an example Console/Context resolves to a built-in or a pack screen
+pack_screens = set()
+for p in glob.glob(os.path.join(ROOT, "examples", "packs", "*", "pack.json")):
+    pk = load(p)
+    for sid in pk["screens"]:
+        pack_screens.add("%s/%s" % (pk["id"], sid))
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Console--*.json")) + glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Context--*.json"))):
+    d = load(p)["payload"]
+    ctxs = ([d["context"]] if d.get("context") else []) + d.get("stack", [])
+    screens = [d.get("screen")] + [c_["screen"] for c_ in ctxs]
+    for scr in screens:
+        if scr and not scr.startswith("std.") and scr not in pack_screens and scr.split("/")[0] not in ("fspace-klingon", "fspace-romulan", "fspace-ferengi", "fspace-federation"):
+            fail("%s: screen %s is not defined by any example pack" % (os.path.basename(p), scr))
+        elif scr:
+            ok()
+    for cmdname in d.get("commands", []) + [x for c_ in ctxs for x in c_.get("commands", [])]:
+        if cmdname not in seen_verbs:
+            fail("%s: command %s is not in the catalogue" % (os.path.basename(p), cmdname))
+# Welcome and Commands frames must fit the default body limit
+for p in ("Cobra.Welcome--std.json",) + tuple(os.path.basename(x) for x in glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Commands--*.json"))):
+    d = load(os.path.join(ROOT, "examples", "messages", p))
+    if len(ref.encode_frame(d["package"], d["payload"])) - 5 > ref.DEFAULT_MAX:
+        fail("%s exceeds the default 16 KiB body limit" % p)
+    else:
+        ok()
+wd = load(os.path.join(ROOT, "examples", "messages", "Cobra.Welcome--std.json"))["payload"]
+allv = list(wd["commands"])
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Commands--part*.json"))):
+    allv += load(p)["payload"]["commands"]
+if [x["name"] for x in allv] != [x["name"] for x in cat_list]:
+    fail("Welcome + Commands parts do not add up to the catalogue")
+else:
+    ok()
+
 const = load(os.path.join(ROOT, "examples", "constants.json"))
 packbytes = open(os.path.join(ROOT, "examples", "packs", "fspace-std", "pack.json"), "rb").read()
 if hashlib.sha256(packbytes).hexdigest() != const["pack_sha256"]:
@@ -313,15 +399,27 @@ def run_conformance():
                 ok()
             else:
                 fail("%s: unexpected parse error %s" % (label, e))
-    # seq.json and scenarios.json
-    for fname in ("seq.json", "scenarios.json"):
+    # seq.json, scenarios.json and contexts.json (steps over a client model)
+    for fname in ("seq.json", "scenarios.json", "contexts.json"):
         for sc in load(os.path.join(cdir, fname))["scenarios"]:
             cm = ref.ClientModel()
             for i, step in enumerate(sc["steps"]):
                 label = "%s:%s step %d" % (fname, sc["name"], i + 1)
+                got = None
                 if "msg" in step:
                     pkg, payload = step["msg"]
+                    if pkg in index["packages"] and not pkg.startswith("Space."):
+                        check(index["packages"][pkg]["schema"], payload, label + " payload")
                     got = cm.on(pkg, payload)
+                elif "advance" in step:
+                    got = cm.advance(step["advance"])
+                elif "subscribe" in step:
+                    got = cm.subscribe(step["subscribe"])
+                elif "unsubscribe" in step:
+                    got = cm.unsubscribe(step["unsubscribe"])
+                elif step.get("disconnect"):
+                    got = cm.disconnect()
+                if got is not None and "expect" in step:
                     if got != step["expect"]:
                         fail("%s: actions %r, expected %r" % (label, got, step["expect"]))
                     else:
@@ -333,12 +431,59 @@ def run_conformance():
                             fail("%s: state[%s] = %r, expected %r" % (label, k, cur, val))
                         else:
                             ok()
+                if "stack" in step:
+                    if list(cm.stack.keys()) != step["stack"]:
+                        fail("%s: stack %r, expected %r" % (label, list(cm.stack.keys()), step["stack"]))
+                    else:
+                        ok()
+                if "active" in step:
+                    if cm.screen != step["active"]:
+                        fail("%s: active screen %r, expected %r" % (label, cm.screen, step["active"]))
+                    else:
+                        ok()
+                if "refcounts" in step:
+                    if cm.refcounts() != step["refcounts"]:
+                        fail("%s: refcounts %r, expected %r" % (label, cm.refcounts(), step["refcounts"]))
+                    else:
+                        ok()
                 if "can_send" in step:
                     for cmd, exp in step["can_send"].items():
                         if cm.can_send(cmd) != exp:
                             fail("%s: can_send(%s) should be %s" % (label, cmd, exp))
                         else:
                             ok()
+    # commands.json
+    catalogue = {x["name"]: x for x in cat_list}
+    for v in load(os.path.join(cdir, "commands.json"))["vectors"]:
+        good, err, hint = ref.validate_cmd(catalogue, v["state"], v["msg"])
+        exp = v["expect"]
+        if good != exp.get("ok", False) or (not good and (err != exp.get("err") or hint != exp.get("hint_cmd"))):
+            fail("commands:%s got %r expected %r" % (v["name"], (good, err, hint), exp))
+        else:
+            ok()
+    # orders.json
+    for v in load(os.path.join(cdir, "orders.json"))["vectors"]:
+        order = dict(v["order"])
+        for j, step in enumerate(v["steps"]):
+            newst, err = ref.order_step(order, step["action"], step["actor"], step.get("now", 0))
+            if "expect" in step and (newst != step["expect"] or err):
+                fail("orders:%s step %d got %r" % (v["name"], j + 1, (newst, err)))
+            elif "expect_err" in step and err != step["expect_err"]:
+                fail("orders:%s step %d got %r expected error %s" % (v["name"], j + 1, (newst, err), step["expect_err"]))
+            else:
+                ok()
+            if newst:
+                order["state"] = newst
+    # roster.json
+    for v in load(os.path.join(cdir, "roster.json"))["scenarios"]:
+        roster = {k: dict(x) for k, x in v["roster"].items()}
+        for j, step in enumerate(v["steps"]):
+            roster, res = ref.roster_step(roster, step["event"])
+            r_ = roster[step["role"]]
+            if res != step["result"] or r_["holder"] != step["holder"] or r_["ai"] != step["ai"]:
+                fail("roster:%s step %d got %r %r expected %r" % (v["name"], j + 1, res, (r_["holder"], r_["ai"]), step))
+            else:
+                ok()
     # recipe parameter mapping
     rec = {}
     for p in glob.glob(os.path.join(ROOT, "examples", "recipes", "*.json")):

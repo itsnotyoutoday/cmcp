@@ -675,69 +675,409 @@ class ClientEndpoint:
         return []
 
 
-# --------------------------------------------------------------------------- client model: ships, consoles, epochs (spec/03, spec/16)
+# --------------------------------------------------------------------------- client model: ships, consoles, the context stack (spec/03, spec/16)
+
+DEFAULT_PRIORITY = {"console": 100, "event": 80, "away": 60, "room": 50, "dock": 40}
+
 
 class ClientModel:
-    """What a conforming client does with Cobra.Console and data packages across ship changes.
+    """What a conforming client does with Cobra.Console, Cobra.Context and data packages.
 
-    Returns action names; the tests compare them with hand-written expectations.
+    The model keeps a **context stack** (key -> context). A manned console is the context with key "console". The active context is the one
+    with the highest (priority, ctx serial). Subscriptions are reference counted: a package is live while any context lists it or the client
+    subscribed to it explicitly. Returns action names; the tests compare them with hand-written expectations.
     """
 
     def __init__(self) -> None:
         self.ship: Optional[str] = None
         self.epoch = 0
         self.rev = 0
-        self.console: Optional[str] = None
-        self.readonly = False
-        self.commands: Optional[List[str]] = None
-        self.implicit: List[str] = []
+        self.stack: Dict[str, Dict[str, Any]] = {}
+        self.explicit: List[str] = []
         self.tr = SeqTracker()
-        self.screen: Optional[str] = None
         self.ai = False
+        self.now = 0.0
+        self.deadlines: Dict[str, float] = {}
+
+    # ---- derived views
+    def active(self) -> Optional[Dict[str, Any]]:
+        if not self.stack:
+            return None
+        return max(self.stack.values(), key=lambda c: (c.get("priority", DEFAULT_PRIORITY.get(c["kind"], 50)), c["ctx"]))
+
+    @property
+    def screen(self) -> Optional[str]:
+        a = self.active()
+        return a["screen"] if a else None
+
+    @property
+    def console(self) -> Optional[str]:
+        c = self.stack.get("console")
+        return c["id"] if c else None
+
+    @property
+    def readonly(self) -> bool:
+        a = self.active()
+        return bool(a and a.get("readonly")) or self.ai
+
+    @property
+    def commands(self) -> Optional[List[str]]:
+        a = self.active()
+        return a.get("commands") if a else None
+
+    def refcounts(self) -> Dict[str, int]:
+        rc: Dict[str, int] = {}
+        for c in self.stack.values():
+            for sub in c.get("subscribe", []):
+                rc[sub["pkg"]] = rc.get(sub["pkg"], 0) + 1
+        for p in self.explicit:
+            rc[p] = rc.get(p, 0) + 1
+        return rc
+
+    def _live(self) -> List[str]:
+        out: List[str] = []
+        for c in self.stack.values():
+            for sub in c.get("subscribe", []):
+                if sub["pkg"] not in out:
+                    out.append(sub["pkg"])
+        for p in self.explicit:
+            if p not in out:
+                out.append(p)
+        return out
 
     def can_send(self, cmd: str) -> bool:
-        if self.readonly or self.console is None:
+        if self.readonly or self.active() is None:
             return False
-        return self.commands is None or cmd in self.commands
+        cm = self.commands
+        return cm is None or cmd in cm
 
     def _reset_state(self) -> None:
         self.tr = SeqTracker()
+        self.stack = {}
+        self.explicit = []
+        self.deadlines = {}
 
+    def _drops(self, before: List[str]) -> List[str]:
+        after = set(self._live())
+        acts = []
+        for pkg in before:
+            if pkg not in after:
+                self.tr.state.pop(pkg, None)
+                self.tr.last.pop(pkg, None)
+                self.tr.desync.pop(pkg, None)
+                acts.append("drop_state:" + pkg)
+        return acts
+
+    def _ship_check(self, sh: Dict[str, Any]) -> List[str]:
+        if sh["id"] != self.ship or sh["epoch"] != self.epoch:
+            self._reset_state()
+            self.ship, self.epoch = sh["id"], sh["epoch"]
+            return ["reset_ship"]
+        return []
+
+    def _show(self) -> str:
+        return "show:" + (self.screen or "none")
+
+    # ---- client-side explicit subscriptions
+    def subscribe(self, pkgs: List[str]) -> List[str]:
+        for p in pkgs:
+            if p not in self.explicit:
+                self.explicit.append(p)
+        return []
+
+    def unsubscribe(self, pkgs: List[str]) -> List[str]:
+        before = self._live()
+        for p in pkgs:
+            if p in self.explicit:
+                self.explicit.remove(p)
+        return self._drops(before)
+
+    def advance(self, seconds: float) -> List[str]:
+        """Move the clock; contexts whose ttl_s ran out are removed (earliest first)."""
+        self.now += seconds
+        acts: List[str] = []
+        for key, dl in sorted(self.deadlines.items(), key=lambda kv: kv[1]):
+            if dl <= self.now and key in self.stack:
+                before_active = self.active()
+                before = self._live()
+                del self.stack[key]
+                del self.deadlines[key]
+                acts.append("expire:" + key)
+                acts += self._drops(before)
+                if self.active() is not before_active:
+                    acts.append(self._show())
+        return acts
+
+    # ---- messages
     def on(self, pkg: str, p: Dict[str, Any]) -> List[str]:
         if pkg == "Cobra.Console":
             if p["rev"] <= self.rev:
                 return ["ignore_old_console"]
             self.rev = p["rev"]
-            acts: List[str] = []
+            acts = self._ship_check(p["ship"])
+            before = self._live()
             sh = p["ship"]
-            if sh["id"] != self.ship or sh["epoch"] != self.epoch:
-                self._reset_state()
-                acts.append("reset_ship")
-                self.ship, self.epoch = sh["id"], sh["epoch"]
-            new = [s["pkg"] for s in p.get("subscribe", [])]
-            for old in self.implicit:
-                if old not in new:
-                    self.tr.state.pop(old, None)
-                    self.tr.last.pop(old, None)
-                    self.tr.desync.pop(old, None)
-                    acts.append("drop_state:" + old)
-            self.implicit = new
             self.ai = bool(sh.get("ai"))
-            self.console = p["console"]["id"] if p["console"] else None
-            self.readonly = bool(p.get("readonly")) or self.ai
-            self.commands = p.get("commands")
-            self.screen = p.get("screen")
-            acts.append("show:" + (self.screen or "none") if self.console or self.readonly else "show:none")
+            readonly = bool(p.get("readonly")) or self.ai
+            if p["console"] is None and not readonly:
+                self.stack.pop("console", None)
+            else:
+                self.stack["console"] = {"key": "console", "ctx": p["rev"], "kind": "console", "id": (p["console"] or {}).get("id", ""),
+                                         "screen": p.get("screen", ""), "subscribe": p.get("subscribe", []), "commands": p.get("commands"),
+                                         "readonly": readonly}
+                if p.get("priority") is not None:
+                    self.stack["console"]["priority"] = p["priority"]
+            acts += self._drops(before)
+            acts.append(self._show())
             if sh.get("pack"):
                 acts.append("need_pack:" + sh["pack"]["id"])
             return acts
-        if pkg.startswith("Space."):
+        if pkg == "Cobra.Context":
+            if p["rev"] <= self.rev:
+                return ["ignore_old_context"]
+            self.rev = p["rev"]
+            acts = self._ship_check(p["ship"])
+            before = self._live()
+            before_active = self.active()
+            op = p["op"]
+            if op == "push":
+                c = dict(p["context"])
+                old = self.stack.get(c["key"])
+                if old is not None and old["ctx"] > c["ctx"]:
+                    acts.append("ignore_stale_push")
+                else:
+                    self.stack[c["key"]] = c
+                    if c.get("ttl_s"):
+                        self.deadlines[c["key"]] = self.now + c["ttl_s"]
+                    else:
+                        self.deadlines.pop(c["key"], None)
+                    acts.append("push:" + c["key"])
+            elif op == "pop":
+                cur = self.stack.get(p["key"])
+                if cur is None or cur["ctx"] != p["ctx"]:
+                    acts.append("ignore_stale_pop")
+                else:
+                    del self.stack[p["key"]]
+                    self.deadlines.pop(p["key"], None)
+                    acts.append("pop:" + p["key"])
+            elif op == "clear":
+                self.stack = {}
+                self.deadlines = {}
+                acts.append("clear")
+            elif op == "set":
+                self.stack = {}
+                self.deadlines = {}
+                for c in p["stack"]:
+                    self.stack[c["key"]] = dict(c)
+                    if c.get("ttl_s"):
+                        self.deadlines[c["key"]] = self.now + c["ttl_s"]
+                acts.append("set")
+            acts += self._drops(before)
+            after_active = self.active()
+            if (before_active is None) != (after_active is None) or (after_active is not None and before_active is not None and
+                                                                      (after_active["key"], after_active["ctx"]) != (before_active["key"], before_active["ctx"])):
+                acts.append(self._show())
+            return acts
+        if pkg.startswith("Space.") or pkg.split(".")[0] in ("Ship", "Crew", "Comms", "Mission"):
             if p.get("ship") != self.ship or p.get("epoch") != self.epoch:
                 return ["drop_stale"]
-            if pkg not in self.implicit and pkg != "Space.Ship.Status":
+            if pkg not in self._live() and pkg != "Space.Ship.Status":
                 return ["drop_unsubscribed"]
             return self.tr.step(pkg, p)
         return []
+
+    def disconnect(self) -> List[str]:
+        """The connection ended: everything is discarded."""
+        self._reset_state()
+        self.rev = 0
+        self.ship, self.epoch = None, 0
+        self.ai = False
+        return ["clear_all"]
+
+
+# --------------------------------------------------------------------------- commands: the processing order of spec/04.3 and argument checking
+
+CTRL = {chr(i) for i in range(32)} | {chr(127)}
+_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+def _finite(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def check_arg(spec: Dict[str, Any], val: Any, st: Dict[str, Any]) -> bool:
+    t = spec["type"]
+    if t == "int":
+        if not isinstance(val, int) or isinstance(val, bool):
+            return False
+        return ("min" not in spec or val >= spec["min"]) and ("max" not in spec or val <= spec["max"])
+    if t == "number":
+        return _finite(val) and ("min" not in spec or val >= spec["min"]) and ("max" not in spec or val <= spec["max"])
+    if t == "string":
+        if not isinstance(val, str) or len(val) > spec.get("maxlen", 256):
+            return False
+        return "pattern" not in spec or re.fullmatch(spec["pattern"], val) is not None
+    if t == "text":
+        return isinstance(val, str) and len(val) <= spec.get("maxlen", 160) and not any(ch in CTRL for ch in val)
+    if t == "bool":
+        return isinstance(val, bool)
+    if t == "enum":
+        return isinstance(val, str) and val in spec["values"]
+    if t == "id":
+        return isinstance(val, str) and _ID_RE.match(val) is not None
+    if t == "cid":
+        return isinstance(val, int) and not isinstance(val, bool) and val >= 1 and val in st.get("known_cids", [])
+    if t == "pos":
+        return isinstance(val, list) and len(val) == 3 and all(_finite(x) and abs(x) <= 1e13 for x in val)
+    if t == "list":
+        return (isinstance(val, list) and len(val) <= spec.get("maxitems", 32) and all(check_arg(spec["items"], x, st) for x in val))
+    return False
+
+
+def validate_cmd(catalogue: Dict[str, Dict[str, Any]], st: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[bool, Optional[str], Optional[str]]:
+    """The server's checks in the order of spec/04.3 (permission-by-flags and rate limits are outside this function).
+
+    st: {ready, epoch, ai, held: [tokens], readonly, known_cids}. 'held' lists what the player holds: a console id ('operations'),
+    'room:transporter', 'away:alpha', ... Returns (ok, error code, hint_cmd).
+    """
+    if st.get("ready") is False:
+        return (False, "not_ready", None)
+    if not isinstance(msg.get("id"), int) or isinstance(msg.get("id"), bool) or msg["id"] < 1 or not isinstance(msg.get("cmd"), str):
+        return (False, "bad_request", None)
+    if "epoch" in msg and msg["epoch"] != st.get("epoch"):
+        return (False, "stale_ship", None)
+    spec = catalogue.get(msg["cmd"])
+    if spec is None:
+        return (False, "unknown_cmd", None)
+    cons = spec["consoles"]
+    if cons:  # a verb with consoles == [] works everywhere, even on an AI ship (it is how control is taken back)
+        if st.get("ai"):
+            return (False, "ship_on_ai", "ai off")
+        held = st.get("held", [])
+        ok_perm = False
+        for tok in held:
+            if tok in cons or ("*" in cons and ":" not in tok):
+                ok_perm = True
+            elif ":" in tok:
+                kind = tok.split(":")[0]
+                if kind + ":*" in cons:
+                    ok_perm = True
+        if not ok_perm:
+            first = next((c for c in cons if c != "*" and ":" not in c), None)
+            return (False, "not_available", ("man " + first) if first else None)
+        if st.get("readonly"):
+            return (False, "console_taken", None)
+    args = msg.get("args", {})
+    if not isinstance(args, dict):
+        return (False, "bad_args", None)
+    for name, aspec in spec["args"].items():
+        if name not in args:
+            if aspec.get("required", True):
+                return (False, "bad_args", None)
+            continue
+        if not check_arg(aspec, args[name], st):
+            return (False, "bad_args", None)
+    return (True, None, None)
+
+
+# --------------------------------------------------------------------------- orders and roles (spec/18)
+
+ORDER_TERMINAL = {"done", "rejected", "accepted", "denied", "expired", "cancelled"}
+
+
+def order_step(order: Dict[str, Any], action: str, actor: str, now: float = 0.0) -> Tuple[Optional[str], Optional[str]]:
+    """One step of an order or request. order: {kind, from, to, state, expires_t?}; actor: a role id.
+    Returns (new_state, None) or (None, error code): not_permitted (wrong actor) or conflict (invalid transition).
+    """
+    st, kind = order["state"], order["kind"]
+    recipient = (actor == order["to"]) or (order["to"] == "all" and actor != order["from"])
+    sender = actor == order["from"]
+    if action == "expire":
+        return ("expired", None) if st in ("issued", "acked") and order.get("expires_t") is not None and now >= order["expires_t"] else (None, "conflict")
+    if kind == "order":
+        if action == "ack":
+            if not recipient:
+                return (None, "not_permitted")
+            return ("acked", None) if st == "issued" else (None, "conflict")
+        if action == "done":
+            if not recipient:
+                return (None, "not_permitted")
+            return ("done", None) if st in ("issued", "acked") else (None, "conflict")
+        if action == "reject":
+            if not recipient:
+                return (None, "not_permitted")
+            return ("rejected", None) if st in ("issued", "acked") else (None, "conflict")
+        if action == "cancel":
+            if not sender:
+                return (None, "not_permitted")
+            return ("cancelled", None) if st in ("issued", "acked") else (None, "conflict")
+    else:
+        if action == "accept":
+            if not recipient:
+                return (None, "not_permitted")
+            return ("accepted", None) if st == "issued" else (None, "conflict")
+        if action == "deny":
+            if not recipient:
+                return (None, "not_permitted")
+            return ("denied", None) if st == "issued" else (None, "conflict")
+        if action == "cancel":
+            if not sender:
+                return (None, "not_permitted")
+            return ("cancelled", None) if st == "issued" else (None, "conflict")
+    return (None, "conflict")
+
+
+def roster_step(roster: Dict[str, Dict[str, Any]], ev: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]], str]:
+    """Role changes. roster: role -> {holder: name|None, ai: bool, ai_mode: off|advise|auto}.
+    Events: join {role, player}, leave {role, player}, relieve {role, by}, assign {role, player, by}, handoff {role, player, by}, ai_mode {role, mode, by}.
+    Returns (new roster, result): ok | not_permitted | console_taken | conflict.
+    """
+    r = {k: dict(v) for k, v in roster.items()}
+    kind, role = ev["event"], ev["role"]
+    if role not in r:
+        return (roster, "conflict")
+    cur = r[role]
+
+    def fill_ai(entry):
+        entry["holder"] = None
+        entry["ai"] = entry["ai_mode"] != "off"
+
+    if kind == "join":
+        if cur["holder"] is not None and not cur["ai"] and cur["holder"] != ev["player"]:
+            return (roster, "console_taken")
+        cur["holder"], cur["ai"] = ev["player"], False
+        return (r, "ok")
+    if kind == "leave":
+        if cur["holder"] != ev["player"] or cur["ai"]:
+            return (roster, "conflict")
+        fill_ai(cur)
+        return (r, "ok")
+    if kind == "relieve":
+        if ev["by"] != "captain":
+            return (roster, "not_permitted")
+        if cur["holder"] is None or cur["ai"]:
+            return (roster, "conflict")
+        fill_ai(cur)
+        return (r, "ok")
+    if kind == "assign":
+        if ev["by"] != "captain":
+            return (roster, "not_permitted")
+        cur["holder"], cur["ai"] = ev["player"], False
+        return (r, "ok")
+    if kind == "handoff":
+        if cur["ai"] or cur["holder"] is None or cur["holder"] != ev["by"]:
+            return (roster, "not_permitted")
+        cur["holder"] = ev["player"]
+        return (r, "ok")
+    if kind == "ai_mode":
+        if ev["by"] != "captain":
+            return (roster, "not_permitted")
+        cur["ai_mode"] = ev["mode"]
+        if cur["holder"] is None or cur["ai"]:
+            cur["ai"] = ev["mode"] != "off"
+            cur["holder"] = None
+        return (r, "ok")
+    return (roster, "conflict")
 
 
 # --------------------------------------------------------------------------- sound resolution and era selection (spec/09)
