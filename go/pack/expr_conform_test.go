@@ -39,7 +39,7 @@ func TestExprVectors(t *testing.T) {
 			t.Errorf("%s: %v", v.Name, err)
 			continue
 		}
-		env := &Env{Docs: v.Data, UI: asMap(v.Scopes["ui"]), Row: v.Scopes["row"], Value: v.Scopes["value"], Index: v.Scopes["index"]}
+		env := &Env{Docs: v.Data, UI: asMap(v.Scopes["ui"]), Row: v.Scopes["row"], Value: v.Scopes["value"], Index: v.Scopes["index"], Ctx: v.Scopes["ctx"]}
 		got := e.Eval(env)
 		if fl, ok := got.(float64); ok && math.IsNaN(fl) {
 			t.Errorf("%s: NaN", v.Name)

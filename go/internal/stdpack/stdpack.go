@@ -14,9 +14,9 @@ import (
 // crewAlias maps a built-in screen to the fspace-crew screen it is built from when the names differ.
 var crewAlias = map[string]string{"power": "engineering", "sensors": "science", "helm": "navigation"}
 
-// Required are the 14 built-in screens of spec 2.3.1.
+// Required are the 15 built-in screens of spec 2.3.1.
 var Required = []string{"operations", "power", "damage", "sensors", "tactical", "helm", "command", "engineering",
-	"communications", "medical", "security", "transporter", "cargo", "away"}
+	"communications", "medical", "security", "shiproom", "transporter", "cargo", "away"}
 
 func load(path string) (map[string]any, error) {
 	b, err := os.ReadFile(path)

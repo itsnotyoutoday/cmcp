@@ -28,6 +28,8 @@ var DefaultScreenMapping = map[string]ConsoleScreens{
 	"communications": {"std.communications", nil},
 	"medical":        {"std.medical", nil},
 	"security":       {"std.security", nil},
+	// shiproom is the pseudo-console of the generic ship room (3.3.3): its screen is its own and only it.
+	"shiproom": {"std.shiproom", nil},
 }
 
 // ScreenMeta is a catalogue entry for the menu: the packages the screen reads and whether it is a
@@ -100,7 +102,7 @@ func AvailableScreens(console string, mapping map[string]ConsoleScreens, catalog
 		if !ok {
 			continue
 		}
-		if c.ContextOnly && !active[id] {
+		if c.ContextOnly && !active[id] && id != m.Own {
 			continue
 		}
 		state := StateViewable
@@ -340,7 +342,7 @@ func MenuOf(entries []MenuEntry) []MenuEntry {
 var ScreenLabels = map[string]string{
 	"std.operations": "OPS", "std.power": "POWER", "std.damage": "DAMAGE", "std.sensors": "SENSORS", "std.tactical": "TACTICAL",
 	"std.helm": "HELM", "std.command": "COMMAND", "std.engineering": "ENG", "std.communications": "COMMS", "std.medical": "MEDICAL",
-	"std.security": "SECURITY", "std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY",
+	"std.security": "SECURITY", "std.shiproom": "ROOM", "std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY",
 }
 
 // DirectoryRow is one line of the screen directory.
@@ -366,6 +368,10 @@ func ScreenDirectory(console string, mapping map[string]ConsoleScreens, catalogu
 		}
 		if avail[c.ID] {
 			rows = append(rows, DirectoryRow{Screen: c.ID, Label: label, Available: true})
+			continue
+		}
+		if c.ContextOnly { // shown only in its own room or context (shiproom, transporter, cargo, away)
+			rows = append(rows, DirectoryRow{Screen: c.ID, Label: label, Hint: "shown in its own room"})
 			continue
 		}
 		who := ""

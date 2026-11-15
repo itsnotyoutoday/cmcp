@@ -224,3 +224,26 @@ type Output struct {
 
 // Empty reports whether there is nothing to do.
 func (o Output) Empty() bool { return len(o.Frames) == 0 && len(o.Notes) == 0 && len(o.Sounds) == 0 }
+
+// CtxLocal is the value of the expression local $ctx: a read-only view of the active context (spec 6.8), for example
+// `$ctx.name` on the generic ship room. Nil when there is no active context. Pass it as pack.Env.Ctx.
+func (u *UI) CtxLocal() map[string]any {
+	if u == nil {
+		return nil
+	}
+	for i := len(u.Stack) - 1; i >= 0; i-- {
+		if !u.Stack[i].Active {
+			continue
+		}
+		e := u.Stack[i].ContextEntry
+		m := map[string]any{"key": e.Key, "kind": e.Kind, "id": e.ID, "screen": e.Screen}
+		if e.Name != "" {
+			m["name"] = e.Name
+		}
+		if e.Title != "" {
+			m["title"] = e.Title
+		}
+		return m
+	}
+	return nil
+}

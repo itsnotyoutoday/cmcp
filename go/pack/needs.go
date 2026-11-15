@@ -63,12 +63,12 @@ func CatalogFor(p *Pack, prefix string) []session.ScreenInfo {
 	return out
 }
 
-// builtinOrder is the catalogue order of the 14 built-in screens (spec 2.3.1); transporter, cargo and away are
+// builtinOrder is the catalogue order of the 15 built-in screens (spec 2.3.1); transporter, cargo and away are
 // context-only.
 var builtinOrder = []string{"operations", "power", "damage", "sensors", "tactical", "helm", "command", "engineering",
-	"communications", "medical", "security", "transporter", "cargo", "away"}
+	"communications", "medical", "security", "shiproom", "transporter", "cargo", "away"}
 
-var contextOnly = map[string]bool{"transporter": true, "cargo": true, "away": true}
+var contextOnly = map[string]bool{"shiproom": true, "transporter": true, "cargo": true, "away": true}
 
 // SessionCatalog is the screen catalogue of the built-in std.* screens in catalogue order, for
 // session.Config.ScreenCatalog.

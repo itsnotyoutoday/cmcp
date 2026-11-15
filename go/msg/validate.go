@@ -106,6 +106,21 @@ func Validate(v any) error {
 		return nil
 	case *Commands:
 		return need(m.Part >= 2 && m.Parts >= m.Part && m.Parts <= 16, "part/parts invalid")
+	case *ContextClose:
+		if m.ID < 1 || m.Key == "" || m.Ctx < 1 {
+			return errors.New("id, key and ctx required")
+		}
+		switch m.Kind {
+		case "", "console", "room", "away", "dock", "event":
+		default:
+			return fmt.Errorf("kind %q", m.Kind)
+		}
+		switch m.Reason {
+		case "", "user", "client":
+		default:
+			return fmt.Errorf("reason %q", m.Reason)
+		}
+		return nil
 	case *Context:
 		if m.Rev < 1 || m.Ship.ID == "" || m.Ship.Epoch < 1 {
 			return errors.New("rev and ship required")

@@ -149,7 +149,7 @@ func runExpr(root string, raw []byte, rep *Report) {
 			continue
 		}
 		m := func(x any) map[string]any { r, _ := x.(map[string]any); return r }
-		got := e.Eval(&pack.Env{Docs: v.Data, UI: m(v.Scopes["ui"]), Row: v.Scopes["row"], Value: v.Scopes["value"], Index: v.Scopes["index"]})
+		got := e.Eval(&pack.Env{Docs: v.Data, UI: m(v.Scopes["ui"]), Row: v.Scopes["row"], Value: v.Scopes["value"], Index: v.Scopes["index"], Ctx: v.Scopes["ctx"]})
 		rep.Check(v.Name, data.Equal(got, v.Value), "%q = %#v want %#v", v.Expr, got, v.Value)
 	}
 }

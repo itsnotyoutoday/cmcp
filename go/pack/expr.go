@@ -61,6 +61,9 @@ type Env struct {
 	UI map[string]any
 	// Row, Value and Index are the locals $row, $value, $index of an event or a list row.
 	Row, Value, Index any
+	// Ctx is $ctx: a read-only view of the ACTIVE context (key, kind, id, name, title, screen), for example
+	// `$ctx.name` on the generic ship room (spec 6.8; session.UI.CtxLocal builds it). Nil when there is none.
+	Ctx any
 	// Contact is $contact: the Space.Contacts entry of the contact being drawn. Only sprite
 	// contact_tint / contact_bind expressions use it (spec 7.2.3); there @ references are null.
 	Contact any
@@ -584,6 +587,8 @@ func (env *Env) eval(n *enode) any {
 			root = env.Value
 		case "index":
 			root = env.Index
+		case "ctx":
+			root = env.Ctx
 		case "contact":
 			root = env.Contact
 		case "t":

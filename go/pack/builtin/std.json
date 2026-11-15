@@ -6270,6 +6270,73 @@
    "suggest_theme": "tng",
    "title": "Science"
   },
+  "shiproom": {
+   "root": {
+    "children": [
+     {
+      "bind": {
+       "text": "upper(@Space.Ship.Status:name) + '   ' + @Space.Ship.Status:class + '   -   ' + coalesce($ctx.name, 'ABOARD') + '   -   ' + upper(@Space.Ship.Status:alert) + ' ALERT'"
+      },
+      "layout": {
+       "size": 26
+      },
+      "widget": "label"
+     },
+     {
+      "children": [
+       {
+        "bind": {
+         "max": "100",
+         "value": "pct(@Space.Ship.Status:hull.cur, @Space.Ship.Status:hull.max)"
+        },
+        "id": "hull",
+        "props": {
+         "label": "Hull"
+        },
+        "widget": "bar"
+       },
+       {
+        "bind": {
+         "max": "100",
+         "value": "coalesce(@Space.Ship.Status:shields_pct, 0)"
+        },
+        "id": "shields",
+        "props": {
+         "label": "Shields"
+        },
+        "widget": "bar"
+       }
+      ],
+      "layout": {
+       "dir": "row",
+       "gap": 6,
+       "size": 30
+      },
+      "props": {
+       "text": ""
+      },
+      "widget": "label"
+     },
+     {
+      "id": "text",
+      "layout": {
+       "weight": 1
+      },
+      "widget": "textport"
+     }
+    ],
+    "layout": {
+     "dir": "col",
+     "gap": 6
+    },
+    "props": {
+     "text": ""
+    },
+    "widget": "label"
+   },
+   "suggest_theme": "tng",
+   "title": "Ship room"
+  },
   "tactical": {
    "console": "tactical",
    "root": {

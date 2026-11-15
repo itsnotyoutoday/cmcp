@@ -162,6 +162,7 @@ type Client struct {
 	lastNow     time.Time
 	notices     notice.Queue
 	alertSince  time.Time
+	closing     CloseTracker
 	pulseCfg    *PulseConfig
 	shownPulse  pulse.State
 	fx          fxState
@@ -753,6 +754,14 @@ func alertOf(doc any) string {
 }
 
 func (c *Client) onReply(now time.Time, r *msg.Reply) {
+	if c.closing.Owns(r.ID) { // a Cobra.Context.Close request shares the id counter with Cobra.Cmd
+		if r.OK {
+			c.closing.ReplyOK(now, r.ID)
+		} else {
+			c.applyClose(now, c.closing.ReplyErr(now, r.ID, r.Err, msg.SanitizeText(r.Hint)))
+		}
+		return
+	}
 	p, ok := c.pend[r.ID]
 	if !ok {
 		return // unknown id (continuous verbs, late reply after timeout): ignored
@@ -777,6 +786,7 @@ func (c *Client) Tick(now time.Time) {
 	if c.tickFx(now) {
 		c.dirty()
 	}
+	c.applyClose(now, c.closing.Tick(now))
 	if c.state != StateReady {
 		return
 	}

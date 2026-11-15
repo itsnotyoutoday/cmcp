@@ -301,6 +301,7 @@ func (m *Model) OnContext(c *msg.Context, now time.Time) []string {
 		acts = append(acts, ActResetShip)
 	}
 	before := m.activeScreen()
+	replaced, replacedKey := false, ""
 	switch c.Op {
 	case "push":
 		e := *c.Context
@@ -315,6 +316,7 @@ func (m *Model) OnContext(c *msg.Context, now time.Time) []string {
 		it := m.newItem(e, now)
 		var old []string
 		if ex != nil {
+			replaced, replacedKey = true, e.Key
 			old = subPkgs(ex)
 			m.stack = append(m.stack[:i], m.stack[i+1:]...)
 		}
@@ -343,8 +345,8 @@ func (m *Model) OnContext(c *msg.Context, now time.Time) []string {
 		acts = append(acts, ActSet)
 		acts = append(acts, m.dropOrphans(old)...)
 	}
-	if after := m.activeScreen(); after != before {
-		acts = append(acts, m.showAct())
+	if after := m.activeScreen(); after != before || (replaced && m.active() != nil && m.active().e.Key == replacedKey) {
+		acts = append(acts, m.showAct()) // also when the active room context was replaced (a new name)
 	}
 	m.shown = m.activeScreen()
 	return acts
@@ -514,7 +516,7 @@ var consoleScreen = map[string]string{
 
 var roomScreen = map[string]string{
 	"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering",
-	"cargo": "std.cargo", "brig": "std.security",
+	"cargo": "std.cargo", "brig": "std.security", "shiproom": "std.shiproom",
 }
 
 // BuiltinScreenFor maps a context to its built-in std.* screen (spec 18.2.1): navigation -> std.helm,

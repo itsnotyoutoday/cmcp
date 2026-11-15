@@ -16,27 +16,28 @@ import (
 
 // Package names.
 const (
-	PkgServer      = "Cobra.Server"
-	PkgHello       = "Cobra.Hello"
-	PkgWelcome     = "Cobra.Welcome"
-	PkgBye         = "Cobra.Bye"
-	PkgError       = "Cobra.Error"
-	PkgConsole     = "Cobra.Console"
-	PkgSubscribe   = "Cobra.Subscribe"
-	PkgSubscribed  = "Cobra.Subscribed"
-	PkgUnsubscribe = "Cobra.Unsubscribe"
-	PkgResync      = "Cobra.Resync"
-	PkgCommands    = "Cobra.Commands"
-	PkgContext     = "Cobra.Context"
-	PkgCmd         = "Cobra.Cmd"
-	PkgReply       = "Cobra.Reply"
-	PkgEvent       = "Cobra.Event"
-	PkgPackGet     = "Cobra.Pack.Get"
-	PkgPackData    = "Cobra.Pack.Data"
-	PkgPackCancel  = "Cobra.Pack.Cancel"
-	PkgPackFail    = "Cobra.Pack.Fail"
-	PkgSoundPlay   = "Sound.Play"
-	PkgSoundStop   = "Sound.Stop"
+	PkgServer       = "Cobra.Server"
+	PkgHello        = "Cobra.Hello"
+	PkgWelcome      = "Cobra.Welcome"
+	PkgBye          = "Cobra.Bye"
+	PkgError        = "Cobra.Error"
+	PkgConsole      = "Cobra.Console"
+	PkgSubscribe    = "Cobra.Subscribe"
+	PkgSubscribed   = "Cobra.Subscribed"
+	PkgUnsubscribe  = "Cobra.Unsubscribe"
+	PkgResync       = "Cobra.Resync"
+	PkgCommands     = "Cobra.Commands"
+	PkgContext      = "Cobra.Context"
+	PkgContextClose = "Cobra.Context.Close"
+	PkgCmd          = "Cobra.Cmd"
+	PkgReply        = "Cobra.Reply"
+	PkgEvent        = "Cobra.Event"
+	PkgPackGet      = "Cobra.Pack.Get"
+	PkgPackData     = "Cobra.Pack.Data"
+	PkgPackCancel   = "Cobra.Pack.Cancel"
+	PkgPackFail     = "Cobra.Pack.Fail"
+	PkgSoundPlay    = "Sound.Play"
+	PkgSoundStop    = "Sound.Stop"
 
 	PkgCoreHello          = "Core.Hello"
 	PkgCoreSupportsSet    = "Core.Supports.Set"
@@ -648,6 +649,8 @@ func Decode(pkg string, raw json.RawMessage) (any, error) {
 			v = new(Console)
 		case PkgContext:
 			v = new(Context)
+		case PkgContextClose:
+			v = new(ContextClose)
 		case PkgCommands:
 			v = new(Commands)
 		case PkgSubscribe:
@@ -715,4 +718,14 @@ func (p PackRef) ForClass(cls string) (PackRef, bool) {
 	q.Renditions = nil
 	q.SHA256, q.Size, q.Inline, q.URL = e.SHA256, e.Size, e.Inline, e.URL
 	return q, true
+}
+
+// ContextClose is Cobra.Context.Close (client to server, spec 3.3.4): the player closed the screen of the active
+// context; the game decides what that means and answers with a Cobra.Reply carrying ID.
+type ContextClose struct {
+	ID     uint32 `json:"id"`
+	Key    string `json:"key"`
+	Ctx    int64  `json:"ctx"`
+	Kind   string `json:"kind,omitempty"`   // console room away dock event
+	Reason string `json:"reason,omitempty"` // user (default) | client
 }
