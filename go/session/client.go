@@ -435,6 +435,7 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 	case *msg.Reply:
 		c.onReply(now, m)
 	case *msg.Event:
+		m.Text = msg.SanitizeText(m.Text)
 		c.events = append(c.events, *m)
 		if len(c.events) > MaxEvents {
 			c.events = c.events[len(c.events)-MaxEvents:]
@@ -592,7 +593,7 @@ func (c *Client) onReply(now time.Time, r *msg.Reply) {
 		return // unknown id (continuous verbs, late reply after timeout): ignored
 	}
 	delete(c.pend, r.ID)
-	res := &CmdResult{ID: r.ID, Cmd: p.cmd, OK: r.OK, Err: r.Err, Hint: r.Hint, HintCmd: r.HintCmd, Result: r.Result}
+	res := &CmdResult{ID: r.ID, Cmd: p.cmd, OK: r.OK, Err: r.Err, Hint: msg.SanitizeText(r.Hint), HintCmd: msg.SanitizeText(r.HintCmd), Result: r.Result}
 	c.note(Note{Kind: NoteReply, Result: res})
 	c.dirty()
 }

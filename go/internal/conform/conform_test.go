@@ -1,6 +1,10 @@
 package conform
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestAllVectors(t *testing.T) {
 	cases := Run("../../..")
@@ -9,5 +13,19 @@ func TestAllVectors(t *testing.T) {
 		if !c.Pass {
 			t.Errorf("%s: %s: %s", c.File, c.Name, c.Detail)
 		}
+	}
+}
+
+func TestSignatureVectorsAreReproducible(t *testing.T) {
+	want, err := GenerateSignatures()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile("../../../conformance/signatures.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(got)) != strings.TrimSpace(string(want)) {
+		t.Fatal("conformance/signatures.json is stale: go run ./cmd/cmcp-conform -gen-signatures > ../conformance/signatures.json")
 	}
 }

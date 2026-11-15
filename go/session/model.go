@@ -218,6 +218,7 @@ func (m *Model) showAct() string {
 }
 
 func (m *Model) newItem(e msg.ContextEntry, now time.Time) *ctxItem {
+	e.Name, e.Title, e.MannedBy = msg.SanitizeText(e.Name), msg.SanitizeText(e.Title), msg.SanitizeText(e.MannedBy)
 	m.arrival++
 	it := &ctxItem{e: e, prio: e.DefaultPriority(), arrival: m.arrival}
 	if e.TTLS > 0 {

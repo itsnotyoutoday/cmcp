@@ -15,7 +15,17 @@ import (
 func main() {
 	root := flag.String("root", "..", "the cmcp repository root (holds conformance/)")
 	verbose := flag.Bool("v", false, "list every case")
+	gen := flag.Bool("gen-signatures", false, "print conformance/signatures.json (Ed25519 vectors) to stdout and exit")
 	flag.Parse()
+	if *gen {
+		b, err := conform.GenerateSignatures()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println(string(b))
+		return
+	}
 	cases := conform.Run(*root)
 	fmt.Print(conform.Table(cases))
 	if *verbose {

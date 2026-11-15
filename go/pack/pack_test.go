@@ -2,6 +2,8 @@ package pack
 
 import (
 	"bytes"
+	"fmt"
+	"strings"
 
 	"encoding/json"
 	"github.com/itsnotyoutoday/cmcp/internal/stdpack"
@@ -333,5 +335,95 @@ func TestContactTintIsSeparateFromOwnShip(t *testing.T) {
 	none := sp.EvaluateContact("", nil)
 	if none.Zones["hull"] != 0 || none.Glows["eng"] != 0.2 {
 		t.Errorf("empty contact: %+v", none)
+	}
+}
+
+func spriteDoc(layers, shapesPerLayer int, path string) string {
+	var ls []string
+	for i := 0; i < layers; i++ {
+		var ss []string
+		for j := 0; j < shapesPerLayer; j++ {
+			ss = append(ss, `{"type":"path","d":"`+path+`","fill":"#ffffff"}`)
+		}
+		ls = append(ls, `{"id":"l`+fmt.Sprint(i)+`","shapes":[`+strings.Join(ss, ",")+`]}`)
+	}
+	return `{"format":1,"id":"h","kind":"icon","viewBox":[0,0,100,100],"layers":[` + strings.Join(ls, ",") + `]}`
+}
+
+// chapter 10.3: hostile sprites and packs are rejected whole.
+func TestHostileSprites(t *testing.T) {
+	if _, err := ParseSprite("h", []byte(spriteDoc(1, 1, "M0 0L10 10L0 10Z")), Tokens{}); err != nil {
+		t.Fatalf("control sprite rejected: %v", err)
+	}
+	cases := map[string]string{
+		"65 layers":         spriteDoc(65, 1, "M0 0L1 1Z"),
+		"5000 shapes":       spriteDoc(10, 500, "M0 0L1 1Z"),
+		"60000 segments":    spriteDoc(1, 1, "M0 0"+strings.Repeat("L1 1", 60000)+"Z"),
+		"huge coordinates":  spriteDoc(1, 1, "M0 0L1e9 1e9Z"),
+		"unresolved token":  strings.Replace(spriteDoc(1, 1, "M0 0L1 1Z"), "#ffffff", "@color.nonexistent", 1),
+		"bad path chars":    spriteDoc(1, 1, "M0 0 <script>"),
+		"oversize document": spriteDoc(1, 1, "M0 0"+strings.Repeat("L1 1", 80000)+"Z"),
+	}
+	for name, doc := range cases {
+		if _, err := ParseSprite("h", []byte(doc), Tokens{}); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+func TestHostilePackExpressions(t *testing.T) {
+	mk := func(expr string) []byte {
+		pk := map[string]any{"format": 1, "id": "e", "version": "1.0.0", "needs": map[string]any{"proto": 1},
+			"screens": map[string]any{"s": map[string]any{"title": "S", "root": map[string]any{"widget": "label", "props": map[string]any{"text": ""},
+				"bind": map[string]any{"text": expr}, "children": []any{map[string]any{"widget": "textport"}}}}}}
+		b, _ := json.Marshal(pk)
+		return b
+	}
+	if _, err := Parse(mk("1+2"), Options{}); err != nil {
+		t.Fatalf("control: %v", err)
+	}
+	for name, e := range map[string]string{
+		"too long":   strings.Repeat("1+", 300) + "1",
+		"too deep":   strings.Repeat("(", 20) + "1" + strings.Repeat(")", 20),
+		"loop-like":  "while(true)",
+		"call":       "system('rm -rf /')",
+		"assign":     "$ui.x = 1",
+		"unknown fn": "eval('1')",
+	} {
+		if _, err := Parse(mk(e), Options{}); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+func TestEvaluationBudgetPerScreen(t *testing.T) {
+	// a screen whose bindings together exceed 4096 node evaluations keeps going without hanging
+	var children []any
+	for i := 0; i < 200; i++ {
+		children = append(children, map[string]any{"widget": "label", "props": map[string]any{"text": ""}, "bind": map[string]any{"text": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1"}})
+	}
+	children = append(children, map[string]any{"widget": "textport"})
+	pk := map[string]any{"format": 1, "id": "b", "version": "1.0.0", "needs": map[string]any{"proto": 1},
+		"screens": map[string]any{"s": map[string]any{"title": "S", "root": map[string]any{"widget": "label", "props": map[string]any{"text": ""}, "children": children}}}}
+	b, _ := json.Marshal(pk)
+	p, err := Parse(b, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := p.Screens["s"].Bind(&Env{}, Caps{})
+	if !tree.Exhausted {
+		t.Error("budget exhaustion not reported")
+	}
+}
+
+func TestCrossOriginIsNotThePacksBusiness(t *testing.T) {
+	// a pack cannot name a URL anywhere that the client would fetch: art refs are ids, not URLs
+	raw, _ := os.ReadFile("../../examples/packs/fspace-std/pack.json")
+	var tree map[string]any
+	_ = json.Unmarshal(raw, &tree)
+	tree["art"] = map[string]any{"x": map[string]any{"ref": "https://evil.example/x"}}
+	b, _ := json.Marshal(tree)
+	if _, err := Parse(b, Options{}); err == nil {
+		t.Error("a pack carrying a URL as an art ref was accepted")
 	}
 }

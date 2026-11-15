@@ -721,3 +721,58 @@ func TestArgTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestSanitizeText(t *testing.T) {
+	cases := map[string]string{
+		"plain text":                        "plain text",
+		"red \x1b[31malert\x1b[0m now":      "red alert now",
+		"title\x1b]0;evil\x07 ok":           "title ok",
+		"osc st \x1b]8;;http://x\x1b\\link": "osc st link",
+		"bell\x07 nul\x00 del\x7f c1\u0085": "bell nul del c1",
+		"tab\there\nnewline":                "tab herenewline",
+		"emoji \U0001F680 stays":            "emoji \U0001F680 stays",
+		"trailing \x1b":                     "trailing ",
+	}
+	for in, want := range cases {
+		if got := msg.SanitizeText(in); got != want {
+			t.Errorf("%q -> %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestHostileStringsAreSanitizedInUI(t *testing.T) {
+	c := ready(t, Config{Name: "t", Version: "1", Kind: "gui"})
+	con := console(1, "s", 1, "operations", nil)
+	con.Console.Name = "Ops\x1b[2J"
+	recv(c, t0, msg.PkgConsole, con)
+	recv(c, t0, msg.PkgEvent, msg.Event{Type: "notice", Text: "\x1b]0;pwn\x07hello"})
+	ui := c.UI()
+	if ui.Console.Name != "Ops" || ui.Events[0].Text != "hello" {
+		t.Errorf("%q %q", ui.Console.Name, ui.Events[0].Text)
+	}
+}
+
+func TestAttachReplayAndCombineCaps(t *testing.T) {
+	c := ready(t, Config{Name: "sq", Version: "1", Kind: "squatter"})
+	recv(c, t0, msg.PkgConsole, console(1, "s", 1, "operations", []string{"hatch.toggle"}, "Space.Power", "Space.Nav"))
+	recv(c, t0, "Space.Power", msg.Data{Seq: 7, Ship: "s", Epoch: 1, Full: true, D: raw(map[string]any{"a": 1})})
+	recv(c, t0, "Space.Nav", msg.Data{Seq: 3, Ship: "s", Epoch: 1, Full: true, D: raw(map[string]any{"b": 1})})
+	a := c.Attach(func(p string) bool { return p == "Space.Power" })
+	if a == nil || a.Rev != 1 || len(a.Stack) != 1 || len(a.Data) != 1 || a.Data["Space.Power"].Seq != 7 || len(a.Welcome.Commands) != 4 {
+		t.Fatalf("%+v", a)
+	}
+	if NewClient(Config{}).Attach(nil) != nil {
+		t.Error("attach before ready")
+	}
+	h := CombineCaps(msg.Hello{Proto: 1, Client: msg.ClientInfo{Name: "sq", Version: "1", Kind: "squatter"}}, []PeerCaps{
+		{Peer: msg.Peer{ID: "a", Role: "operator"}, Render: &msg.Render{Kind: "cell"}, Widgets: map[string]int{"scope": 1}, Audio: &msg.Audio{Play: false}},
+		{Peer: msg.Peer{ID: "b", Role: "viewer"}, Render: &msg.Render{Kind: "gpu"}, Widgets: map[string]int{"scope": 2, "lights": 1}, Audio: &msg.Audio{Play: true, Formats: []string{"ogg"}, Recipes: true}},
+	})
+	if h.Render.Kind != "gpu" || h.Widgets["scope"] != 2 || h.Widgets["lights"] != 1 || !h.Audio.Play || !h.Audio.Recipes || len(h.Peers) != 2 || !h.Context {
+		t.Errorf("%+v", h)
+	}
+	none := CombineCaps(msg.Hello{Proto: 1}, nil)
+	if none.Render != nil || none.Audio.Play {
+		t.Errorf("no peers: %+v", none)
+	}
+}
