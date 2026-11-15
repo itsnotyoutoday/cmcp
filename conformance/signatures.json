@@ -1,0 +1,255 @@
+{
+ "description": "Ed25519 pack signatures and trust rules (spec 8.8). 'vectors': does sig verify over the 32 raw bytes of the digest 'sha256'. 'trust': per scenario, a keyring (with 'pinned_keys') is asked for each step in order; 'accept' records the key after the check (the player consented); 'expect' is the trust status and 'needs_prompt' whether first use asks the player. Keys derive from sha256('cmcp conformance test key: \u003clabel\u003e') as the Ed25519 seed; regenerate with go run ./cmd/cmcp-conform -gen-signatures.",
+ "trust": [
+  {
+   "name": "pinned-official-skips-the-prompt",
+   "desc": "A valid signature by a key pinned in the client needs no prompt.",
+   "pinned_keys": [
+    "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs="
+   ],
+   "steps": [
+    {
+     "host": "game.example",
+     "pack_id": "fspace-std",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+      "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+     },
+     "expect": "pinned",
+     "needs_prompt": false
+    }
+   ]
+  },
+  {
+   "name": "tofu-first-then-same-then-changed",
+   "desc": "The first key seen per (host, pack id) is recorded once the player accepts; the same key later is quiet; a different key prompts again.",
+   "steps": [
+    {
+     "host": "game.example",
+     "pack_id": "p",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "GehtcuE6oivhLkVeCr98g+uwFNkiVohMs565LpxgQPo=",
+      "sig": "WqQai3qkjXjdB4OnNSqPjS4dXQd3unhiOGTlPP2iOWn5hbUT0RFVxNTpuUMA4r1MHMwJbXoimly+S5QYugN3Cg=="
+     },
+     "accept": true,
+     "expect": "tofu_first",
+     "needs_prompt": true
+    },
+    {
+     "host": "game.example",
+     "pack_id": "p",
+     "sha256": "89fbc1457f928e7f9ef928ad17405393f08082978a70be28998b916bebe89f42",
+     "sig": {
+      "alg": "ed25519",
+      "key": "GehtcuE6oivhLkVeCr98g+uwFNkiVohMs565LpxgQPo=",
+      "sig": "T0s6iw+jc7YWkQ2WxoCRZ6n+B2h66kbQvql91nh1n9r/K+Kb29I7UDn+CIa8EZ6q9Ed+KeQr0bmVqWSS9OUABQ=="
+     },
+     "expect": "tofu_same",
+     "needs_prompt": false
+    },
+    {
+     "host": "game.example",
+     "pack_id": "p",
+     "sha256": "89fbc1457f928e7f9ef928ad17405393f08082978a70be28998b916bebe89f42",
+     "sig": {
+      "alg": "ed25519",
+      "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+      "sig": "mrk6KpuhknNX0uHVfWZauHw0NVSvW1IzUMaxUrjvBPoVWBJf9lR99rxJ0wLRTX4c97ZHc9DdRKWIHNIfTKY9Cg=="
+     },
+     "expect": "key_changed",
+     "needs_prompt": true
+    }
+   ]
+  },
+  {
+   "name": "records-are-per-host-and-pack",
+   "desc": "A key recorded for one host or pack id says nothing about another.",
+   "steps": [
+    {
+     "host": "a.example",
+     "pack_id": "p",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "GehtcuE6oivhLkVeCr98g+uwFNkiVohMs565LpxgQPo=",
+      "sig": "WqQai3qkjXjdB4OnNSqPjS4dXQd3unhiOGTlPP2iOWn5hbUT0RFVxNTpuUMA4r1MHMwJbXoimly+S5QYugN3Cg=="
+     },
+     "accept": true,
+     "expect": "tofu_first",
+     "needs_prompt": true
+    },
+    {
+     "host": "b.example",
+     "pack_id": "p",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+      "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+     },
+     "expect": "tofu_first",
+     "needs_prompt": true
+    },
+    {
+     "host": "a.example",
+     "pack_id": "q",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+      "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+     },
+     "expect": "tofu_first",
+     "needs_prompt": true
+    }
+   ]
+  },
+  {
+   "name": "unsigned-always-prompts",
+   "desc": "An unsigned pack is allowed but always prompts at first use.",
+   "steps": [
+    {
+     "host": "game.example",
+     "pack_id": "p",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "expect": "unsigned",
+     "needs_prompt": true
+    }
+   ]
+  },
+  {
+   "name": "invalid-signature-is-never-offered",
+   "desc": "A present but wrong signature rejects the pack: no prompt.",
+   "steps": [
+    {
+     "host": "game.example",
+     "pack_id": "p",
+     "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+     "sig": {
+      "alg": "ed25519",
+      "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+      "sig": "mrk6KpuhknNX0uHVfWZauHw0NVSvW1IzUMaxUrjvBPoVWBJf9lR99rxJ0wLRTX4c97ZHc9DdRKWIHNIfTKY9Cg=="
+     },
+     "expect": "invalid",
+     "needs_prompt": false
+    }
+   ]
+  }
+ ],
+ "vectors": [
+  {
+   "name": "valid",
+   "desc": "A signature over the 32 raw digest bytes by the key it names.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": true
+  },
+  {
+   "name": "signature-over-hex-text",
+   "desc": "Signing the 64 hex characters instead of the 32 raw bytes is wrong.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "uGUBauoYA+eKY3O7gab5GNZkbCPs22LDRqjwytOjN55pFzu3C8zlhnjs3M+j1Am2+UIIyfgWjJ9x5Il5NXtuAw=="
+   },
+   "valid": false
+  },
+  {
+   "name": "other-digest",
+   "desc": "A valid signature of pack A presented for pack B's digest.",
+   "sha256": "89fbc1457f928e7f9ef928ad17405393f08082978a70be28998b916bebe89f42",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  },
+  {
+   "name": "other-key",
+   "desc": "The signature is by key 1 but the entry names key 2.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "GehtcuE6oivhLkVeCr98g+uwFNkiVohMs565LpxgQPo=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  },
+  {
+   "name": "flipped-bit",
+   "desc": "One bit of the signature changed.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XZXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  },
+  {
+   "name": "short-signature",
+   "desc": "A 63-byte signature.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQ"
+   },
+   "valid": false
+  },
+  {
+   "name": "short-key",
+   "desc": "A 31-byte public key.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+g==",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  },
+  {
+   "name": "not-base64",
+   "desc": "The signature is not base64.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "!!!not base64!!!"
+   },
+   "valid": false
+  },
+  {
+   "name": "unsupported-alg",
+   "desc": "Only ed25519 is defined in v1.",
+   "sha256": "1969c805b3cc553eaf4880c3cc93f0130e303a51822e903a59713ba103c6e989",
+   "sig": {
+    "alg": "rsa",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  },
+  {
+   "name": "bad-digest-length",
+   "desc": "A digest that is not 32 bytes of hex.",
+   "sha256": "abcd",
+   "sig": {
+    "alg": "ed25519",
+    "key": "fkWcK1b4iqGCYBgjPEEtDUOf8cBKcr19AktvBd+5+rs=",
+    "sig": "XJXB3FgOMJHGCTk9HvEWtflOGmTnL4TbO+w8LMgaZdJCLHKJXn+ghKrmOxCWuDNPCEJsBLHGQ1Ovo9XEzvNQDA=="
+   },
+   "valid": false
+  }
+ ]
+}
