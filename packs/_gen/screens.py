@@ -78,7 +78,18 @@ def operations(c, pid):
         N("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}),
         box([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"})], "row"),
     ], weight=1)
-    cols = [left, mid, right]
+    pw = box([
+        sect("POWER"),
+        lab(bind="si(@Space.Power:pools.total_w, 'W') + ' total   main ' + si(@Space.Power:pools.main_w, 'W') + '   aux ' + si(@Space.Power:pools.aux_w, 'W') + '   battery ' + si(@Space.Power:pools.battery_w, 'W')"),
+        N("table", id="power_groups", props={"columns": [{"key": "name", "title": "GROUP"}, {"key": "pct", "title": "%"}, {"key": "w", "title": "WATTS"}], "selectable": True},
+          bind={"rows": "@Space.Power:groups"}, on={"select": {"set": "ui.group", "to": "=$value"}}, layout={"weight": 1}),
+        N("bar-list", id="power_bars", props={"label": "Group allocation"}, bind={"rows": "@Space.Power:groups"}, layout={"weight": 1}),
+        sect("WHERE IT GOES"),
+        lab(bind="'components ' + si(@Space.Power:components.w, 'W') + ' (' + fmt(@Space.Power:components.pct, 0) + '%)   repair ' + si(@Space.Power:repair.w, 'W') + '   battery charge ' + si(@Space.Power:battery_charge.w, 'W')"),
+        N("bar", id="draw", props={"label": "Components draw"}, bind={"value": "coalesce(@Space.Power:components.pct, 0)", "max": "100"}),
+        box([btn(T["main100"], "eng.main", {"value": "100%"}), btn(T["aux100"], "eng.aux", {"value": "100%"})], "row"),
+    ], id="power", weight=1)
+    cols = [left, mid, right, pw]
     if c.get("flip"): cols = cols[::-1]
     return {"title": T["operations"], "console": "operations", "suggest_theme": c["theme"],
             "root": box([head(T["operations"].upper()), box(cols, "row", weight=1), textport(160)])}
@@ -194,7 +205,7 @@ def helm(c, pid):
                   "dock": {"cmd": "helm.dock", "args": {"cid": "=$value"}},
                   "undock": {"cmd": "helm.undock"}},
               layout={"weight": 1}, fallback=["helm-controls"], label="Helm controls")
-    cols = [N("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}), box([stick, info], weight=1)]
+    cols = [N("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}), box([stick, info], weight=1), plot_col()]
     if c.get("flip"): cols = cols[::-1]
     return {"title": T["helm"], "console": "navigation", "suggest_theme": c["theme"],
             "root": box([head(T["helm"].upper(), " + '   speed ' + fmt(@Space.Nav:speed_mps, 1) + ' m/s'"), box(cols, "row", weight=1), textport(140)])}
@@ -244,6 +255,13 @@ def transporter(c, pid):
     return {"title": T["transporter"], "console": "operations", "suggest_theme": c["theme"],
             "root": box([head(T["transporter"].upper(), " + '   ' + upper(coalesce(@Space.Transporter:state, 'offline')) + '   range ' + si(coalesce(@Space.Transporter:range_m, 0), 'm') + (@Space.Transporter:cooldown_s > 0 ? '   cooldown ' + fmt(@Space.Transporter:cooldown_s, 0) + ' s' : '')"),
                          box(cols, "row", weight=1), mid, prog, bottom, textport(110)])}
+
+def plot_col(weight=1):
+    """the navigator's picture of what is out there: the radar and the contact list, both bound to Space.Contacts; selecting sets $ui.cid"""
+    return box([
+        N("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 2}, fallback=["contact-picker", "table"]),
+        N("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 2}),
+    ], id="plot", weight=weight)
 
 def orders_board(size=110):
     """the orders / requests board of the role screens (as in fspace-crew), with the ship log beside it"""

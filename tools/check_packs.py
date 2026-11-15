@@ -109,6 +109,16 @@ def sprite(sp, label, toks):
         ok()
     if sp.get("view") and sp["view"] not in sp.get("views", {}): fail("%s: default view missing" % label)
 
+pkg_consoles = {k: v.get("consoles", []) for k, v in load(os.path.join(ROOT, "schemas", "index.json"))["packages"].items()}
+
+def reads(scr, pk):
+    """packages a screen reads (its @refs plus those of the sprites its schematics draw)"""
+    txt = json.dumps(scr["root"])
+    for m in re.findall(r'"sprite": "([a-z0-9_.-]+)"', txt): txt += json.dumps(pk["sprites"].get(m, {}))
+    for m in re.findall(r"'([a-z0-9_.-]+)'", txt):
+        if m in pk["sprites"]: txt += json.dumps(pk["sprites"][m])
+    return set(re.findall(r"@([A-Z][A-Za-z]*(?:\.[A-Z][A-Za-z]*)*):", txt))
+
 for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
     raw = open(p, "rb").read()
     pk = json.loads(raw); label = os.path.relpath(p, ROOT)
@@ -130,6 +140,12 @@ for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
         for sc in vs:
             if sc not in pk.get("scenes", {}): fail("%s %s: scene %r missing" % (label, sid, sc))
         if scr.get("console") not in CONSOLES: fail("%s %s: console %r is not one of the nine console ids (spec 18.2.1)" % (label, sid, scr.get("console")))
+        for pkgname in sorted(reads(scr, pk)):
+            cons = pkg_consoles.get(pkgname)
+            if cons is None: fail("%s %s: reads unknown package %s" % (label, sid, pkgname))
+            elif "*" not in cons and scr.get("console") not in cons:
+                fail("%s %s: console %s may not subscribe to %s (the screen menu would dim it)" % (label, sid, scr.get("console"), pkgname))
+            else: ok()
         if scr.get("suggest_theme") not in eras: fail("%s %s: suggest_theme %r has no era" % (label, sid, scr.get("suggest_theme")))
         def schem(n):
             if n["widget"] == "schematic":

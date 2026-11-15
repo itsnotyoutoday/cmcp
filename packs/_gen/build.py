@@ -86,7 +86,7 @@ EMPIRES = {
                hatch="HATCH", to_transporter="OPEN TRANSPORT PADS", main100="MAIN 100%", aux100="AUX 100%", teams="REPAIR CREWS", stats="Cost of damage",
                weapons="Armament", shields="Shield facings", fire="FIRE PULSE CANNONS", torp_short="SLUG", helm_label="HELM", pads="Transport pads", destinations="Counterparties",
                lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="TRANSFER", progress="Transfer progress"),
-        ops_extra=[S.sect("CARGO AND FUEL"), S.N("bar-list", id="fuel", props={"label": "Tanks"}, bind={"rows": "@Space.Fuel:tanks"}, layout={"weight": 1})]),
+        ops_extra=[S.sect("CARGO BAYS"), S.N("table", id="cargo_bays", props={"columns": [{"key": "name", "title": "BAY"}, {"key": "used", "title": "USED"}, {"key": "capacity", "title": "CAP"}]}, bind={"rows": "@Ship.Cargo:bays"}, layout={"weight": 1})]),
 }
 
 def pad_sprite(style):
@@ -193,6 +193,10 @@ def adapt_crew(e, pid):
             for c in scr["root"].get("children", []):
                 if (c.get("layout") or {}).get("dir") == "row" and len(c.get("children", [])) > 1 and (c["layout"].get("weight") or 0) >= 1:
                     c["children"] = c["children"][::-1]; break
+        if sid == "navigation":   # the navigator also needs the radar and the contact list (Space.Contacts)
+            for ch in scr["root"]["children"]:
+                if (ch.get("layout") or {}).get("dir") == "row" and (ch["layout"].get("weight") or 0) == 1:
+                    ch["children"].append(S.plot_col(2)); break
         out[sid] = scr
     return out
 
