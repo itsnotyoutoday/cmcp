@@ -873,3 +873,35 @@ func TestThemePacksAreFetchedOnlyWhenSelected(t *testing.T) {
 		t.Errorf("selected theme: %v", ids)
 	}
 }
+
+func TestBuiltinScreenFallbackMapping(t *testing.T) {
+	cons := map[string]string{"command": "std.command", "navigation": "std.helm", "tactical": "std.tactical", "operations": "std.operations",
+		"engineering": "std.power", "science": "std.sensors", "communications": "std.communications", "medical": "std.medical", "security": "std.security"}
+	for id, want := range cons {
+		if got := BuiltinScreenFor("console", id); got != want {
+			t.Errorf("console %s: %s want %s", id, got, want)
+		}
+	}
+	rooms := map[string]string{"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering", "cargo": "std.cargo", "brig": "std.security"}
+	for id, want := range rooms {
+		if got := BuiltinScreenFor("room", id); got != want {
+			t.Errorf("room %s: %s want %s", id, got, want)
+		}
+	}
+	if BuiltinScreenFor("away", "alpha") != "std.away" {
+		t.Error("away")
+	}
+	// through the client: a pack screen with the pack missing shows the right built-in
+	c := ready(t, Config{Name: "t", Version: "1", Kind: "gui"})
+	con := console(1, "s", 1, "navigation", nil)
+	con.Screen = "fspace-crew/navigation"
+	recv(c, t0, msg.PkgConsole, con)
+	if r := c.UI().Screen.Resolved; r != "std.helm" {
+		t.Errorf("navigation fell back to %s", r)
+	}
+	recv(c, t0, msg.PkgContext, msg.Context{Rev: 2, Ship: msg.ContextShip{ID: "s", Epoch: 1}, Op: "push", Context: &msg.ContextEntry{
+		Key: "room:sickbay", Ctx: 1, Kind: "room", ID: "sickbay", Screen: "fspace-crew/medical", Priority: &prio150}})
+	if r := c.UI().Screen.Resolved; r != "std.medical" {
+		t.Errorf("sickbay fell back to %s", r)
+	}
+}

@@ -446,3 +446,12 @@ func TestLayoutPackThemeRef(t *testing.T) {
 		t.Error("$t absent must be null/false")
 	}
 }
+
+func TestEveryFallbackTargetExists(t *testing.T) {
+	for _, id := range []string{"std.command", "std.helm", "std.tactical", "std.operations", "std.power", "std.sensors", "std.communications",
+		"std.medical", "std.security", "std.transporter", "std.engineering", "std.cargo", "std.away"} {
+		if Builtin(id) == nil {
+			t.Errorf("fallback target %s is not a built-in screen", id)
+		}
+	}
+}

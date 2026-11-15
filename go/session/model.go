@@ -434,7 +434,7 @@ func (m *Model) ResolveScreen(packAvailable func(packID string) bool) ScreenRef 
 		return ref
 	}
 	ref.Fallback = true
-	ref.Resolved = "std." + a.e.ID
+	ref.Resolved = BuiltinScreenFor(a.e.Kind, a.e.ID)
 	return ref
 }
 
@@ -472,4 +472,36 @@ func (m *Model) ActiveEntry() *msg.ContextEntry {
 		return &e
 	}
 	return nil
+}
+
+var consoleScreen = map[string]string{
+	"command": "std.command", "navigation": "std.helm", "tactical": "std.tactical", "operations": "std.operations",
+	"engineering": "std.power", "science": "std.sensors", "communications": "std.communications",
+	"medical": "std.medical", "security": "std.security",
+}
+
+var roomScreen = map[string]string{
+	"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering",
+	"cargo": "std.cargo", "brig": "std.security",
+}
+
+// BuiltinScreenFor maps a context to its built-in std.* screen (spec 18.2.1): navigation -> std.helm,
+// science -> std.sensors, engineering -> std.power, the other consoles to the screen of their own
+// name; rooms transporter/sickbay/engineering/cargo/brig to std.transporter/medical/engineering/cargo/
+// security; away teams to std.away. An unknown id falls back to "std.<id>" (clients then check that
+// pack.Builtin knows it).
+func BuiltinScreenFor(kind, id string) string {
+	switch kind {
+	case "console":
+		if s, ok := consoleScreen[id]; ok {
+			return s
+		}
+	case "room":
+		if s, ok := roomScreen[id]; ok {
+			return s
+		}
+	case "away":
+		return "std.away"
+	}
+	return "std." + id
 }
