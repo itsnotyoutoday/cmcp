@@ -12,6 +12,10 @@
       "kind": "cell"
     },
     "context": true,
+    "input": {
+      "mouse": false,
+      "keyboard": true
+    },
     "themes": [
       "plain"
     ],

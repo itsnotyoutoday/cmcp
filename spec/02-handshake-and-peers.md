@@ -35,6 +35,7 @@ A server that receives a `proto` it does not speak sends `Cobra.Bye{no_common_ve
 | `client` | yes | `{name, version, kind}`; `kind` is `gui`, `tty`, `squatter` or `headless` |
 | `max` | no | largest body the client accepts from the server (default 16 384) |
 | `render` | no | `{kind: cell|gpu, fps}`: the two renderer classes (`cell` = gtf, 24-bit UTF-8 cells; `gpu` = SquatClient, WebGL). Absent: no renderer |
+| `input` | no | input devices: `{mouse, keyboard, gamepad, touch, drag_drop}` (booleans; `keyboard` is always `true`). `mouse` is `true` only when the client has **enabled pointer reporting and verified that events arrive** (6.12); a squatter sends the **union** of its peers. The server uses it **only for presentation hints** (offering pointer-only widgets, stick-rate streaming) and MUST NOT assume a pointer exists |
 | `context` | no | `true`: the client implements the context stack (`Cobra.Context`, 3.3). Without it the server sends only `Cobra.Console`. Clients with a renderer SHOULD always send it |
 | `widgets` | no | the **optional** widgets implemented, name → version (`{"joystick":1,"scope":1,"lights":1}`); core widgets are implied (2.3.1). Only optional widgets are listed: `joystick` (SquatClient, `gpu`), `scope`, `lights` |
 | `themes`, `theme` | no | theme names the client has, and the player's current choice (informational; the server may use it to pick `suggest_theme`) |

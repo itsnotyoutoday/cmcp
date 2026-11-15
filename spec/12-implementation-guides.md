@@ -78,7 +78,7 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 
 **Client rendering.**
 - *SquatClient*: the existing WebGL scene renderer and the Lua theme renderers (trusted local code, selected by the player's theme) implement widgets; the pack is interpreted in Go/TypeScript, bindings drive scene ops. The built-in `std.*` screens are the current LCARS consoles (`sens`, `eng/power`, `tac`, `dc/damage`, `ops/operations`) re-expressed against this protocol; their commands (`dmg assign`, `power`, `hatch`, `dd`, `tractor ...`) are exactly the verbs of 4.8. The real text pane and input bar invariants of SquatClient's graphics host are unchanged.
-- *gtf*: `/layout` and `/panel` plus the `{radar} {scope} {ansi} {canvas}` widgets implement the cell versions; vector sprites use `internal/raster` (commit `e8ff9ce`, the `/sprite`, `{sprite NAME}` and `/canvas sprite` commands), whose JSON form is the CMCP sprite format (7.2; differences and actions in 7.2.4).
+- *gtf*: the interaction model of **6.12** (keyboard-first focus mode, mnemonics, no Shift/Alt arrows, optional verified mouse) and the layout hints of 6.13 apply to its cell renderer. `/layout` and `/panel` plus the `{radar} {scope} {ansi} {canvas}` widgets implement the cell versions; vector sprites use `internal/raster` (commit `e8ff9ce`, the `/sprite`, `{sprite NAME}` and `/canvas sprite` commands), whose JSON form is the CMCP sprite format (7.2; differences and actions in 7.2.4).
 
 ## 12.4 Implementation order that keeps everything testable
 

@@ -152,6 +152,9 @@ add("cobra.hello", obj({
     "max": {"type": "integer", "minimum": 4096, "maximum": 1048576, "description": "largest GMCP body in bytes the client accepts from the server"},
     "render": obj({"kind": enum("cell", "gpu"), "fps": I}, ["kind"],
                   "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."),
+    "input": obj({"mouse": {"type": "boolean", "description": "true ONLY when the client has enabled pointer reporting and verified that events arrive"}, "keyboard": {"const": True, "description": "always true"},
+                  "gamepad": B, "touch": B, "drag_drop": B},
+                 desc="input devices, for presentation hints only (spec/06.12); a squatter sends the union of its peers"),
     "context": {"type": "boolean", "description": "true: the client implements the context stack (Cobra.Context, spec/03.3). Without it the server sends only Cobra.Console."},
     "widgets": mp({"type": "integer", "minimum": 1}, r"^[a-z][a-z0-9-]{0,31}$"),
     "themes": arr(S), "theme": S,
@@ -540,9 +543,11 @@ CATALOGUE = {
         "lights": {"props": {"count": {"type": "integer"}, "tone": {"type": "string"}, "pattern": {"type": "string"}},
                    "events": [], "doc": "decorative status lights; clients MAY draw nothing", "fallback": []},
         "button": {"props": {"text": {"type": "string", "required": True}, "tone": {"type": "string"}, "enabled": {"type": "boolean"},
-                             "hold_ms": {"type": "integer", "doc": "press and hold this long before click fires (the transporter's energize control)"}},
+                             "hold_ms": {"type": "integer", "doc": "press and hold this long before click fires (the transporter's energize control)"},
+                             "key": {"type": "string", "doc": "mnemonic letter for keyboard operation (one character a-z or 0-9); assigned automatically when absent (spec/06.12)"}},
                    "events": ["click"], "fallback": []},
-        "toggle": {"props": {"text": {"type": "string", "required": True}, "value": {"type": "boolean", "required": True}},
+        "toggle": {"props": {"text": {"type": "string", "required": True}, "value": {"type": "boolean", "required": True},
+                             "key": {"type": "string", "doc": "mnemonic letter (see button)"}},
                    "events": ["change"], "fallback": ["button"]},
         "slider": {"props": {"value": {"type": "number", "required": True}, "min": {"type": "number"}, "max": {"type": "number"},
                              "step": {"type": "number"}, "label": {"type": "string"}},
@@ -593,6 +598,10 @@ for _name, _w in CATALOGUE["widgets"].items():
 CATALOGUE["description"] += " 'core': true widgets MUST be implemented by every CMCP v1 client that has a renderer; the others are optional and advertised in Cobra.Hello.widgets."
 files["widgets.catalogue.json"] = CATALOGUE
 
+LAYOUT_PROPS = {"dir": enum("row", "col", "grid", "stack"), "gap": N, "pad": N, "weight": N, "size": N,
+                "cols": I, "rows": I, "col": I, "row": I, "colspan": I, "rowspan": I, "align": S}
+LAYOUT_OVERRIDE = dict(LAYOUT_PROPS, **{"hidden": {"type": "boolean", "description": "omit this node in this renderer class"},
+                                       "order": {"type": "integer", "description": "position among its siblings in this class (lower first); also the default focus order of the cell renderer"}})
 ACTION = {"oneOf": [
     obj({"cmd": c("cmdname"), "args": {"type": "object"}}, ["cmd"]),
     obj({"set": {"type": "string", "pattern": r"^ui\.[a-z][a-z0-9_.]*$"}, "to": {"type": ["string", "number", "boolean", "null"]}}, ["set", "to"]),
@@ -607,8 +616,9 @@ node_defs = {
         "bind": mp({"type": "string", "maxLength": 512}, r"^[a-z][a-z0-9_]*$"),
         "on": mp({"oneOf": [{"$ref": "#/$defs/action"}, arr({"$ref": "#/$defs/action"}, minItems=1, maxItems=4)]}, r"^[a-z]+$"),
         "fallback": arr({"type": "string", "enum": sorted(CATALOGUE["widgets"].keys())}),
-        "layout": obj({"dir": enum("row", "col", "grid", "stack"), "gap": N, "pad": N, "weight": N, "size": N,
-                       "cols": I, "rows": I, "col": I, "row": I, "colspan": I, "rowspan": I, "align": S}),
+        "layout": obj(dict(LAYOUT_PROPS, **{
+            "cell": obj(LAYOUT_OVERRIDE, desc="used instead of the base values by the cell renderer class (gtf)"),
+            "gpu": obj(LAYOUT_OVERRIDE, desc="used instead of the base values by the gpu renderer class (SquatClient)")})),
         "children": arr({"$ref": "#/$defs/node"}),
         "label": S, "show_if": {"type": "string", "maxLength": 512}}, ["widget"]),
     "action": ACTION,

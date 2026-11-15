@@ -395,6 +395,116 @@
             },
             "align": {
               "type": "string"
+            },
+            "cell": {
+              "type": "object",
+              "properties": {
+                "dir": {
+                  "enum": [
+                    "row",
+                    "col",
+                    "grid",
+                    "stack"
+                  ]
+                },
+                "gap": {
+                  "type": "number"
+                },
+                "pad": {
+                  "type": "number"
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "cols": {
+                  "type": "integer"
+                },
+                "rows": {
+                  "type": "integer"
+                },
+                "col": {
+                  "type": "integer"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "colspan": {
+                  "type": "integer"
+                },
+                "rowspan": {
+                  "type": "integer"
+                },
+                "align": {
+                  "type": "string"
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "omit this node in this renderer class"
+                },
+                "order": {
+                  "type": "integer",
+                  "description": "position among its siblings in this class (lower first); also the default focus order of the cell renderer"
+                }
+              },
+              "description": "used instead of the base values by the cell renderer class (gtf)"
+            },
+            "gpu": {
+              "type": "object",
+              "properties": {
+                "dir": {
+                  "enum": [
+                    "row",
+                    "col",
+                    "grid",
+                    "stack"
+                  ]
+                },
+                "gap": {
+                  "type": "number"
+                },
+                "pad": {
+                  "type": "number"
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "cols": {
+                  "type": "integer"
+                },
+                "rows": {
+                  "type": "integer"
+                },
+                "col": {
+                  "type": "integer"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "colspan": {
+                  "type": "integer"
+                },
+                "rowspan": {
+                  "type": "integer"
+                },
+                "align": {
+                  "type": "string"
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "omit this node in this renderer class"
+                },
+                "order": {
+                  "type": "integer",
+                  "description": "position among its siblings in this class (lower first); also the default focus order of the cell renderer"
+                }
+              },
+              "description": "used instead of the base values by the gpu renderer class (SquatClient)"
             }
           }
         },

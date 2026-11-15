@@ -1302,3 +1302,78 @@ def select_art(art: Dict[str, str], empire: Optional[str], cls: Optional[str], t
         if k in art:
             return art[k]
     return fallback
+
+
+# --------------------------------------------------------------------------- the cell renderer's keyboard model (spec/06.12)
+
+MNEMONIC_POOL = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+
+def assign_mnemonics(controls: List[Dict[str, Any]], reserved: Optional[List[str]] = None) -> Dict[str, Optional[str]]:
+    """Mnemonic letters for the focusable controls of one screen, in focus order. controls: [{id, text, key?}].
+    Explicit keys are honoured first (a later duplicate loses its key); every other control takes the first letter of its text (a-z0-9,
+    case-insensitive) not yet used and not reserved, else the first free character of a-z0-9, else None."""
+    used = set((reserved or []))
+    out: Dict[str, Optional[str]] = {}
+    for c in controls:
+        k = (c.get("key") or "").lower()
+        if k and k not in used and k in MNEMONIC_POOL:
+            out[c["id"]] = k
+            used.add(k)
+    for c in controls:
+        if c["id"] in out:
+            continue
+        pick = None
+        for ch in c["text"].lower():
+            if ch in MNEMONIC_POOL and ch not in used:
+                pick = ch
+                break
+        if pick is None:
+            pick = next((ch for ch in MNEMONIC_POOL if ch not in used), None)
+        if pick:
+            used.add(pick)
+        out[c["id"]] = pick
+    return out
+
+
+class FocusModel:
+    """Key handling of the cell renderer. The input line always works: a key is taken by the focus layer only in focus mode."""
+
+    def __init__(self, panels: List[Dict[str, str]], mnemonics: Optional[Dict[str, str]] = None, focus_key: str = "tab"):
+        self.panels = panels  # [{id, kind: list|slider|button|other}]
+        self.mn = mnemonics or {}
+        self.focus_key = focus_key
+        self.mode = "input"
+        self.cur = 0
+
+    def key(self, k: str, line_empty: bool = True) -> List[str]:
+        if self.mode == "input":
+            if k == self.focus_key and (self.focus_key != "tab" or line_empty):
+                self.mode, self.cur = "focus", 0
+                return ["enter_focus", "focus:%s" % self.panels[0]["id"]]
+            return ["input:" + k]
+        p = self.panels[self.cur]
+        n = len(self.panels)
+        if k == "tab" or (k == self.focus_key and self.focus_key != "esc" and k == "tab"):
+            self.cur = (self.cur + 1) % n
+            return ["focus:" + self.panels[self.cur]["id"]]
+        if k == "shift_tab":
+            self.cur = (self.cur - 1) % n
+            return ["focus:" + self.panels[self.cur]["id"]]
+        if k == "esc":
+            self.mode = "input"
+            return ["leave_focus"]
+        if k == "enter":
+            return ["activate:" + p["id"]]
+        if k in ("up", "down", "left", "right", "+", "-"):
+            if p["kind"] == "slider" and k in ("up", "right", "+", "down", "left", "-"):
+                return ["adjust:%+d" % (1 if k in ("up", "right", "+") else -1)]
+            if p["kind"] == "list" and k in ("up", "down"):
+                return ["move:%+d" % (1 if k == "down" else -1)]
+            return ["ignore"]
+        if k in self.mn.values():
+            return ["press:" + next(i for i, v in self.mn.items() if v == k)]
+        if len(k) == 1:  # an unbound printable key: typing starts, so focus ends and the key goes to the input line
+            self.mode = "input"
+            return ["leave_focus", "input:" + k]
+        return ["ignore"]  # shift_up, alt_left, ... are never bound

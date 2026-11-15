@@ -12,6 +12,12 @@
       "kind": "gpu"
     },
     "context": true,
+    "input": {
+      "mouse": true,
+      "keyboard": true,
+      "touch": true,
+      "drag_drop": true
+    },
     "widgets": {
       "joystick": 1,
       "scope": 1

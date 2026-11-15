@@ -546,6 +546,7 @@ msg("Cobra.Server", "cobramush", {"proto": [1], "server": "CobraMUSH", "game": "
 msg("Cobra.Hello", "squatclient", {
     "proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144,
     "render": {"kind": "gpu", "fps": 60}, "context": True,
+    "input": {"mouse": True, "keyboard": True, "gamepad": False, "touch": True, "drag_drop": True},
     "widgets": {"joystick": 1, "scope": 1, "lights": 1},
     "themes": ["tng", "soft", "romulan", "klingon", "tos", "ferengi", "ops"], "theme": "tng",
     "audio": {"play": True, "formats": ["ogg", "wav"], "recipes": True, "voices": 16},
@@ -553,11 +554,12 @@ msg("Cobra.Hello", "squatclient", {
 msg("Cobra.Hello", "gtf", {
     "proto": 1, "client": {"name": "gtf", "version": "0.0.2", "kind": "tty"}, "max": 65536,
     "render": {"kind": "cell"}, "context": True,
+    "input": {"mouse": False, "keyboard": True},
     "themes": ["plain"], "theme": "plain",
     "audio": {"play": False}, "packs": {"formats": [1], "inline": True, "https": True}})
 msg("Cobra.Hello", "squatter", {
     "proto": 1, "client": {"name": "squatterd", "version": "0.4.0", "kind": "squatter"}, "max": 65536,
-    "render": {"kind": "gpu"}, "context": True, "widgets": {"joystick": 1, "scope": 1},
+    "render": {"kind": "gpu"}, "context": True, "input": {"mouse": True, "keyboard": True, "touch": True, "drag_drop": True}, "widgets": {"joystick": 1, "scope": 1},
     "audio": {"play": True, "formats": ["ogg"]},
     "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"joystick": 1, "scope": 1}},
               {"id": "dev-cd34", "kind": "tty", "role": "viewer"}]})

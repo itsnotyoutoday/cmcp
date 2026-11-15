@@ -47,7 +47,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `props` | literal property values. |
 | `bind` | map property → **expression** (6.8), re-evaluated when any data it reads changes. A bound property overrides a literal of the same name. |
 | `on` | map event → action or list of up to 4 actions (6.9). Only events the widget declares are allowed. |
-| `layout` | `dir` (`row`, `col`, `grid`, `stack`), `gap`, `pad`, `weight` (flex share), `size` (fixed extent along the parent's direction), `cols`, `rows`, `col`, `row`, `colspan`, `rowspan`, `align`. |
+| `layout` | `dir` (`row`, `col`, `grid`, `stack`), `gap`, `pad`, `weight` (flex share), `size` (fixed extent along the parent's direction), `cols`, `rows`, `col`, `row`, `colspan`, `rowspan`, `align`; and the optional **per-class hints** `cell` and `gpu`, objects with the same keys plus `hidden` and `order`, used instead of the base values by that renderer class (6.13). |
 | `children` | child nodes laid out by `layout.dir`. |
 | `fallback` | ordered widget names to try when the client lacks `widget` (6.5). |
 | `show_if` | expression; the node is shown only while it evaluates to `true`. |
@@ -70,7 +70,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `gauge` | round or arc gauge | `value`*, `max`, `label` | – | `bar` |
 | `graph` | rolling history of a value | `value`*, `min`, `max`, `samples`, `label` | – | `bar` |
 | `lights` *(optional)* | decorative status lights | `count`, `tone`, `pattern` | – | nothing drawn |
-| `button` | a button | `text`*, `tone`, `enabled`, `hold_ms` (press and hold this long before `click` fires: the transporter's energize) | `click` | – |
+| `button` | a button | `text`*, `tone`, `enabled`, `hold_ms` (press and hold this long before `click` fires: the transporter's energize), `key` (a mnemonic letter for keyboard use, 6.12) | `click` | – |
 | `toggle` | on/off | `text`*, `value`* | `change` | `button` |
 | `slider` | a number in a range | `value`*, `min`, `max`, `step`, `label` | `change` (`$value` = number) | `button` |
 | `joystick` *(optional)* | 2-axis stick plus throttle, for pointer and touch clients | `label` | `change`, `release` (`$value` = `{yaw,pitch,throttle}`) | `helm-controls` |
@@ -166,7 +166,7 @@ There are exactly two renderer classes (7.1). Both implement the whole core widg
 | Surface | a WebGL scene (theme renderers; the Lua themes stay trusted local code selected by `theme`) | a character grid with 24-bit colours; panels from the layout engine (`/layout`, `/panel`) |
 | Widgets | all core widgets and the optional `joystick`, `scope`, `lights` | all core widgets (the helm is `helm-controls`: **gtf has no joystick**); `viewscreen` and `schematic` drawn by the rasteriser into cells (7.3); `scope` falls back to `radar`, `lights` omitted |
 | Pictures | Canvas2D → offscreen canvas → texture (7.4) | `internal/raster` → half-blocks (7.3) |
-| Interaction | mouse, touch, keyboard | keyboard first, mouse where the terminal reports it |
+| Interaction | mouse, touch, keyboard | **keyboard first** (a focus mode, 6.12); mouse an optional enhancement where the terminal reports it |
 | Shaders, bloom, 60 fps motion, fonts | yes, theme-dependent | not applicable; packs never require them |
 | Text pane | the real DOM text pane, always visible | the real scrollback region, always visible |
 
@@ -188,3 +188,33 @@ The five consoles built in SquatClient's LCARS work (and the helm) are specified
 The joystick is **optional** and belongs only to consoles that fly or aim the ship (helm; optionally tactical aiming). A pack's helm screen declares the chain `joystick → helm-controls`, maps **every** `helm-controls` event as well as the joystick's (the validator enforces this), and is therefore fully operable with `helm-controls` alone, which is what gtf uses.
 
 *Terminal convenience (outside the protocol).* A terminal client such as gtf MAY bind keys of its own (arrow keys nudging the heading, `+`/`-` changing speed) as a convenience; they just send the ordinary commands (`helm.heading`, `helm.speed`) and are not a widget requirement, not tested, and not part of any pack. A damage-control screen is about assigning teams and has none.
+
+## 6.12 The cell renderer's interaction model (normative for `cell`)
+
+1. **Keyboard first.** Every screen MUST be operable with the keyboard alone. The **input line always works and is never taken over**: typing, Enter, history and completion behave exactly as without CMCP.
+2. **Focus mode.** The client has a **focus mode** for the graphical panels, entered by a **rebindable key**: by default **Tab when the input line is empty** (with text in the line Tab keeps its completion meaning); a key rebound to something else (say F2) enters focus mode whatever the line holds. Keys are rebindable with TinyFugue-style key bindings. Inside focus mode:
+   - **Tab / Shift+Tab** move between panels (wrapping); a panel is a focusable widget, in layout order unless `layout.cell.order` says otherwise;
+   - **arrows** move within lists and tables (up/down) and adjust sliders (left/down −, right/up +); **`+` / `-`** also adjust sliders;
+   - **Enter** activates (the selected row's `select`, the focused button's `click`); a `hold_ms` button is activated by pressing its key **three times within two seconds** (the terminal's equivalent of holding);
+   - every button and toggle has a **mnemonic letter** (shown in the label, for example `[A]CK`): the pack's `key` prop, else assigned automatically (6.12.1); pressing it activates the control;
+   - **Esc** returns to the input line, and so does any **unbound printable key**, which is then typed there (so typing is never blocked).
+3. **No Shift+Arrow and no Alt+Arrow.** Terminals, tmux and macOS Terminal often swallow them; they are **never bound by default** and a pack must not rely on them.
+4. **Every action equals a typeable command and echoes it.** Activating a control sends exactly the verb a pointer click would send and **echoes the typed form** to the output pane (4.5), so keyboard players learn the commands.
+5. **Mouse is an optional enhancement.** Terminals report clicks through xterm SGR mouse reporting (mode 1006) and support varies (tmux, SSH, Terminal.app). The client advertises `Hello.input.mouse: true` **only** when it has enabled reporting **and verified that events arrive**; the MTTS mouse-tracking bit (16) is the telnet-level signal. The server never assumes a pointer; a screen is complete without one.
+6. `Hello.input` (2.3) is for **presentation hints only**: whether to offer pointer-only widgets (a `sector-map` click to plot, a drag), whether a stick may stream at its full rate, whether to show touch-sized controls.
+7. A terminal gtf MAY bind further keys of its own (arrows nudging the heading, `+`/`-` changing speed) as a convenience; they only send ordinary commands and are not part of any pack.
+
+### 6.12.1 Automatic mnemonics
+
+For the focusable controls of one screen, in focus order: controls with an explicit `key` get it first (a later duplicate loses); every other control takes the **first letter of its text (a-z, 0-9, case-insensitive) not yet used** on the screen and not reserved by the client; if its text has no free letter it takes the first free character of `a-z0-9`; if all are used it has none (reachable by Tab and Enter). Vectors: `conformance/mnemonics.json`; the focus model itself (Tab on an empty line, wrapping, Esc, unbound keys, rebinding, Shift/Alt arrows never bound): `conformance/focus.json`.
+
+## 6.13 Per-class layout hints and reflow
+
+The **same screen definition** serves both renderer classes; each class **reflows** it for its surface. Where the automatic arrangement is poor, a node's `layout` may carry optional hints for one class:
+
+```json
+"layout": {"dir": "row", "weight": 2, "cell": {"dir": "col", "order": 1}, "gpu": {"order": 0}}
+```
+`layout.cell` and `layout.gpu` use the keys of `layout` plus `hidden` (omit this node in that class: a decorative panel in an 80×24 terminal) and `order` (position among siblings in that class; the cell renderer's default focus order). A renderer applies, in order: (1) its class's hints, (2) the base `layout` values, (3) **automatic reflow**. Automatic reflow: a row whose children's minimum widths do not fit the container is stacked into a column; a panel that still does not fit is given a scrollable region; the **`textport` always keeps at least 8 rows (or a quarter of the height, whichever is larger)** and the real input line is never covered. A hint for the other class, or an unknown key, is ignored. Minimum sizes are the client's business (a bar needs a few cells, a table its columns).
+
+**Acceptance (E15).** The geometry test runs in both classes; in the `cell` class every screen is also run **keyboard-only** (focus mode reaches every control; every action echoes its typed form); `Hello.input.mouse` is true only when verified.

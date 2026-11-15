@@ -55,6 +55,29 @@
       ],
       "description": "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."
     },
+    "input": {
+      "type": "object",
+      "properties": {
+        "mouse": {
+          "type": "boolean",
+          "description": "true ONLY when the client has enabled pointer reporting and verified that events arrive"
+        },
+        "keyboard": {
+          "const": true,
+          "description": "always true"
+        },
+        "gamepad": {
+          "type": "boolean"
+        },
+        "touch": {
+          "type": "boolean"
+        },
+        "drag_drop": {
+          "type": "boolean"
+        }
+      },
+      "description": "input devices, for presentation hints only (spec/06.12); a squatter sends the union of its peers"
+    },
     "context": {
       "type": "boolean",
       "description": "true: the client implements the context stack (Cobra.Context, spec/03.3). Without it the server sends only Cobra.Console."

@@ -678,6 +678,29 @@ def run_conformance():
             fail("art:zone_matches %r" % v)
         else:
             ok()
+    # mnemonics.json and focus.json (the cell renderer's keyboard model)
+    for v in load(os.path.join(cdir, "mnemonics.json"))["vectors"]:
+        got = ref.assign_mnemonics(v["controls"], v.get("reserved"))
+        if got != v["expect"]:
+            fail("mnemonics:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    fj = load(os.path.join(cdir, "focus.json"))
+    for sc in fj["scenarios"]:
+        fm = ref.FocusModel(fj["panels"], fj["mnemonics"], sc.get("focus_key", "tab"))
+        for i, st in enumerate(sc["steps"]):
+            got = fm.key(st["key"], st.get("line_empty", True))
+            if got != st["expect"]:
+                fail("focus:%s step %d key %s got %r expected %r" % (sc["name"], i + 1, st["key"], got, st["expect"]))
+            else:
+                ok()
+    # Hello.input: keyboard is always true
+    for p_ in glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Hello--*.json")):
+        inp = load(p_)["payload"].get("input")
+        if inp is not None and inp.get("keyboard") is not True:
+            fail("%s: Hello.input.keyboard must be true" % os.path.basename(p_))
+        else:
+            ok()
     # malformed.json (frame level)
     for v in load(os.path.join(cdir, "malformed.json"))["vectors"]:
         got = ref.split_frames(bytes.fromhex(v["hex"].replace(" ", "")), max_len=v.get("max", ref.DEFAULT_MAX))

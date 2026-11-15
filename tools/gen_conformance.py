@@ -834,4 +834,34 @@ dump("art-lookup.json", {
               {"class": "Marauder", "expect": ["marauder", "default"]}],
     "zone_matches": [{"zone": "port_nacelle", "system": "Port_Nacelle", "expect": True}, {"zone": "hull", "system": "Hull", "expect": True},
                      {"zone": "port_nacelle", "system": "Starboard_Nacelle", "expect": False}]})
+dump("mnemonics.json", {
+    "description": "Automatic mnemonic letters for the focusable controls of one screen (spec/06.12), in focus order. Explicit 'key' values are honoured first (a later duplicate loses); others take the first unused letter of their text (a-z0-9, case-insensitive), else the first free character of a-z0-9, else null.",
+    "vectors": [
+        {"name": "orders-board", "controls": [{"id": "ack", "text": "ACK"}, {"id": "done", "text": "DONE"}, {"id": "reject", "text": "REJECT"}, {"id": "accept", "text": "ACCEPT"}, {"id": "deny", "text": "DENY"}],
+         "expect": {"ack": "a", "done": "d", "reject": "r", "accept": "c", "deny": "e"}},
+        {"name": "explicit-key-wins", "controls": [{"id": "stop", "text": "STOP"}, {"id": "shields", "text": "SHIELDS UP", "key": "s"}],
+         "expect": {"stop": "t", "shields": "s"}},
+        {"name": "duplicate-explicit-loses", "controls": [{"id": "a", "text": "Alpha", "key": "x"}, {"id": "b", "text": "Bravo", "key": "x"}], "expect": {"a": "x", "b": "b"}},
+        {"name": "reserved-letters-skipped", "controls": [{"id": "quit", "text": "QUIT"}], "reserved": ["q"], "expect": {"quit": "u"}},
+        {"name": "falls-to-the-pool", "controls": [{"id": "a", "text": "a"}, {"id": "b", "text": "a"}], "expect": {"a": "a", "b": "b"}},
+        {"name": "no-letters-in-text", "controls": [{"id": "g", "text": "++"}], "expect": {"g": "a"}},
+        {"name": "case-insensitive", "controls": [{"id": "x", "text": "Fire"}, {"id": "y", "text": "FUEL"}], "expect": {"x": "f", "y": "u"}}]})
+FOCUS_PANELS = [{"id": "orders", "kind": "list"}, {"id": "power", "kind": "slider"}, {"id": "done", "kind": "button"}]
+dump("focus.json", {
+    "description": "Keyboard model of the cell renderer (spec/06.12). The input line always works. Tab with an EMPTY input line enters focus mode (a rebindable key enters it always); in focus mode Tab/Shift+Tab move between panels (wrapping), arrows move within lists and adjust sliders, +/- adjust sliders, Enter activates, a mnemonic letter presses its button, Esc returns to the input line, an unbound printable key leaves focus and is typed. Shift/Alt arrows are never bound.",
+    "panels": FOCUS_PANELS, "mnemonics": {"done": "d"},
+    "scenarios": [
+        {"name": "tab-on-empty-line-enters-focus", "steps": [{"key": "tab", "line_empty": True, "expect": ["enter_focus", "focus:orders"]}]},
+        {"name": "tab-with-text-stays-in-the-input-line", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "a", "expect": ["input:a"]}]},
+        {"name": "cycle-and-wrap", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "tab", "expect": ["focus:power"]}, {"key": "tab", "expect": ["focus:done"]},
+                                            {"key": "tab", "expect": ["focus:orders"]}, {"key": "shift_tab", "expect": ["focus:done"]}]},
+        {"name": "esc-returns-to-the-input-line", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "esc", "expect": ["leave_focus"]}, {"key": "enter", "expect": ["input:enter"]}]},
+        {"name": "list-and-slider-keys", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "down", "expect": ["move:+1"]}, {"key": "up", "expect": ["move:-1"]},
+                                                  {"key": "enter", "expect": ["activate:orders"]}, {"key": "+", "expect": ["ignore"]},
+                                                  {"key": "tab", "expect": ["focus:power"]}, {"key": "+", "expect": ["adjust:+1"]}, {"key": "left", "expect": ["adjust:-1"]}, {"key": "-", "expect": ["adjust:-1"]}]},
+        {"name": "mnemonic-presses-a-button", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "d", "expect": ["press:done"]}]},
+        {"name": "unbound-printable-key-is-typed", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "z", "expect": ["leave_focus", "input:z"]}, {"key": "tab", "line_empty": False, "expect": ["input:tab"]}]},
+        {"name": "shift-and-alt-arrows-are-never-bound", "steps": [{"key": "shift_up", "expect": ["input:shift_up"]}, {"key": "tab", "expect": ["enter_focus", "focus:orders"]},
+                                                                  {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
+        {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
 print("conformance written")

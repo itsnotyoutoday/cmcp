@@ -1,0 +1,135 @@
+{
+ "description": "Automatic mnemonic letters for the focusable controls of one screen (spec/06.12), in focus order. Explicit 'key' values are honoured first (a later duplicate loses); others take the first unused letter of their text (a-z0-9, case-insensitive), else the first free character of a-z0-9, else null.",
+ "vectors": [
+  {
+   "name": "orders-board",
+   "controls": [
+    {
+     "id": "ack",
+     "text": "ACK"
+    },
+    {
+     "id": "done",
+     "text": "DONE"
+    },
+    {
+     "id": "reject",
+     "text": "REJECT"
+    },
+    {
+     "id": "accept",
+     "text": "ACCEPT"
+    },
+    {
+     "id": "deny",
+     "text": "DENY"
+    }
+   ],
+   "expect": {
+    "ack": "a",
+    "done": "d",
+    "reject": "r",
+    "accept": "c",
+    "deny": "e"
+   }
+  },
+  {
+   "name": "explicit-key-wins",
+   "controls": [
+    {
+     "id": "stop",
+     "text": "STOP"
+    },
+    {
+     "id": "shields",
+     "text": "SHIELDS UP",
+     "key": "s"
+    }
+   ],
+   "expect": {
+    "stop": "t",
+    "shields": "s"
+   }
+  },
+  {
+   "name": "duplicate-explicit-loses",
+   "controls": [
+    {
+     "id": "a",
+     "text": "Alpha",
+     "key": "x"
+    },
+    {
+     "id": "b",
+     "text": "Bravo",
+     "key": "x"
+    }
+   ],
+   "expect": {
+    "a": "x",
+    "b": "b"
+   }
+  },
+  {
+   "name": "reserved-letters-skipped",
+   "controls": [
+    {
+     "id": "quit",
+     "text": "QUIT"
+    }
+   ],
+   "reserved": [
+    "q"
+   ],
+   "expect": {
+    "quit": "u"
+   }
+  },
+  {
+   "name": "falls-to-the-pool",
+   "controls": [
+    {
+     "id": "a",
+     "text": "a"
+    },
+    {
+     "id": "b",
+     "text": "a"
+    }
+   ],
+   "expect": {
+    "a": "a",
+    "b": "b"
+   }
+  },
+  {
+   "name": "no-letters-in-text",
+   "controls": [
+    {
+     "id": "g",
+     "text": "++"
+    }
+   ],
+   "expect": {
+    "g": "a"
+   }
+  },
+  {
+   "name": "case-insensitive",
+   "controls": [
+    {
+     "id": "x",
+     "text": "Fire"
+    },
+    {
+     "id": "y",
+     "text": "FUEL"
+    }
+   ],
+   "expect": {
+    "x": "f",
+    "y": "u"
+   }
+  }
+ ]
+}
