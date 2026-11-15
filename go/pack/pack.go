@@ -8,6 +8,63 @@ type Layout struct {
 	HasSize                                bool
 	Cols, Rows, Col, Row, ColSpan, RowSpan int
 	Align                                  string
+	// Cell and GPU are per-class hints (spec 6.13): the same keys as the layout plus Hidden and Order.
+	// A hint for the other class is ignored; Bind applies the hint of Caps.Class over the base values.
+	Cell, GPU *LayoutHint
+}
+
+// LayoutHint is layout.cell or layout.gpu. Nil pointers mean "not set" (the base value applies).
+type LayoutHint struct {
+	Dir                                    *string
+	Gap, Pad, Weight, Size                 *float64
+	Cols, Rows, Col, Row, ColSpan, RowSpan *int
+	Align                                  *string
+	Hidden                                 bool // omit this node in this class
+	Order                                  *int // position among siblings in this class; the cell renderer's default focus order
+}
+
+// apply overlays the hint on a layout (hints first, then base values: spec 6.13).
+func (h *LayoutHint) apply(l Layout) Layout {
+	if h == nil {
+		return l
+	}
+	if h.Dir != nil {
+		l.Dir = *h.Dir
+	}
+	if h.Gap != nil {
+		l.Gap = *h.Gap
+	}
+	if h.Pad != nil {
+		l.Pad = *h.Pad
+	}
+	if h.Weight != nil {
+		l.Weight = *h.Weight
+	}
+	if h.Size != nil {
+		l.Size, l.HasSize = *h.Size, true
+	}
+	if h.Cols != nil {
+		l.Cols = *h.Cols
+	}
+	if h.Rows != nil {
+		l.Rows = *h.Rows
+	}
+	if h.Col != nil {
+		l.Col = *h.Col
+	}
+	if h.Row != nil {
+		l.Row = *h.Row
+	}
+	if h.ColSpan != nil {
+		l.ColSpan = *h.ColSpan
+	}
+	if h.RowSpan != nil {
+		l.RowSpan = *h.RowSpan
+	}
+	if h.Align != nil {
+		l.Align = *h.Align
+	}
+	return l
 }
 
 // ActionKind is one of the four action forms (spec 6.9).

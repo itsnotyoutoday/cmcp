@@ -49,6 +49,8 @@ type Config struct {
 	Audio         *msg.Audio // nil: no sound
 	Packs         *msg.HelloPacks
 	Peers         []msg.Peer // squatter only
+	// Input announces the input devices (keyboard is forced true). nil: not announced.
+	Input *msg.Input
 
 	// MaxBody is Hello.max: the largest body this client accepts (0 = 16384).
 	MaxBody int
@@ -329,6 +331,11 @@ func (c *Client) hello() msg.Hello {
 		Audio:   c.cfg.Audio,
 		Peers:   c.cfg.Peers,
 		Context: !c.cfg.NoContext,
+	}
+	if c.cfg.Input != nil {
+		in := *c.cfg.Input
+		in.Keyboard = true
+		h.Input = &in
 	}
 	if c.cfg.MaxBody != 0 {
 		h.Max = frame.ClampMax(c.cfg.MaxBody)

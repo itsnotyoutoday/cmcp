@@ -62,6 +62,7 @@ type PeerCaps struct {
 	Audio   *msg.Audio
 	Packs   *msg.HelloPacks
 	Context bool
+	Input   *msg.Input
 }
 
 // CombineCaps computes the upstream Hello of a squatter from its peers' capabilities (spec 2.7):
@@ -71,13 +72,22 @@ type PeerCaps struct {
 func CombineCaps(base msg.Hello, peers []PeerCaps) msg.Hello {
 	h := base
 	h.Context = true
-	h.Render, h.Widgets, h.Audio, h.Packs, h.Themes, h.Peers = nil, nil, &msg.Audio{Play: false}, nil, nil, nil
+	h.Render, h.Widgets, h.Audio, h.Packs, h.Themes, h.Peers, h.Input = nil, nil, &msg.Audio{Play: false}, nil, nil, nil, nil
 	themes := map[string]bool{}
 	formats := map[string]bool{}
 	pf := map[int]bool{}
 	cache := map[string]msg.CacheEntry{}
 	for _, p := range peers {
 		h.Peers = append(h.Peers, p.Peer)
+		if p.Input != nil {
+			if h.Input == nil {
+				h.Input = &msg.Input{Keyboard: true}
+			}
+			h.Input.Mouse = h.Input.Mouse || p.Input.Mouse
+			h.Input.Gamepad = h.Input.Gamepad || p.Input.Gamepad
+			h.Input.Touch = h.Input.Touch || p.Input.Touch
+			h.Input.DragDrop = h.Input.DragDrop || p.Input.DragDrop
+		}
 		if p.Render != nil {
 			if h.Render == nil || (p.Render.Kind == "gpu" && h.Render.Kind != "gpu") {
 				r := *p.Render

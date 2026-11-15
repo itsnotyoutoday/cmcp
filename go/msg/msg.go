@@ -150,6 +150,16 @@ type Peer struct {
 	Widgets map[string]int `json:"widgets,omitempty"`
 }
 
+// Input says which input devices the client has, for presentation hints only (spec 6.12).
+// Keyboard is always true; Mouse only when pointer reporting is enabled AND verified.
+type Input struct {
+	Mouse    bool `json:"mouse,omitempty"`
+	Keyboard bool `json:"keyboard"`
+	Gamepad  bool `json:"gamepad,omitempty"`
+	Touch    bool `json:"touch,omitempty"`
+	DragDrop bool `json:"drag_drop,omitempty"`
+}
+
 // Hello is Cobra.Hello (spec 2.3).
 type Hello struct {
 	Proto   int            `json:"proto"`
@@ -164,6 +174,7 @@ type Hello struct {
 	// Context: the client implements the context stack (Cobra.Context, spec 3.3). Without it the server
 	// sends only Cobra.Console.
 	Context bool            `json:"context,omitempty"`
+	Input   *Input          `json:"input,omitempty"`
 	Voice   json.RawMessage `json:"voice,omitempty"` // reserved (spec 17); ignored by v1
 	Peers   []Peer          `json:"peers,omitempty"`
 }

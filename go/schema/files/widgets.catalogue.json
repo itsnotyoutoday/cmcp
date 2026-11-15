@@ -193,6 +193,10 @@
         "hold_ms": {
           "type": "integer",
           "doc": "press and hold this long before click fires (the transporter's energize control)"
+        },
+        "key": {
+          "type": "string",
+          "doc": "mnemonic letter for keyboard operation (one character a-z or 0-9); assigned automatically when absent (spec/06.12)"
         }
       },
       "events": [
@@ -210,6 +214,10 @@
         "value": {
           "type": "boolean",
           "required": true
+        },
+        "key": {
+          "type": "string",
+          "doc": "mnemonic letter (see button)"
         }
       },
       "events": [

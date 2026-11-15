@@ -354,6 +354,8 @@ func (b *builder) node(m map[string]any, depth int, path string) (*Node, error) 
 			Cols: int(num(l["cols"])), Rows: int(num(l["rows"])), Col: int(num(l["col"])), Row: int(num(l["row"])),
 			ColSpan: int(num(l["colspan"])), RowSpan: int(num(l["rowspan"])), Align: str(l["align"])}
 		_, n.Layout.HasSize = l["size"]
+		n.Layout.Cell = parseHint(l["cell"])
+		n.Layout.GPU = parseHint(l["gpu"])
 	}
 	if ch, ok := m["children"].([]any); ok {
 		for i, c := range ch {
@@ -459,4 +461,36 @@ func fallbackHasEvent(fallback []string, ev string) bool {
 		}
 	}
 	return false
+}
+
+func parseHint(v any) *LayoutHint {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil
+	}
+	h := &LayoutHint{}
+	f := func(k string) *float64 {
+		if x, ok := m[k].(float64); ok {
+			return &x
+		}
+		return nil
+	}
+	i := func(k string) *int {
+		if x, ok := m[k].(float64); ok {
+			n := int(x)
+			return &n
+		}
+		return nil
+	}
+	if d, ok := m["dir"].(string); ok {
+		h.Dir = &d
+	}
+	if a, ok := m["align"].(string); ok {
+		h.Align = &a
+	}
+	h.Gap, h.Pad, h.Weight, h.Size = f("gap"), f("pad"), f("weight"), f("size")
+	h.Cols, h.Rows, h.Col, h.Row, h.ColSpan, h.RowSpan = i("cols"), i("rows"), i("col"), i("row"), i("colspan"), i("rowspan")
+	h.Hidden, _ = m["hidden"].(bool)
+	h.Order = i("order")
+	return h
 }
