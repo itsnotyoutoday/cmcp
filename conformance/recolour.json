@@ -1,0 +1,738 @@
+{
+ "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; a pulsing theme (alert_pulse) pulses the frame on red + full, slower in calm mode, not at all under reduced motion.",
+ "normal": {
+  "p": "#4fe39a",
+  "s": "#9fd9b8",
+  "t": "#2f9f78",
+  "q": "#1f6a52",
+  "x": "#e8a63a",
+  "r": "#c47a2c",
+  "k": "#7fc7a5",
+  "bg": "#020805"
+ },
+ "red": {
+  "p": "#ff7a3a",
+  "s": "#ffb48a",
+  "t": "#c4542a",
+  "q": "#7a2a18",
+  "x": "#ffcf5a",
+  "r": "#ff5a2a",
+  "k": "#ffa070",
+  "bg": "#0e0502"
+ },
+ "yellow": {
+  "p": "#ffd24a",
+  "s": "#ffe08a",
+  "t": "#b08a20",
+  "q": "#6a5210",
+  "x": "#fff0a0",
+  "r": "#ffcc00",
+  "k": "#ffe070",
+  "bg": "#0e0a02"
+ },
+ "theme_edge": "#ff7a3a",
+ "edge_roles": [
+  "r",
+  "x"
+ ],
+ "effective": [
+  {
+   "player": null,
+   "theme": "full",
+   "expect": "full"
+  },
+  {
+   "player": null,
+   "theme": "edge",
+   "expect": "edge"
+  },
+  {
+   "player": null,
+   "theme": "off",
+   "expect": "off"
+  },
+  {
+   "player": "theme",
+   "theme": "full",
+   "expect": "full"
+  },
+  {
+   "player": "theme",
+   "theme": "edge",
+   "expect": "edge"
+  },
+  {
+   "player": "theme",
+   "theme": "off",
+   "expect": "off"
+  },
+  {
+   "player": "full",
+   "theme": "full",
+   "expect": "full"
+  },
+  {
+   "player": "full",
+   "theme": "edge",
+   "expect": "full"
+  },
+  {
+   "player": "full",
+   "theme": "off",
+   "expect": "full"
+  },
+  {
+   "player": "edge",
+   "theme": "full",
+   "expect": "edge"
+  },
+  {
+   "player": "edge",
+   "theme": "edge",
+   "expect": "edge"
+  },
+  {
+   "player": "edge",
+   "theme": "off",
+   "expect": "edge"
+  },
+  {
+   "player": "off",
+   "theme": "full",
+   "expect": "off"
+  },
+  {
+   "player": "off",
+   "theme": "edge",
+   "expect": "off"
+  },
+  {
+   "player": "off",
+   "theme": "off",
+   "expect": "off"
+  }
+ ],
+ "palettes": [
+  {
+   "name": "full-green",
+   "mode": "full",
+   "alert": "green",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "full-green-with-yellow-set",
+   "mode": "full",
+   "alert": "green",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "full-yellow",
+   "mode": "full",
+   "alert": "yellow",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ffcc33"
+  },
+  {
+   "name": "full-yellow-with-yellow-set",
+   "mode": "full",
+   "alert": "yellow",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#fff0a0",
+    "r": "#ffcc00",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ffcc00"
+  },
+  {
+   "name": "full-red",
+   "mode": "full",
+   "alert": "red",
+   "yellow": false,
+   "expect": {
+    "p": "#ff7a3a",
+    "s": "#ffb48a",
+    "t": "#c4542a",
+    "q": "#7a2a18",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#ffa070",
+    "bg": "#0e0502"
+   },
+   "edge": "#ff7a3a"
+  },
+  {
+   "name": "full-red-with-yellow-set",
+   "mode": "full",
+   "alert": "red",
+   "yellow": true,
+   "expect": {
+    "p": "#ff7a3a",
+    "s": "#ffb48a",
+    "t": "#c4542a",
+    "q": "#7a2a18",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#ffa070",
+    "bg": "#0e0502"
+   },
+   "edge": "#ff7a3a"
+  },
+  {
+   "name": "edge-green",
+   "mode": "edge",
+   "alert": "green",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "edge-green-with-yellow-set",
+   "mode": "edge",
+   "alert": "green",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "edge-yellow",
+   "mode": "edge",
+   "alert": "yellow",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ffcc33"
+  },
+  {
+   "name": "edge-yellow-with-yellow-set",
+   "mode": "edge",
+   "alert": "yellow",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#fff0a0",
+    "r": "#ffcc00",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ffcc00"
+  },
+  {
+   "name": "edge-red",
+   "mode": "edge",
+   "alert": "red",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ff7a3a"
+  },
+  {
+   "name": "edge-red-with-yellow-set",
+   "mode": "edge",
+   "alert": "red",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#ffcf5a",
+    "r": "#ff5a2a",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": "#ff7a3a"
+  },
+  {
+   "name": "off-green",
+   "mode": "off",
+   "alert": "green",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "off-green-with-yellow-set",
+   "mode": "off",
+   "alert": "green",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "off-yellow",
+   "mode": "off",
+   "alert": "yellow",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "off-yellow-with-yellow-set",
+   "mode": "off",
+   "alert": "yellow",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "off-red",
+   "mode": "off",
+   "alert": "red",
+   "yellow": false,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  },
+  {
+   "name": "off-red-with-yellow-set",
+   "mode": "off",
+   "alert": "red",
+   "yellow": true,
+   "expect": {
+    "p": "#4fe39a",
+    "s": "#9fd9b8",
+    "t": "#2f9f78",
+    "q": "#1f6a52",
+    "x": "#e8a63a",
+    "r": "#c47a2c",
+    "k": "#7fc7a5",
+    "bg": "#020805"
+   },
+   "edge": null
+  }
+ ],
+ "plans": [
+  {
+   "name": "full-yellow",
+   "alert": "yellow",
+   "mode": "full",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 800,
+    "pulse": false
+   }
+  },
+  {
+   "name": "full-yellow-calm",
+   "alert": "yellow",
+   "mode": "full",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 2000,
+    "pulse": false
+   }
+  },
+  {
+   "name": "full-yellow-reduced",
+   "alert": "yellow",
+   "mode": "full",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 0,
+    "pulse": false
+   }
+  },
+  {
+   "name": "full-red",
+   "alert": "red",
+   "mode": "full",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": "all",
+    "ease_ms": 800,
+    "pulse": true
+   }
+  },
+  {
+   "name": "full-red-calm",
+   "alert": "red",
+   "mode": "full",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": "all",
+    "ease_ms": 2000,
+    "pulse": true
+   }
+  },
+  {
+   "name": "full-red-reduced",
+   "alert": "red",
+   "mode": "full",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": "all",
+    "ease_ms": 0,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-yellow",
+   "alert": "yellow",
+   "mode": "edge",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 800,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-yellow-calm",
+   "alert": "yellow",
+   "mode": "edge",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 2000,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-yellow-reduced",
+   "alert": "yellow",
+   "mode": "edge",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "yellow",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 0,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-red",
+   "alert": "red",
+   "mode": "edge",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 800,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-red-calm",
+   "alert": "red",
+   "mode": "edge",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 2000,
+    "pulse": false
+   }
+  },
+  {
+   "name": "edge-red-reduced",
+   "alert": "red",
+   "mode": "edge",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "red",
+    "roles": [
+     "r",
+     "x"
+    ],
+    "ease_ms": 0,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-yellow",
+   "alert": "yellow",
+   "mode": "off",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 800,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-yellow-calm",
+   "alert": "yellow",
+   "mode": "off",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 2000,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-yellow-reduced",
+   "alert": "yellow",
+   "mode": "off",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 0,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-red",
+   "alert": "red",
+   "mode": "off",
+   "calm": false,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 800,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-red-calm",
+   "alert": "red",
+   "mode": "off",
+   "calm": true,
+   "reduced": false,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 2000,
+    "pulse": false
+   }
+  },
+  {
+   "name": "off-red-reduced",
+   "alert": "red",
+   "mode": "off",
+   "calm": false,
+   "reduced": true,
+   "pulse": true,
+   "expect": {
+    "set": "normal",
+    "roles": [],
+    "ease_ms": 0,
+    "pulse": false
+   }
+  }
+ ],
+ "reference_themes": {
+  "tng": [
+   "full",
+   false
+  ],
+  "soft": [
+   "full",
+   false
+  ],
+  "ops": [
+   "full",
+   false
+  ],
+  "tos": [
+   "full",
+   false
+  ],
+  "klingon": [
+   "full",
+   true
+  ],
+  "romulan": [
+   "edge",
+   false
+  ],
+  "ferengi": [
+   "edge",
+   false
+  ],
+  "frontier": [
+   "full",
+   false
+  ]
+ }
+}

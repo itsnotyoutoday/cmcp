@@ -1116,6 +1116,44 @@ def run_conformance():
     for f_ in nj["fade"]:
         if ref.notice_fade_ms(f_["reduced"]) != f_["expect"]:
             fail("notices: fade")
+    # recolour.json (19.3)
+    rcj = load(os.path.join(cdir, "recolour.json"))
+    for c_ in rcj["effective"]:
+        if ref.effective_recolour(c_["player"], c_["theme"]) != c_["expect"]:
+            fail("recolour: effective %r" % c_)
+        else:
+            ok()
+    for c_ in rcj["palettes"]:
+        y_ = rcj["yellow"] if c_["yellow"] else None
+        pal_ = ref.alert_palette(rcj["normal"], rcj["red"], c_["mode"], c_["alert"], y_)
+        if pal_ != c_["expect"] or ref.alert_edge_colour(rcj["theme_edge"], c_["mode"], c_["alert"], y_) != c_["edge"]:
+            fail("recolour:%s" % c_["name"])
+        else:
+            changed = {k for k in pal_ if pal_[k] != rcj["normal"][k]}
+            if c_["mode"] == "edge" and c_["alert"] == "red" and not changed <= set(rcj["edge_roles"]):
+                fail("recolour:%s: edge mode changed roles outside r and x" % c_["name"])
+            elif c_["alert"] == "yellow" and c_["mode"] != "off" and not changed <= set(rcj["edge_roles"]):
+                fail("recolour:%s: yellow is edge-style in every theme" % c_["name"])
+            elif c_["mode"] == "off" and changed:
+                fail("recolour:%s: off never recolours" % c_["name"])
+            else:
+                ok()
+    for c_ in rcj["plans"]:
+        if ref.alert_plan(c_["alert"], c_["mode"], c_["calm"], c_["reduced"], 800, c_["pulse"]) != c_["expect"]:
+            fail("recolour plan:%s" % c_["name"])
+        else:
+            ok()
+    for tid_, (mode_, pulse_) in rcj["reference_themes"].items():
+        for suf_ in ("", ".gpu", ".cell"):
+            th_ = load(os.path.join(ROOT, "examples", "themes", tid_ + suf_ + ".json"))
+            if th_.get("alert_recolour") != mode_ or bool(th_.get("alert_pulse", False)) != pulse_:
+                fail("recolour: %s%s alert_recolour/alert_pulse differ from the owner decision" % (tid_, suf_))
+            else:
+                ok()
+            if "cell" in th_:
+                seg_ = [sg for sg in th_["cell"]["status"]["segments"] if sg["kind"] == "alert"]
+                if not seg_ or seg_[0].get("role") != "r":
+                    fail("recolour: %s%s cell alert pill must use role r" % (tid_, suf_))
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

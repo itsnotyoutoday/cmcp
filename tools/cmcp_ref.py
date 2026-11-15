@@ -1978,6 +1978,8 @@ def theme_problems(t, size=0):
                 if not (ctl["x"] + ctl["w"] <= px or px + pw <= ctl["x"] or ctl["y"] + ctl["h"] <= py or py + ph <= ctl["y"]):
                     out.append("%s overlaps a textport rectangle" % nm)
                     break
+        if al and al.get("role", "r") != "r":
+            out.append("alert control must use role r (the alert recolour, 19.3)")
         if lg and "label" not in lg:
             out.append("log toggle without labels")
         if lg:
@@ -2443,3 +2445,50 @@ def notice_run(events, samples):
         else:
             out[t] = nl.text_at(t)
     return out, nl.log
+
+
+# ----------------------------------------------------------------------------- the alert recolour (spec 19.3, 6.17)
+RECOLOUR_MODES = ("full", "edge", "off")
+EDGE_ROLES = ("r", "x")          # edge mode: the alert pill/segment (role r) and the title accent (role x) take the alert colours
+YELLOW_EDGE_DEFAULT = "#ffcc33"
+
+
+def effective_recolour(player, theme_field="full"):
+    """The player setting `alert_recolour` = theme (DEFAULT: use the theme's field) | full | edge | off, in both render classes."""
+    return theme_field if player in (None, "theme") else player
+
+
+def alert_palette(normal, red, mode, alert, yellow=None):
+    """The palette in effect for an alert level. green: normal. off: normal always. red + full: the whole red set. red + edge: normal with
+    ONLY the EDGE_ROLES swapped to the red set. yellow: EDGE style in every theme (even when the mode is full), taking the theme's yellow
+    set if it has one, else the red set, for the EDGE_ROLES only. The frame edge (gpu `alert_edge`, the textport frame, the cell port
+    border) is drawn in the alert colour whenever the mode is not off and the alert is not green (alert_edge_colour)."""
+    if alert not in ("red", "yellow") or mode == "off":
+        return dict(normal)
+    if alert == "red" and mode == "full":
+        return dict(red)
+    src = (yellow or red) if alert == "yellow" else red
+    out = dict(normal)
+    for r_ in EDGE_ROLES:
+        out[r_] = src[r_]
+    return out
+
+
+def alert_edge_colour(theme_edge, mode, alert, yellow=None):
+    """The colour of the alert edge, or None when it is not drawn."""
+    if mode == "off" or alert not in ("red", "yellow"):
+        return None
+    if alert == "yellow":
+        return (yellow or {}).get("r", YELLOW_EDGE_DEFAULT)
+    return theme_edge
+
+
+def alert_plan(alert, mode, calm=False, reduced=False, alert_ms=800, pulse=False):
+    """How the recolour is applied: the palette SET and the ROLES that change, the easing time (alert_ms; calm x2.5; reduced motion: instant),
+    and whether the frame pulses (a theme with alert_pulse, red alert, full mode: the pulse slows in calm mode and stops under reduced motion)."""
+    base = pal_for_alert(alert, calm, reduced, alert_ms)
+    if mode == "off" or alert not in ("red", "yellow"):
+        return {"set": "normal", "roles": [], "ease_ms": base["ease_ms"], "pulse": False}
+    if alert == "red" and mode == "full":
+        return {"set": "red", "roles": "all", "ease_ms": base["ease_ms"], "pulse": bool(pulse) and not reduced}
+    return {"set": "yellow" if alert == "yellow" else "red", "roles": list(EDGE_ROLES), "ease_ms": base["ease_ms"], "pulse": False}

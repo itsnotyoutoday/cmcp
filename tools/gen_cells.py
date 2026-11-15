@@ -203,7 +203,7 @@ def cell_tos():
          {"op": "strip", "edge": "bottom", "size": 1, "chars": "○●", "role": "s"},
          {"op": "corner", "corner": "tl", "style": "heavy", "role": "t"}, {"op": "corner", "corner": "tr", "style": "heavy", "role": "t"},
          {"op": "corner", "corner": "bl", "style": "heavy", "role": "t"}, {"op": "corner", "corner": "br", "style": "heavy", "role": "t"}]
-    return _cell(M2, f, pills(roles=("p", "s", "q", "r", "x")), _nav(["p", "s", "q", "r", "t"], "box", "■", 14), {"shrink": "LOG: SMALL", "expand": "LOG: LARGE", "role": "x"},
+    return _cell(M2, f, pills(roles=("p", "s", "q", "x", "r")), _nav(["p", "s", "q", "r", "t"], "box", "■", 14), {"shrink": "LOG: SMALL", "expand": "LOG: LARGE", "role": "x"},
                  {"border": "double", "role": "x"},
                  {"bar": {"full": "■", "empty": "□", "gradient": [[0, "q"], [1, "s"]]}, "button": {"style": "pill", "role": "p"},
                   "panel": {"kind": "double", "role": "t"}, "table": {"rule": "═", "role": "t"}, "radar": {"kind": "dish", "role": "p"}})

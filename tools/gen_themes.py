@@ -401,6 +401,8 @@ def ferengi():
                       "arrange": cell_arrange()})
 
 
+# alert recolour per theme: the Lua themes the owner likes recolour fully; romulan and ferengi only the edge (they stay green on a red-alert ship); klingon is already red, so full but brighter and pulsing
+RECOLOUR = {"tng": "full", "soft": "full", "ops": "full", "tos": "full", "klingon": "full", "romulan": "edge", "ferengi": "edge", "frontier": "full"}
 ALERT_POS = {"tng": (20, 640, 190, 60, 30), "soft": (30, 570, 180, 48, 6), "ops": (30, 388, 190, 36, 3), "klingon": (30, 790, 160, 50, 0), "romulan": (36, 650, 170, 50, 3),
              "tos": (1380, 30, 190, 50, 14), "ferengi": (40, 476, 180, 44, 22), "frontier": (26, 540, 190, 52, 3)}
 
@@ -421,6 +423,9 @@ def finish(t):
     t["slots"] = GC.generic_slots(wide_v, CONTENT_S)
     t["arrange"] = GC.gpu_arrange(wide_v, CONTENT_S)
     t["type"] = {"mono": 16}
+    t["alert_recolour"] = RECOLOUR[tid]
+    if tid == "klingon":
+        t["alert_pulse"] = True
     x, y, w, h, r = ALERT_POS[tid]
     t["alert_control"] = {"x": x, "y": y, "w": w, "h": h, "r": r, "size": 22, "role": "r", "align": "center", "style": "pill", "label": "ALERT {alert|upper}", "color": "@bg"}
     cell = GC.CELLS[tid]()

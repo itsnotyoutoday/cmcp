@@ -300,4 +300,4 @@ A **notice line** shows sticky, transient status messages at the **TOP of the CM
 
 ## 6.17 The alert recolour (normative)
 
-See 19.3: the `alert_recolour` theme field and the player setting.
+The theme field `alert_recolour` (`full` | `edge` | `off`) and the player setting `alert_recolour` (`theme` | `full` | `edge` | `off`, default `theme`) decide how much of the frame recolours on an alert: `edge` changes only the frame edge, the alert pill and the title accent; yellow alert is always edge-style (19.3, `conformance/recolour.json`).

@@ -327,6 +327,20 @@
         "red"
       ]
     },
+    "alert_recolour": {
+      "enum": [
+        "full",
+        "edge",
+        "off"
+      ],
+      "default": "full",
+      "description": "how the theme recolours on alert (19.3): full = the whole palette switches to the red set; edge = only the frame edge/border, the alert pill (role r) and the title accent (role x); off = never. Yellow alert is edge-style in every theme. The player setting alert_recolour (theme|full|edge|off) overrides it."
+    },
+    "alert_pulse": {
+      "type": "boolean",
+      "default": false,
+      "description": "full mode, red alert: the frame brightens and pulses (a theme that is already red); calm mode slows it, reduced motion stops it"
+    },
     "alert_edge": {
       "type": "object",
       "properties": {

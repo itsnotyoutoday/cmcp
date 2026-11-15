@@ -96,6 +96,7 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 |---|---|---|---|
 | `theme_mode` | `ship` \| `fixed` | **`ship`** | 6.6, 19.9: follow the ship's suggested theme, or use the player's own |
 | `theme` | a theme id | `tng` (`plain` in gtf) | 6.6: the player's console theme; used in `fixed` mode and as the `ship`-mode fallback |
+| `alert_recolour` | `theme` \| `full` \| `edge` \| `off` | **`theme`** | 19.3, 6.17: how much recolours on alert; `theme` uses the theme's own field |
 | `textport_layout` | `auto` \| `left` \| `right` \| `stacked` | **`auto`** | 6.13.1: auto = text on the left with one widget column on the right from 120 columns (cell) / 1100 px (gpu), stacked below; `right` mirrors; `stacked` forces |
 | `textport_default` | `compact` \| `balanced` \| `large` | `balanced` | 6.13.1 |
 | `max_cols` (theme/layout field, not a setting) | 60-120 | 80 | 6.13.1: width cap of the side-layout textport |

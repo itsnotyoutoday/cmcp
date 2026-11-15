@@ -1061,6 +1061,25 @@ dump("notices.json", {
     "constants": {"min_ms": _ref.NOTICE_MIN_MS, "queue_max": _ref.NOTICE_QUEUE_MAX, "fade_ms": _ref.NOTICE_FADE_MS, "ttl": _ref.NOTICE_TTL},
     "fade": [{"reduced": False, "expect": 150}, {"reduced": True, "expect": 0}],
     "scenarios": _SC})
+
+# ---- recolour.json: the alert recolour (19.3, 6.17)
+_N = dict(zip("p s t q x r k bg".split(), "#4fe39a #9fd9b8 #2f9f78 #1f6a52 #e8a63a #c47a2c #7fc7a5 #020805".split()))
+_R = dict(zip("p s t q x r k bg".split(), "#ff7a3a #ffb48a #c4542a #7a2a18 #ffcf5a #ff5a2a #ffa070 #0e0502".split()))
+_Y = dict(zip("p s t q x r k bg".split(), "#ffd24a #ffe08a #b08a20 #6a5210 #fff0a0 #ffcc00 #ffe070 #0e0a02".split()))
+_rc = []
+for _m in ("full", "edge", "off"):
+    for _a in ("green", "yellow", "red"):
+        for _y in (None, _Y):
+            _rc.append({"name": "%s-%s%s" % (_m, _a, "-with-yellow-set" if _y else ""), "mode": _m, "alert": _a, "yellow": bool(_y),
+                        "expect": _ref.alert_palette(_N, _R, _m, _a, _y), "edge": _ref.alert_edge_colour("#ff7a3a", _m, _a, _y)})
+dump("recolour.json", {
+    "description": "The alert recolour (spec 19.3). Theme field `alert_recolour` full | edge | off (reference themes: tng soft ops tos = full, romulan ferengi = edge, klingon = full with alert_pulse, frontier = full) and the PLAYER setting `alert_recolour` theme | full | edge | off (default theme: the theme's field). green: the normal palette. off: never recoloured, no edge. red + full: the whole red set. red + edge: the normal palette with ONLY roles r (the alert pill/segment, always drawn in role r) and x (the title accent) from the red set, plus the alert EDGE (gpu alert_edge and the textport frame, cell port border) in the alert colour. yellow: edge style in EVERY theme (even in full mode), with the theme's yellow set for r and x if it has one, else the red set; its edge colour is the yellow set's r or #ffcc33. Easing: motion.alert_ms (default 800), calm x2.5, reduced motion instant; a pulsing theme (alert_pulse) pulses the frame on red + full, slower in calm mode, not at all under reduced motion.",
+    "normal": _N, "red": _R, "yellow": _Y, "theme_edge": "#ff7a3a", "edge_roles": list(_ref.EDGE_ROLES),
+    "effective": [{"player": p_, "theme": t_, "expect": _ref.effective_recolour(p_, t_)} for p_ in (None, "theme", "full", "edge", "off") for t_ in ("full", "edge", "off")],
+    "palettes": _rc,
+    "plans": [{"name": "%s-%s%s%s" % (m_, a_, "-calm" if c_ else "", "-reduced" if r_ else ""), "alert": a_, "mode": m_, "calm": c_, "reduced": r_, "pulse": True, "expect": _ref.alert_plan(a_, m_, c_, r_, 800, True)}
+              for m_ in ("full", "edge", "off") for a_ in ("yellow", "red") for c_, r_ in ((False, False), (True, False), (False, True))],
+    "reference_themes": {"tng": ["full", False], "soft": ["full", False], "ops": ["full", False], "tos": ["full", False], "klingon": ["full", True], "romulan": ["edge", False], "ferengi": ["edge", False], "frontier": ["full", False]}})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {

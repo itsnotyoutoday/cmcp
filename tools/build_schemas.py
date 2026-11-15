@@ -648,7 +648,7 @@ node_defs = {
         "children": arr({"$ref": "#/$defs/node"}),
         "label": S, "show_if": {"type": "string", "maxLength": 512}}, ["widget"]),
     "action": ACTION,
-    "screen": obj({"title": S, "console": c("console_id"), "suggest_theme": S, "root": {"$ref": "#/$defs/node"}}, ["title", "root"]),
+    "screen": obj({"title": S, "console": c("console_id"), "suggest_theme": S, "max_cols": {"type": "integer", "minimum": 60, "maximum": 120, "description": "width cap of the side-layout textport for this screen, in text columns (6.13.1); overrides the theme's port.max_cols"}, "root": {"$ref": "#/$defs/node"}}, ["title", "root"]),
 }
 EFFECT = obj({"effect": enum("beam", "torpedo", "explosion", "shield_flash", "flash", "reticle", "transporter"), "color": c("color"),
               "duration_ms": {"type": "integer", "minimum": 50, "maximum": 10000}, "width": N, "size": N}, ["effect"])
@@ -817,6 +817,8 @@ add("theme-pack", obj({
     "density": {"type": "number", "minimum": 0.75, "maximum": 1.25, "description": "padding multiplier (1 = normal)"},
     "sharp": B, "bloom": c("unit"),
     "pal": obj({"normal": PALSET, "red": PALSET, "yellow": PALSET}, ["normal", "red"]),
+    "alert_recolour": {"enum": ["full", "edge", "off"], "default": "full", "description": "how the theme recolours on alert (19.3): full = the whole palette switches to the red set; edge = only the frame edge/border, the alert pill (role r) and the title accent (role x); off = never. Yellow alert is edge-style in every theme. The player setting alert_recolour (theme|full|edge|off) overrides it."},
+    "alert_pulse": {"type": "boolean", "default": False, "description": "full mode, red alert: the frame brightens and pulses (a theme that is already red); calm mode slows it, reduced motion stops it"},
     "alert_edge": obj({"color": SCOLOR, "width": {"type": "number", "minimum": 0, "maximum": 32}, "r": N}),
     "frame": arr(TSHAPE, maxItems=256),
     "nav": obj({"items": arr(NAVITEM, maxItems=16), "x": N, "y": N, "w": N, "h": N, "dx": N, "dy": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]},

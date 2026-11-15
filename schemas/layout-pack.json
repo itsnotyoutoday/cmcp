@@ -624,6 +624,12 @@
         "suggest_theme": {
           "type": "string"
         },
+        "max_cols": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 120,
+          "description": "width cap of the side-layout textport for this screen, in text columns (6.13.1); overrides the theme's port.max_cols"
+        },
         "root": {
           "$ref": "#/$defs/node"
         }
