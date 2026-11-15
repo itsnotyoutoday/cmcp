@@ -10,7 +10,6 @@ cd cmcp/go && go build -o /tmp/cmcp-host ./cmd/cmcp-host
 ```
 
 Sample content root (only repo files: the std pack, the four empire packs from `packs/`, `assets/sounds/sound-pack.json` and its audio; `TestSampleRootFresh` fails if it goes stale): `cmcp/hostroot-sample/root` (rebuild with `sh cmcp/hostroot-sample/build.sh`).
-`assets/sounds/sound-pack.json` and its audio): `cmcp/hostroot-sample/root` (rebuild with `sh cmcp/hostroot-sample/build.sh`).
 
 Everything binds to loopback only unless you pass `--allow-nonloopback`.
 
