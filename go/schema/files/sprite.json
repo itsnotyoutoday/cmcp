@@ -499,7 +499,12 @@
         "tint": {
           "type": "string",
           "maxLength": 512,
-          "description": "CMCP extension: expression giving the tint amount 0..1 (1 = fully damaged)"
+          "description": "CMCP extension: expression giving the tint amount 0..1 (1 = fully damaged); reads OWN-ship data (@Package:path); used only when the sprite is the own ship"
+        },
+        "contact_tint": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "CMCP extension: the same for a CONTACT drawn with this sprite; may read only $contact.*, @ references are null"
         },
         "label": {
           "type": "string"
@@ -536,7 +541,12 @@
         "bind": {
           "type": "string",
           "maxLength": 512,
-          "description": "CMCP extension: expression giving the intensity 0..1"
+          "description": "CMCP extension: expression giving the intensity 0..1; own ship only (@ references)"
+        },
+        "contact_bind": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "CMCP extension: the same for a contact; may read only $contact.*"
         }
       },
       "required": [

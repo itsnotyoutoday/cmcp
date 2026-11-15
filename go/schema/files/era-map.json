@@ -222,6 +222,24 @@
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9_]{0,31}$"
       }
+    },
+    "unmapped": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+      },
+      "description": "events the map deliberately leaves out (informational)"
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      }
     }
   },
   "required": [

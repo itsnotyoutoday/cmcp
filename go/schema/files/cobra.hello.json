@@ -55,6 +55,10 @@
       ],
       "description": "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."
     },
+    "context": {
+      "type": "boolean",
+      "description": "true: the client implements the context stack (Cobra.Context, spec/03.3). Without it the server sends only Cobra.Console."
+    },
     "widgets": {
       "type": "object",
       "additionalProperties": {

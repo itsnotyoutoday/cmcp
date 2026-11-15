@@ -479,6 +479,24 @@
                   "unknown"
                 ]
               },
+              "empire": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,32}$",
+                "description": "the contact's empire/faction key (snake case: federation, klingon, ...), used to choose its art"
+              },
+              "faction": {
+                "type": "string",
+                "description": "display name of the faction"
+              },
+              "integrity": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+                },
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                }
+              },
               "heading": {
                 "type": "object",
                 "properties": {
@@ -2205,6 +2223,14 @@
               "label": {
                 "type": "string"
               },
+              "state": {
+                "enum": [
+                  "empty",
+                  "occupied",
+                  "energizing",
+                  "arrived"
+                ]
+              },
               "occupants": {
                 "type": "object",
                 "additionalProperties": {
@@ -2215,6 +2241,14 @@
                     },
                     "role": {
                       "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "crew",
+                        "prisoner",
+                        "cargo",
+                        "away"
+                      ]
                     }
                   },
                   "required": [
@@ -2249,6 +2283,9 @@
                 "type": "number",
                 "minimum": 0
               },
+              "distance_text": {
+                "type": "string"
+              },
               "in_range": {
                 "type": "boolean"
               },
@@ -2272,6 +2309,9 @@
                   ]
                 },
                 "maxItems": 8
+              },
+              "reason_text": {
+                "type": "string"
               },
               "lock_quality": {
                 "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
@@ -2320,6 +2360,9 @@
             },
             "quality": {
               "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+            },
+            "dest": {
+              "type": "integer"
             }
           },
           "required": [

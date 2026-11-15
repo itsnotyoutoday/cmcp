@@ -148,7 +148,7 @@
                   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
                 },
                 "propertyNames": {
-                  "pattern": "^[A-Za-z0-9_.-]{1,48}$"
+                  "pattern": "^[a-z0-9_]{1,32}(\\.[a-z0-9_]{1,32})?$"
                 }
               },
               "default": {
@@ -179,6 +179,15 @@
               },
               "params": {
                 "type": "object"
+              },
+              "art": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "propertyNames": {
+                  "pattern": "^[a-z0-9_]{1,32}$"
+                }
               }
             }
           },
