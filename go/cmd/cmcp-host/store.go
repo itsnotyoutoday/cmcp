@@ -121,6 +121,8 @@ func contentType(rel string, data []byte) string {
 		return ctOGG
 	case ".wav":
 		return ctWAV
+	case ".mp3":
+		return "audio/mpeg"
 	}
 	return ctOctet
 }
@@ -410,13 +412,24 @@ func (st *Store) classifyTheme(o scanOpts, b *Blob, doc map[string]any) {
 		}
 		st.themes[key] = ref
 	}
+	var sg *Sig
+	if sd, err := os.ReadFile(b.Abs + ".sig"); err == nil {
+		var s Sig
+		if json.Unmarshal(sd, &s) != nil {
+			st.errf(b.Rel, "signature sidecar is not JSON")
+		} else if e := verifySig(s, b.SHA); e != nil {
+			st.errf(b.Rel, "signature sidecar rejected: %v", e)
+		} else {
+			sg = &s
+		}
+	}
 	if rend == "" {
-		ref.SHA256, ref.Size = b.SHA, b.Size
+		ref.SHA256, ref.Size, ref.Sig = b.SHA, b.Size, sg
 	} else {
 		if ref.Renditions == nil {
 			ref.Renditions = map[string]*Rendition{}
 		}
-		ref.Renditions[rend] = &Rendition{SHA256: b.SHA, Size: b.Size}
+		ref.Renditions[rend] = &Rendition{SHA256: b.SHA, Size: b.Size, Sig: sg}
 	}
 }
 

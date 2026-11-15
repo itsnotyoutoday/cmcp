@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -55,9 +56,18 @@ func signDigest(priv ed25519.PrivateKey, shaHex string) (Sig, error) {
 
 func cmdKeygen(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("keygen", flag.ContinueOnError)
-	name := fs.String("out", "cmcp-signing.key", "key file to write (mode 0600)")
+	name := fs.String("out", defaultKeyPath(), "key file to write (mode 0600); the default is outside any repository")
 	force := fs.Bool("force", false, "overwrite an existing file")
+	inRepo := fs.Bool("allow-in-repo", false, "allow a key file inside a git work tree (do not)")
 	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if !*inRepo {
+		if err := refuseInRepo(*name); err != nil {
+			return err
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(*name), 0o700); err != nil {
 		return err
 	}
 	seed := make([]byte, ed25519.SeedSize)
@@ -171,4 +181,28 @@ func cmdVerify(args []string, out io.Writer) error {
 		return fmt.Errorf("%d file(s) failed", bad)
 	}
 	return nil
+}
+
+func defaultKeyPath() string {
+	d, err := os.UserConfigDir()
+	if err != nil {
+		d = os.TempDir()
+	}
+	return filepath.Join(d, "cmcp-host", "signing.key")
+}
+
+// refuseInRepo returns an error if path lies inside a git work tree: signing keys never belong in a repository.
+func refuseInRepo(path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	for d := filepath.Dir(abs); ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return fmt.Errorf("%s is inside the git work tree %s: keep signing keys outside any repository (default %s)", abs, d, defaultKeyPath())
+		}
+		if d == filepath.Dir(d) {
+			return nil
+		}
+	}
 }

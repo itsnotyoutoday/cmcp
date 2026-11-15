@@ -49,6 +49,7 @@ const usage = `cmcp-host: development host for CMCP packs and sounds (spec/08)
                     --log FILE|-          JSON request log (default stdout)    --allow-nonloopback
   keygen [-out F]   make an Ed25519 signing key       sign -key F PACK...   write PACK.sig       verify [-pin KEY] PACK...
   verify-client     reference checker (see verify-client -h)    tls   print CA path and SHA-256 pins
+  publish-bundle    build a static public folder (Cloudflare Pages, R2/S3, nginx, Caddy); serve-bundle previews it over local TLS
   index             print the generated index.json     snippets   print nginx and Caddy configuration
 
 faults (conformance/faults.json case names, or the mode names):
@@ -76,6 +77,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = cmdSign(args, stdout)
 	case "verify":
 		err = cmdVerify(args, stdout)
+	case "publish-bundle":
+		err = cmdPublishBundle(args, stdout)
+	case "serve-bundle":
+		err = cmdServeBundle(args, stdout)
 	case "verify-client":
 		err = cmdVerifyClient(args, stdout)
 	case "tls":

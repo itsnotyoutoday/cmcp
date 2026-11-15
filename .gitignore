@@ -4,3 +4,6 @@ __pycache__/
 # Player-supplied third-party audio never belongs in this repository (spec/09, bring-your-own sounds):
 sounds-local/
 local-sounds/
+
+# build output (cmcp-host publish-bundle)
+dist/
