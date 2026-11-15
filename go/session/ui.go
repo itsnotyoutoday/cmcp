@@ -1,0 +1,184 @@
+package session
+
+import (
+	"github.com/itsnotyoutoday/cmcp/msg"
+)
+
+// State is the client-side connection state (spec 1.6).
+type State string
+
+// Client states, named as in conformance/handshake.json.
+const (
+	StateOff       State = "off"
+	StateDeclared  State = "declared"
+	StateHelloSent State = "hello_sent"
+	StateReady     State = "ready"
+	StateClosed    State = "closed"
+)
+
+// ScreenRef is the screen to show.
+type ScreenRef struct {
+	// ID is what the server named: "std.operations" or "<packid>/<screen>"; "" = no console screen.
+	ID string
+	// Resolved is what to draw right now. It equals ID unless ID names a pack screen whose pack is
+	// not available yet, in which case it is the built-in screen of the same console ("std.<console>",
+	// spec 16.6) until PackAvailable says otherwise.
+	Resolved string
+	// PackID is the pack part of ID ("" for built-in screens), and PackWanted the pack entry the
+	// server announced for it (id, version, sha256) when known.
+	PackID     string
+	PackWanted *msg.PackIdent
+	// Fallback is true when Resolved != ID because the pack is missing.
+	Fallback bool
+}
+
+// Sub is one entry of the active subscription set.
+type Sub struct {
+	Pkg    string
+	RateMS int
+	Source string // "console" | "client" | "always"
+	OK     bool
+	Err    string
+}
+
+// CmdResult is the outcome of a command, delivered through NoteReply / NoteCmdTimeout.
+type CmdResult struct {
+	ID       uint32
+	Cmd      string
+	OK       bool
+	Err      string // error code, or "no_answer" after the 10 s timeout, or "stale" if dropped by a ship change
+	Hint     string
+	HintCmd  string
+	Result   map[string]any
+	TimedOut bool
+}
+
+// SoundKind says what a SoundRequest asks.
+type SoundKind int
+
+// Sound request kinds.
+const (
+	SoundPlay    SoundKind = iota
+	SoundStop              // by key, event or all
+	SoundStopAll           // generated on ship change, with a short fade (spec 16.3)
+)
+
+// SoundRequest is a Sound.Play / Sound.Stop that passed the client's rules (audio on, rate cap).
+// Resolution to a file or recipe is the audio package's job.
+type SoundRequest struct {
+	Kind   SoundKind
+	Play   *msg.SoundPlay
+	Stop   *msg.SoundStop
+	FadeMS int
+}
+
+// UI is the model the clients render. It is an immutable snapshot: maps and slices are never
+// modified after UI() returned them (documents are shared persistent structures, see package data).
+type UI struct {
+	// Rev increases by one on every change of anything below.
+	Rev uint64
+	// Generation increases on every ship reset (spec 16.3). A client clears its screen-local
+	// UI state ($ui, selections, consent prompts for the old ship's packs) when it changes.
+	Generation int
+
+	State   State
+	Proto   int
+	Server  *msg.Server
+	Welcome *msg.Welcome
+
+	Ship       msg.ShipInfo
+	HaveShip   bool
+	Console    *msg.ConsoleRef // nil: no console manned
+	ConsoleRev int
+	Reason     string
+	Readonly   bool // show but offer no commands (AI, taken)
+	AI         bool
+	Title      string
+	// Theme suggestions, to be applied only if the player's "use the ship's theme" setting is on (spec 6.6).
+	ShipTheme, ConsoleTheme string
+
+	Screen   ScreenRef
+	Commands []string // verbs allowed now (empty when Readonly)
+
+	// Catalogue is Welcome.commands by name; clients build buttons from it, never hard-coding verbs.
+	Catalogue map[string]msg.CommandSpec
+
+	Subs []Sub
+	// Docs are the merged state documents by package name ("Space.Power" -> map[string]any).
+	Docs map[string]any
+	// Seqs is the last applied seq per package.
+	Seqs map[string]int64
+
+	// Alert is Space.Ship.Status.alert ("green", "yellow", "red") when known.
+	Alert string
+
+	// Events are the most recent Cobra.Event messages (newest last, at most 32).
+	Events []msg.Event
+	// Sounds are requests not yet taken by Drain.
+	Sounds []SoundRequest
+	// Pending counts commands sent and not yet answered.
+	Pending int
+}
+
+// CanSend reports whether a verb may be sent now (spec 3.1 rules 4 and 5, 4.3).
+func (u *UI) CanSend(cmd string) bool {
+	if u == nil || u.State != StateReady || u.Readonly || u.Console == nil {
+		return false
+	}
+	for _, c := range u.Commands {
+		if c == cmd {
+			return true
+		}
+	}
+	return false
+}
+
+// Doc returns the merged document of a package, or nil.
+func (u *UI) Doc(pkg string) any { return u.Docs[pkg] }
+
+// NoteKind classifies a notification.
+type NoteKind int
+
+// Notification kinds.
+const (
+	NoteState      NoteKind = iota // connection state changed
+	NoteReady                      // Welcome received
+	NoteReset                      // ship/epoch changed: everything discarded
+	NoteConsole                    // console state, screen, commands or subscriptions changed
+	NoteData                       // Pkg's document changed
+	NoteEvent                      // Cobra.Event arrived (Event set)
+	NoteScanReport                 // Space.Scan.Report arrived (Scan set)
+	NoteReply                      // a command was answered (Result set)
+	NoteCmdTimeout                 // a command got no answer for 10 s (Result set)
+	NotePackWanted                 // the server announced a pack the client lacks (PackRef set)
+	NoteBye                        // CMCP ended (Text = reason)
+	NoteError                      // Cobra.Error received (Text = code)
+	NoteLog                        // diagnostics (Text)
+)
+
+// Note is one UI notification.
+type Note struct {
+	Kind    NoteKind
+	Pkg     string
+	Text    string
+	Event   *msg.Event
+	Scan    *msg.ScanReport
+	Result  *CmdResult
+	PackRef *msg.PackRef
+}
+
+// Out is one frame to send to the game: a package name and a JSON-encodable payload.
+type Out struct {
+	Package string
+	Payload any // nil = no payload
+}
+
+// Output is everything produced since the last Drain.
+type Output struct {
+	Frames []Out
+	Notes  []Note
+	Sounds []SoundRequest
+}
+
+// Empty reports whether there is nothing to do.
+func (o Output) Empty() bool { return len(o.Frames) == 0 && len(o.Notes) == 0 && len(o.Sounds) == 0 }

@@ -1,0 +1,207 @@
+package msg
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+
+	"github.com/itsnotyoutoday/cmcp/frame"
+)
+
+var (
+	reID      = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
+	reIdent   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
+	reSHA     = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	reSemver  = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
+	reCmdName = regexp.MustCompile(`^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*)+$`)
+	reScreen  = regexp.MustCompile(`^([a-z][a-z0-9_-]{0,31}/)?[a-z][a-z0-9_.-]{0,47}$`)
+)
+
+// ValidCmdName checks the verb grammar of spec 4.1.
+func ValidCmdName(s string) bool { return len(s) <= 48 && reCmdName.MatchString(s) }
+
+// ValidScreenID checks "std.<name>" or "<packid>/<screen>".
+func ValidScreenID(s string) bool { return reScreen.MatchString(s) }
+
+// ValidPackID and friends are shared with other packages.
+func ValidPackID(s string) bool { return reID.MatchString(s) }
+func ValidSHA256(s string) bool { return reSHA.MatchString(s) }
+func ValidSemver(s string) bool { return reSemver.MatchString(s) }
+func ValidIdent(s string) bool  { return reIdent.MatchString(s) }
+
+func need(ok bool, format string, a ...any) error {
+	if ok {
+		return nil
+	}
+	return fmt.Errorf(format, a...)
+}
+
+// Validate checks the required fields and ranges that the JSON Schemas of schemas/ require
+// of a decoded message (types were already checked by encoding/json). It is deliberately the
+// same rules, written once in Go; a test compares it with the schemas for every example.
+func Validate(v any) error {
+	switch m := v.(type) {
+	case *Server:
+		if len(m.Proto) == 0 {
+			return errors.New("proto: need at least one version")
+		}
+		if m.Server == "" {
+			return errors.New("server: required")
+		}
+		return need(m.Max >= frame.MinMax && m.Max <= frame.HardMax, "max: out of range")
+	case *Hello:
+		if m.Proto == 0 {
+			return errors.New("proto: required")
+		}
+		if m.Client.Name == "" || m.Client.Version == "" || m.Client.Kind == "" {
+			return errors.New("client: name, version, kind required")
+		}
+		switch m.Client.Kind {
+		case "gui", "tty", "squatter", "headless":
+		default:
+			return fmt.Errorf("client.kind %q", m.Client.Kind)
+		}
+		if m.Max != 0 && (m.Max < frame.MinMax || m.Max > frame.HardMax) {
+			return errors.New("max: out of range")
+		}
+		if m.Render != nil && m.Render.Kind != "cell" && m.Render.Kind != "gpu" {
+			return fmt.Errorf("render.kind %q", m.Render.Kind)
+		}
+		return nil
+	case *Welcome:
+		if m.Proto == 0 || m.Session == "" {
+			return errors.New("proto and session required")
+		}
+		if !reID.MatchString(m.Session) {
+			return errors.New("session: bad id")
+		}
+		if m.Packages == nil || m.Commands == nil {
+			return errors.New("packages and commands required")
+		}
+		for _, c := range m.Commands {
+			if !ValidCmdName(c.Name) || c.Args == nil {
+				return fmt.Errorf("command %q malformed", c.Name)
+			}
+		}
+		for _, p := range m.Packs {
+			if err := validPackRef(p); err != nil {
+				return err
+			}
+		}
+		return nil
+	case *Bye:
+		return need(m.Reason != "", "reason: required")
+	case *Error:
+		return need(m.Code != "", "code: required")
+	case *Console:
+		if m.Rev < 1 {
+			return errors.New("rev: must be >= 1")
+		}
+		if m.Ship.ID == "" || !reID.MatchString(m.Ship.ID) || m.Ship.Epoch < 1 {
+			return errors.New("ship: id and epoch required")
+		}
+		if m.Screen != "" && !ValidScreenID(m.Screen) {
+			return fmt.Errorf("screen %q", m.Screen)
+		}
+		for _, s := range m.Subscribe {
+			if !frame.ValidPackage(s.Pkg) {
+				return fmt.Errorf("subscribe pkg %q", s.Pkg)
+			}
+		}
+		return nil
+	case *Subscribe:
+		if len(m.Subs) == 0 {
+			return errors.New("subs: need at least one")
+		}
+		for _, s := range m.Subs {
+			if !frame.ValidPackage(s.Pkg) {
+				return fmt.Errorf("pkg %q", s.Pkg)
+			}
+			if s.RateMS != 0 && (s.RateMS < 100 || s.RateMS > 60000) {
+				return errors.New("rate_ms out of range")
+			}
+		}
+		return nil
+	case *Unsubscribe:
+		return need(len(m.Pkgs) > 0, "pkgs: need at least one")
+	case *Resync:
+		return need(frame.ValidPackage(m.Pkg) && m.Have >= 0, "pkg/have invalid")
+	case *Cmd:
+		if m.ID == 0 {
+			return errors.New("id: required (1..4294967295)")
+		}
+		return need(ValidCmdName(m.Cmd), "cmd %q invalid", m.Cmd)
+	case *Reply:
+		return need(m.ID != 0, "id: required")
+	case *Event:
+		return need(m.Type != "", "type: required")
+	case *PackGet:
+		return need(reID.MatchString(m.ID) && reSemver.MatchString(m.Version) && reSHA.MatchString(m.SHA256), "pack identity invalid")
+	case *PackData:
+		if !reID.MatchString(m.ID) || !reSHA.MatchString(m.SHA256) {
+			return errors.New("pack identity invalid")
+		}
+		return need(m.Part >= 1 && m.Parts >= 1 && m.Parts <= 64, "part/parts invalid")
+	case *PackCancel:
+		return need(reID.MatchString(m.ID) && reSHA.MatchString(m.SHA256), "pack identity invalid")
+	case *PackFail:
+		return need(reID.MatchString(m.ID) && reSHA.MatchString(m.SHA256) && m.Err != "", "pack fail invalid")
+	case *SoundPlay:
+		if m.Event == "" && m.Sound == "" {
+			return errors.New("event or sound required")
+		}
+		if m.Event != "" && !reIdent.MatchString(m.Event) {
+			return errors.New("event: bad ident")
+		}
+		if len(m.Key) > 32 {
+			return errors.New("key too long")
+		}
+		if m.Volume != nil && (*m.Volume < 0 || *m.Volume > 1) {
+			return errors.New("volume out of range")
+		}
+		if m.Pan != nil && (*m.Pan < -1 || *m.Pan > 1) {
+			return errors.New("pan out of range")
+		}
+		if m.Priority != nil && (*m.Priority < 0 || *m.Priority > 9) {
+			return errors.New("priority out of range")
+		}
+		if m.FadeMS < 0 || m.FadeMS > 10000 {
+			return errors.New("fade_ms out of range")
+		}
+		return nil
+	case *SoundStop:
+		if m.FadeMS < 0 || m.FadeMS > 10000 {
+			return errors.New("fade_ms out of range")
+		}
+		return nil
+	case *Data:
+		if m.Seq < 1 || m.Ship == "" || m.Epoch < 1 {
+			return errors.New("seq, ship, epoch required")
+		}
+		if len(m.D) == 0 || m.D[0] != '{' {
+			return errors.New("d: must be an object")
+		}
+		return nil
+	case *ScanReport:
+		return need(m.Kind != "", "kind: required")
+	}
+	return nil
+}
+
+func validPackRef(p PackRef) error {
+	if !reID.MatchString(p.ID) || !reSemver.MatchString(p.Version) || !reSHA.MatchString(p.SHA256) || p.Size < 1 {
+		return fmt.Errorf("pack entry %q invalid", p.ID)
+	}
+	switch p.Kind {
+	case "layout", "sounds", "art":
+	default:
+		return fmt.Errorf("pack entry %q: kind %q", p.ID, p.Kind)
+	}
+	if !p.Inline && p.URL == "" {
+		return fmt.Errorf("pack entry %q: neither inline nor url", p.ID)
+	}
+	return nil
+}
+
+// ValidatePackRef validates a pack entry (used by session and fetch).
+func ValidatePackRef(p PackRef) error { return validPackRef(p) }

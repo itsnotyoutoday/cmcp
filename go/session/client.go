@@ -1,0 +1,851 @@
+package session
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/itsnotyoutoday/cmcp/data"
+	"github.com/itsnotyoutoday/cmcp/frame"
+	"github.com/itsnotyoutoday/cmcp/msg"
+)
+
+// TelnetEvent is a change of the state of telnet option 201 (GMCP).
+type TelnetEvent string
+
+// Telnet option events (spec 1.3).
+const (
+	WillGMCP TelnetEvent = "will_gmcp" // IAC WILL 201 from the server
+	DoGMCP   TelnetEvent = "do_gmcp"   // IAC DO 201 (server side only)
+	WontGMCP TelnetEvent = "wont_gmcp"
+	DontGMCP TelnetEvent = "dont_gmcp"
+)
+
+// Limits of the client side.
+const (
+	CmdTimeout         = 10 * time.Second // spec 4.3: no reply for 10 s is "no answer"
+	DefaultCmdRate     = 10.0             // spec 10.4: total commands per second
+	ContinuousRate     = 10.0
+	SoundRateCap       = 20 // Sound.Play per second a client MAY drop above (spec 9.3)
+	MalformedLimit     = 20
+	MalformedWindow    = 10 * time.Second
+	MaxEvents          = 32
+	DefaultMaxSubs     = 24
+	maxPendingCommands = 256
+)
+
+// Config describes the client to the server (Hello) and tunes the endpoint.
+type Config struct {
+	Name, Version string
+	Kind          string // gui | tty | squatter | headless
+	Render        *msg.Render
+	Widgets       map[string]int // optional widgets implemented (core ones are implied)
+	Themes        []string
+	Theme         string
+	Audio         *msg.Audio // nil: no sound
+	Packs         *msg.HelloPacks
+	Peers         []msg.Peer // squatter only
+
+	// MaxBody is Hello.max: the largest body this client accepts (0 = 16384).
+	MaxBody int
+	// Protos are the versions spoken (default [1]).
+	Protos []int
+	// LayerSendsGate: the telnet layer already sends Core.Hello and Core.Supports.Set ["Cobra 1"]
+	// when GMCP turns on (SquatClient's engine does); the Client then does not send them again.
+	LayerSendsGate bool
+	// Logf receives diagnostics (frame errors, dropped messages). May be nil.
+	Logf func(format string, args ...any)
+}
+
+func (c Config) protos() []int {
+	if len(c.Protos) == 0 {
+		return []int{1}
+	}
+	return c.Protos
+}
+
+// Client errors returned by the user-action methods.
+var (
+	ErrNotReady       = errors.New("session: CMCP is not ready")
+	ErrUnknownVerb    = errors.New("session: verb is not in the server's catalogue")
+	ErrNotAllowed     = errors.New("session: verb not allowed from the current console (or read-only)")
+	ErrThrottled      = errors.New("session: sending too fast; dropped")
+	ErrTooManySubs    = errors.New("session: too many subscriptions")
+	ErrTooManyPending = errors.New("session: too many unanswered commands")
+)
+
+// ArgError says which argument of a command failed validation.
+type ArgError struct {
+	Arg, Reason string
+}
+
+func (e *ArgError) Error() string { return fmt.Sprintf("session: argument %q: %s", e.Arg, e.Reason) }
+
+// Ticket describes a command that was queued for sending.
+type Ticket struct {
+	ID       uint32
+	Cmd      string
+	Mutating bool
+	// Echo is the equivalent typed command built from the verb's text template
+	// ("dmg assign 3=Port_Nacelle"); clients SHOULD show it as a client-generated line
+	// ("lcars> dmg assign 3=Port_Nacelle") before the reply arrives (spec 4.5).
+	Echo string
+}
+
+type pending struct {
+	cmd  string
+	sent time.Time
+}
+
+// Client is the client-side CMCP endpoint. See the package documentation.
+type Client struct {
+	mu  sync.Mutex
+	cfg Config
+
+	state   State
+	gmcpOn  bool
+	proto   int
+	server  *msg.Server
+	welcome *msg.Welcome
+	catalog map[string]msg.CommandSpec
+	maxSend int // server's Cobra.Server.max: bodies we send must stay below
+
+	m          *Model
+	rev        uint64
+	generation int
+
+	out      Output
+	soundWin []time.Time
+	badWin   []time.Time
+
+	nextID  uint32
+	pend    map[uint32]*pending
+	lastCmd map[string]time.Time
+	cmdWin  []time.Time
+
+	events  []msg.Event
+	alert   string
+	cache   map[string]bool // sha256 of packs held or announced as usable
+	avail   map[string]bool // pack ids whose screens are loaded
+	wanted  map[string]bool // sha256 already reported as wanted
+	lastNow time.Time
+
+	snap *UI
+}
+
+// NewClient returns a client in state off.
+func NewClient(cfg Config) *Client {
+	return &Client{
+		cfg: cfg, state: StateOff, m: NewModel(), nextID: 1,
+		pend: map[uint32]*pending{}, lastCmd: map[string]time.Time{},
+		cache: map[string]bool{}, avail: map[string]bool{}, wanted: map[string]bool{},
+	}
+}
+
+// MaxBody returns the body limit announced to the server (for frame.NewDecoder).
+func (c *Client) MaxBody() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return frame.ClampMax(c.cfg.MaxBody)
+}
+
+// State returns the connection state.
+func (c *Client) State() State {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.state
+}
+
+func (c *Client) logf(format string, a ...any) {
+	if c.cfg.Logf != nil {
+		c.cfg.Logf(format, a...)
+	}
+}
+
+func (c *Client) dirty() { c.rev++; c.snap = nil }
+
+func (c *Client) send(pkg string, payload any) {
+	c.out.Frames = append(c.out.Frames, Out{pkg, payload})
+}
+
+func (c *Client) note(n Note) { c.out.Notes = append(c.out.Notes, n) }
+
+func (c *Client) setState(s State) {
+	if c.state != s {
+		c.state = s
+		c.note(Note{Kind: NoteState, Text: string(s)})
+		c.dirty()
+	}
+}
+
+// TelnetEvent reports a change of telnet option 201. WillGMCP declares CMCP (spec 1.3, 1.5);
+// WontGMCP/DontGMCP end it and drop all CMCP state.
+func (c *Client) TelnetEvent(ev TelnetEvent, now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lastNow = now
+	switch ev {
+	case WillGMCP:
+		if c.gmcpOn && c.state != StateOff && c.state != StateClosed {
+			return
+		}
+		c.gmcpOn = true
+		if !c.cfg.LayerSendsGate {
+			c.send(msg.PkgCoreHello, map[string]string{"client": c.cfg.Name, "version": c.cfg.Version})
+			c.send(msg.PkgCoreSupportsSet, []string{"Cobra 1"})
+		}
+		c.setState(StateDeclared)
+	case WontGMCP, DontGMCP:
+		c.gmcpOn = false
+		c.resetAll()
+		c.setState(StateOff)
+	}
+}
+
+// Redeclare is for a server that left the offer unanswered for 10 s (state off): declare again.
+func (c *Client) Redeclare(now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gmcpOn && c.state == StateDeclared {
+		c.send(msg.PkgCoreSupportsSet, []string{"Cobra 1"})
+	}
+}
+
+// Disable ends CMCP at the player's request: Core.Supports.Remove and state off.
+func (c *Client) Disable(now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.state == StateOff || c.state == StateClosed {
+		return
+	}
+	c.send(msg.PkgBye, msg.Bye{Reason: msg.ByeClientRequest})
+	c.send(msg.PkgCoreSupportsRemove, []string{"Cobra"})
+	c.resetAll()
+	c.setState(StateClosed)
+}
+
+func (c *Client) resetAll() {
+	c.m = NewModel()
+	c.welcome, c.server, c.catalog, c.proto = nil, nil, nil, 0
+	c.events, c.alert = nil, ""
+	for id := range c.pend {
+		delete(c.pend, id)
+	}
+	c.generation++
+	c.dirty()
+}
+
+// ReceiveError reports a frame that could not be decoded (no reply is sent, spec 1.7). More
+// than 20 in 10 seconds ends CMCP with Bye{protocol_error}.
+func (c *Client) ReceiveError(now time.Time, e *frame.Error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lastNow = now
+	if c.state == StateOff || c.state == StateClosed {
+		return
+	}
+	c.logf("cmcp: dropped frame: %v", e)
+	c.badWin = prune(append(c.badWin, now), now, MalformedWindow)
+	if len(c.badWin) > MalformedLimit {
+		c.send(msg.PkgBye, msg.Bye{Reason: msg.ByeProtocolError})
+		c.note(Note{Kind: NoteBye, Text: msg.ByeProtocolError})
+		c.setState(StateClosed)
+	}
+}
+
+func prune(w []time.Time, now time.Time, d time.Duration) []time.Time {
+	i := 0
+	for i < len(w) && now.Sub(w[i]) > d {
+		i++
+	}
+	return w[i:]
+}
+
+// Receive handles one decoded GMCP frame from the game. Non-CMCP packages are ignored.
+func (c *Client) Receive(now time.Time, f frame.Frame) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lastNow = now
+	if !c.gmcpOn || c.state == StateClosed {
+		return
+	}
+	if !isCMCP(f.Package) {
+		return
+	}
+	v, err := msg.Decode(f.Package, f.Payload)
+	if err != nil {
+		c.logf("cmcp: %v", err)
+		// A data message of the wrong shape causes a resync for that package (spec 1.7).
+		if msg.IsData(f.Package) && c.state == StateReady && c.m.Active(f.Package) {
+			c.send(msg.PkgResync, msg.Resync{Pkg: f.Package})
+		}
+		return
+	}
+	if v == nil {
+		return // unknown package: ignored (spec 11.1)
+	}
+	switch m := v.(type) {
+	case *msg.Server:
+		c.onServer(now, m)
+	case *msg.Welcome:
+		c.onWelcome(now, m)
+	case *msg.Bye:
+		c.note(Note{Kind: NoteBye, Text: m.Reason})
+		c.resetAll()
+		c.setState(StateClosed)
+	case *msg.Error:
+		c.note(Note{Kind: NoteError, Text: m.Code})
+	default:
+		if c.state != StateReady {
+			return
+		}
+		c.onReady(now, f.Package, v)
+	}
+}
+
+func isCMCP(pkg string) bool {
+	return strings.HasPrefix(pkg, "Cobra.") || strings.HasPrefix(pkg, "Space.") || strings.HasPrefix(pkg, "Sound.")
+}
+
+func (c *Client) hello() msg.Hello {
+	h := msg.Hello{
+		Proto:   c.proto,
+		Client:  msg.ClientInfo{Name: c.cfg.Name, Version: c.cfg.Version, Kind: c.cfg.Kind},
+		Render:  c.cfg.Render,
+		Widgets: c.cfg.Widgets,
+		Themes:  c.cfg.Themes,
+		Theme:   c.cfg.Theme,
+		Audio:   c.cfg.Audio,
+		Peers:   c.cfg.Peers,
+	}
+	if c.cfg.MaxBody != 0 {
+		h.Max = frame.ClampMax(c.cfg.MaxBody)
+	}
+	if c.cfg.Packs != nil {
+		p := *c.cfg.Packs
+		p.Cache = append([]msg.CacheEntry(nil), p.Cache...)
+		if len(p.Cache) > 16 {
+			p.Cache = p.Cache[len(p.Cache)-16:]
+		}
+		h.Packs = &p
+	}
+	return h
+}
+
+func highest(a, b []int) (int, bool) {
+	best, ok := 0, false
+	for _, x := range a {
+		for _, y := range b {
+			if x == y && (!ok || x > best) {
+				best, ok = x, true
+			}
+		}
+	}
+	return best, ok
+}
+
+func (c *Client) onServer(now time.Time, s *msg.Server) {
+	if c.state != StateDeclared && c.state != StateHelloSent && c.state != StateReady {
+		return
+	}
+	p, ok := highest(c.cfg.protos(), s.Proto)
+	if !ok {
+		c.send(msg.PkgBye, msg.Bye{Reason: msg.ByeNoCommonVersion})
+		c.note(Note{Kind: NoteBye, Text: msg.ByeNoCommonVersion})
+		c.setState(StateClosed)
+		return
+	}
+	if c.state == StateReady {
+		c.resetAll() // the server offers again (for example after a reboot): fresh start
+	}
+	c.proto, c.server = p, s
+	c.maxSend = frame.ClampMax(s.Max)
+	c.send(msg.PkgHello, c.hello())
+	c.setState(StateHelloSent)
+}
+
+func (c *Client) onWelcome(now time.Time, w *msg.Welcome) {
+	if c.state != StateHelloSent && c.state != StateReady {
+		return
+	}
+	c.welcome = w
+	c.catalog = make(map[string]msg.CommandSpec, len(w.Commands))
+	for _, cs := range w.Commands {
+		c.catalog[cs.Name] = cs
+	}
+	first := c.state != StateReady
+	c.setState(StateReady)
+	c.note(Note{Kind: NoteReady})
+	_ = first
+	for i := range w.Packs {
+		c.maybeWant(w.Packs[i])
+	}
+	c.dirty()
+}
+
+func (c *Client) maybeWant(p msg.PackRef) {
+	if c.cache[p.SHA256] || c.wanted[p.SHA256] {
+		return
+	}
+	if c.cfg.Packs != nil {
+		for _, e := range c.cfg.Packs.Cache {
+			if e.SHA256 == p.SHA256 {
+				return
+			}
+		}
+	}
+	c.wanted[p.SHA256] = true
+	pr := p
+	c.note(Note{Kind: NotePackWanted, PackRef: &pr})
+}
+
+func (c *Client) onReady(now time.Time, pkg string, v any) {
+	switch m := v.(type) {
+	case *msg.Console:
+		c.onConsole(now, m)
+	case *msg.Data:
+		c.onData(now, pkg, m)
+	case *msg.Subscribed:
+		dropped := c.m.SetGranted(m.Subs)
+		for _, d := range dropped {
+			c.note(Note{Kind: NoteData, Pkg: d})
+		}
+		c.note(Note{Kind: NoteConsole})
+		c.dirty()
+	case *msg.Reply:
+		c.onReply(now, m)
+	case *msg.Event:
+		c.events = append(c.events, *m)
+		if len(c.events) > MaxEvents {
+			c.events = c.events[len(c.events)-MaxEvents:]
+		}
+		ev := *m
+		c.note(Note{Kind: NoteEvent, Event: &ev})
+		c.dirty()
+	case *msg.ScanReport:
+		if m.Ship != "" && (m.Ship != c.m.ship || (m.Epoch != 0 && m.Epoch != c.m.epoch)) {
+			return
+		}
+		r := *m
+		c.note(Note{Kind: NoteScanReport, Scan: &r})
+	case *msg.SoundPlay:
+		c.onSoundPlay(now, m)
+	case *msg.SoundStop:
+		if c.audioOn() {
+			c.out.Sounds = append(c.out.Sounds, SoundRequest{Kind: SoundStop, Stop: m, FadeMS: m.FadeMS})
+			c.dirty()
+		}
+	case *msg.PackData, *msg.PackFail:
+		// inline pack transfers are driven by package fetch; the client forwards them as notes
+		c.note(Note{Kind: NoteLog, Pkg: pkg, Text: "pack transfer message"})
+	}
+}
+
+func (c *Client) audioOn() bool { return c.cfg.Audio != nil && c.cfg.Audio.Play }
+
+func (c *Client) onSoundPlay(now time.Time, m *msg.SoundPlay) {
+	if !c.audioOn() {
+		return
+	}
+	c.soundWin = prune(c.soundWin, now, time.Second)
+	if len(c.soundWin) >= SoundRateCap {
+		return
+	}
+	c.soundWin = append(c.soundWin, now)
+	c.out.Sounds = append(c.out.Sounds, SoundRequest{Kind: SoundPlay, Play: m})
+	c.dirty()
+}
+
+func (c *Client) onConsole(now time.Time, m *msg.Console) {
+	acts := c.m.OnConsole(m)
+	if len(acts) == 1 && acts[0] == ActIgnoreOldConsole {
+		return
+	}
+	for _, a := range acts {
+		switch {
+		case a == ActResetShip:
+			c.generation++
+			c.events, c.alert = nil, ""
+			for id, p := range c.pend {
+				c.note(Note{Kind: NoteReply, Result: &CmdResult{ID: id, Cmd: p.cmd, Err: "stale"}})
+				delete(c.pend, id)
+			}
+			c.wanted = map[string]bool{}
+			if c.audioOn() {
+				c.out.Sounds = append(c.out.Sounds, SoundRequest{Kind: SoundStopAll, FadeMS: 300})
+			}
+			c.note(Note{Kind: NoteReset})
+		case strings.HasPrefix(a, ActDropState):
+			c.note(Note{Kind: NoteData, Pkg: strings.TrimPrefix(a, ActDropState)})
+		}
+	}
+	if m.Ship.Pack != nil {
+		c.wantShipPack(m)
+	}
+	c.note(Note{Kind: NoteConsole})
+	c.dirty()
+}
+
+func (c *Client) wantShipPack(m *msg.Console) {
+	id := m.Ship.Pack
+	if c.avail[id.ID] || c.cache[id.SHA256] || c.wanted[id.SHA256] {
+		return
+	}
+	var ref *msg.PackRef
+	for i := range m.Ship.Packs {
+		if m.Ship.Packs[i].SHA256 == id.SHA256 {
+			ref = &m.Ship.Packs[i]
+		}
+	}
+	if ref == nil && c.welcome != nil {
+		for i := range c.welcome.Packs {
+			if c.welcome.Packs[i].SHA256 == id.SHA256 {
+				ref = &c.welcome.Packs[i]
+			}
+		}
+	}
+	if ref == nil {
+		return // announced by hash only and unknown: nothing to fetch from
+	}
+	c.maybeWant(*ref)
+}
+
+func (c *Client) onData(now time.Time, pkg string, m *msg.Data) {
+	r := c.m.OnData(pkg, m, now)
+	for _, a := range r.Actions {
+		if a == data.ApplyFull || a == data.ApplyDelta {
+			c.note(Note{Kind: NoteData, Pkg: pkg})
+			if pkg == msg.PkgShipStatus {
+				c.alert = alertOf(c.m.Store().Doc(pkg))
+			}
+			c.dirty()
+		}
+	}
+	if r.Resync != nil {
+		c.send(msg.PkgResync, *r.Resync)
+	}
+}
+
+func alertOf(doc any) string {
+	if m, ok := doc.(map[string]any); ok {
+		if s, ok := m["alert"].(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
+func (c *Client) onReply(now time.Time, r *msg.Reply) {
+	p, ok := c.pend[r.ID]
+	if !ok {
+		return // unknown id (continuous verbs, late reply after timeout): ignored
+	}
+	delete(c.pend, r.ID)
+	res := &CmdResult{ID: r.ID, Cmd: p.cmd, OK: r.OK, Err: r.Err, Hint: r.Hint, HintCmd: r.HintCmd, Result: r.Result}
+	c.note(Note{Kind: NoteReply, Result: res})
+	c.dirty()
+}
+
+// Tick runs timers: resync retries (3 s) and command timeouts (10 s).
+func (c *Client) Tick(now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lastNow = now
+	if c.state != StateReady {
+		return
+	}
+	for _, r := range c.m.Store().Due(now) {
+		c.send(msg.PkgResync, r)
+	}
+	for id, p := range c.pend {
+		if now.Sub(p.sent) >= CmdTimeout {
+			delete(c.pend, id)
+			c.note(Note{Kind: NoteCmdTimeout, Result: &CmdResult{ID: id, Cmd: p.cmd, Err: "no_answer", TimedOut: true}})
+			c.dirty()
+		}
+	}
+}
+
+// Drain returns and clears everything produced since the last call.
+func (c *Client) Drain() Output {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	o := c.out
+	c.out = Output{}
+	if len(o.Sounds) > 0 {
+		c.snap = nil
+	}
+	return o
+}
+
+// ---------------------------------------------------------------------------- user actions
+
+// Subscribe asks for extra packages (spec 3.2.4). The server answers with Cobra.Subscribed.
+func (c *Client) Subscribe(now time.Time, subs ...msg.SubSpec) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.state != StateReady {
+		return ErrNotReady
+	}
+	max := DefaultMaxSubs
+	if c.welcome != nil && c.welcome.Limits != nil && c.welcome.Limits.MaxSubs > 0 {
+		max = c.welcome.Limits.MaxSubs
+	}
+	total := map[string]bool{}
+	for _, s := range c.m.implicit {
+		total[s.Pkg] = true
+	}
+	for p := range c.m.explicit {
+		total[p] = true
+	}
+	for _, s := range subs {
+		total[s.Pkg] = true
+	}
+	if len(total) > max {
+		return ErrTooManySubs
+	}
+	for i := range subs {
+		if !frame.ValidPackage(subs[i].Pkg) {
+			return &ArgError{"pkg", "bad package name"}
+		}
+	}
+	c.m.AddExplicit(subs)
+	c.send(msg.PkgSubscribe, msg.Subscribe{Subs: subs})
+	c.dirty()
+	return nil
+}
+
+// Unsubscribe stops explicit packages; packages still in the console's implicit set stay active.
+func (c *Client) Unsubscribe(now time.Time, pkgs ...string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.state != StateReady {
+		return ErrNotReady
+	}
+	for _, d := range c.m.RemoveExplicit(pkgs) {
+		c.note(Note{Kind: NoteData, Pkg: d})
+	}
+	c.send(msg.PkgUnsubscribe, msg.Unsubscribe{Pkgs: pkgs})
+	c.dirty()
+	return nil
+}
+
+// UpdateConfig changes the client's capabilities (a peer attached, the theme or audio setting
+// changed) and, when CMCP is running, sends a fresh Cobra.Hello (spec 2.5).
+func (c *Client) UpdateConfig(now time.Time, f func(*Config)) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	f(&c.cfg)
+	if c.state == StateReady || c.state == StateHelloSent {
+		c.send(msg.PkgHello, c.hello())
+		c.dirty()
+	}
+}
+
+// SetPackCache tells the session which packs the client holds (Hello.packs.cache, at most 16
+// most recent) and re-Hellos. Pack hashes in the cache are never reported as wanted.
+func (c *Client) SetPackCache(now time.Time, entries []msg.CacheEntry) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cfg.Packs == nil {
+		c.cfg.Packs = &msg.HelloPacks{Formats: []int{1}}
+	}
+	c.cfg.Packs.Cache = append([]msg.CacheEntry(nil), entries...)
+	for _, e := range entries {
+		c.cache[e.SHA256] = true
+	}
+	if c.state == StateReady || c.state == StateHelloSent {
+		c.send(msg.PkgHello, c.hello())
+	}
+	c.dirty()
+}
+
+// PackAvailable tells the session that the pack with this id is verified, validated and loaded
+// (ok) or failed (!ok). It re-resolves the screen (spec 16.6): a pack screen replaces the
+// built-in fallback without touching the data state.
+func (c *Client) PackAvailable(id, sha256 string, ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if ok {
+		c.avail[id] = true
+		c.cache[sha256] = true
+		c.note(Note{Kind: NoteConsole, Text: "pack:" + id})
+	} else {
+		delete(c.avail, id)
+		delete(c.wanted, sha256) // a later announcement may retry once
+	}
+	c.dirty()
+}
+
+// ---------------------------------------------------------------------------- commands
+
+// Command validates and queues a Cobra.Cmd. It returns a Ticket (with the echo text) or an
+// error; on error nothing is sent and the widget should be shown disabled (spec 6.9).
+func (c *Client) Command(now time.Time, name string, args map[string]any) (Ticket, error) {
+	return c.command(now, name, args, false)
+}
+
+// CommandFinal is Command for the last message of a continuous control (the stick released);
+// it is never throttled (spec 4.6).
+func (c *Client) CommandFinal(now time.Time, name string, args map[string]any) (Ticket, error) {
+	return c.command(now, name, args, true)
+}
+
+func (c *Client) command(now time.Time, name string, args map[string]any, final bool) (Ticket, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lastNow = now
+	if c.state != StateReady {
+		return Ticket{}, ErrNotReady
+	}
+	spec, ok := c.catalog[name]
+	if !ok {
+		return Ticket{}, ErrUnknownVerb
+	}
+	if !c.m.CanSend(name) {
+		return Ticket{}, ErrNotAllowed
+	}
+	norm, err := ValidateArgs(spec, args, c.m.Store().Doc(msg.PkgContacts))
+	if err != nil {
+		return Ticket{}, err
+	}
+	// rate limits
+	if spec.Continuous() {
+		rate := spec.RatePerS
+		if rate <= 0 {
+			rate = ContinuousRate
+		}
+		if last, ok := c.lastCmd[name]; ok && !final && now.Sub(last) < time.Duration(float64(time.Second)/rate) {
+			return Ticket{}, ErrThrottled
+		}
+	} else {
+		if spec.RatePerS > 0 {
+			if last, ok := c.lastCmd[name]; ok && now.Sub(last) < time.Duration(float64(time.Second)/spec.RatePerS) {
+				return Ticket{}, ErrThrottled
+			}
+		}
+		total := DefaultCmdRate
+		if c.welcome != nil && c.welcome.Limits != nil && c.welcome.Limits.CmdRatePerS > 0 {
+			total = c.welcome.Limits.CmdRatePerS
+		}
+		c.cmdWin = prune(c.cmdWin, now, time.Second)
+		if float64(len(c.cmdWin)) >= total {
+			return Ticket{}, ErrThrottled
+		}
+		c.cmdWin = append(c.cmdWin, now)
+	}
+	if !spec.Continuous() && len(c.pend) >= maxPendingCommands {
+		return Ticket{}, ErrTooManyPending
+	}
+	c.lastCmd[name] = now
+	id := c.nextID
+	c.nextID++
+	if c.nextID == 0 {
+		c.nextID = 1
+	}
+	if !spec.Continuous() {
+		c.pend[id] = &pending{cmd: name, sent: now}
+	}
+	c.send(msg.PkgCmd, msg.Cmd{ID: id, Cmd: name, Args: norm, Epoch: c.m.epoch})
+	c.dirty()
+	return Ticket{ID: id, Cmd: name, Mutating: spec.Mutating && !spec.Continuous(), Echo: EchoText(spec, norm)}, nil
+}
+
+// EchoText fills the verb's `text` template with the arguments: "dmg assign {team}={system}".
+func EchoText(spec msg.CommandSpec, args map[string]any) string {
+	s := spec.Text
+	for k, v := range args {
+		s = strings.ReplaceAll(s, "{"+k+"}", fmtArg(v))
+	}
+	return s
+}
+
+func fmtArg(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case float64:
+		b, _ := json.Marshal(x)
+		return string(b)
+	case bool:
+		if x {
+			return "true"
+		}
+		return "false"
+	case int:
+		return fmt.Sprint(x)
+	}
+	return fmt.Sprint(v)
+}
+
+// ---------------------------------------------------------------------------- UI snapshot
+
+// UI returns the current model as an immutable snapshot.
+func (c *Client) UI() *UI {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.snap != nil && len(c.out.Sounds) == 0 {
+		return c.snap
+	}
+	u := &UI{
+		Rev: c.rev, Generation: c.generation, State: c.state, Proto: c.proto,
+		Server: c.server, Welcome: c.welcome,
+		Ship: c.m.shipInfo, HaveShip: c.m.have, Console: c.m.console, ConsoleRev: c.m.rev,
+		Reason: c.m.reason, Readonly: c.m.readonly, AI: c.m.ai, Title: c.m.title,
+		ShipTheme: c.m.shipInfo.Theme, ConsoleTheme: c.m.conTheme,
+		Screen:    c.m.ResolveScreen(func(id string) bool { return c.avail[id] }),
+		Catalogue: c.catalog, Alert: c.alert,
+		Docs: c.m.Store().Docs(), Seqs: map[string]int64{},
+		Events:  append([]msg.Event(nil), c.events...),
+		Sounds:  append([]SoundRequest(nil), c.out.Sounds...),
+		Pending: len(c.pend),
+	}
+	for _, p := range c.m.Store().Packages() {
+		if info, ok := c.m.Store().Info(p); ok && info.HaveLast {
+			u.Seqs[p] = info.Last
+		}
+	}
+	if !c.m.readonly && c.m.console != nil {
+		if c.m.commands != nil {
+			u.Commands = append([]string(nil), c.m.commands...)
+		} else {
+			for n := range c.catalog {
+				u.Commands = append(u.Commands, n)
+			}
+		}
+	}
+	u.Subs = c.subs()
+	if len(u.Sounds) == 0 {
+		c.snap = u
+	}
+	return u
+}
+
+func (c *Client) subs() []Sub {
+	var out []Sub
+	seen := map[string]bool{}
+	for _, s := range c.m.implicit {
+		out = append(out, Sub{Pkg: s.Pkg, RateMS: s.RateMS, Source: "console", OK: true})
+		seen[s.Pkg] = true
+	}
+	for p, s := range c.m.explicit {
+		if !seen[p] {
+			sub := Sub{Pkg: p, RateMS: s.RateMS, Source: "client", OK: true}
+			if g, ok := c.m.granted[p]; ok {
+				sub.OK, sub.Err = g.OK, g.Err
+				if g.RateMS != 0 {
+					sub.RateMS = g.RateMS
+				}
+			}
+			out = append(out, sub)
+			seen[p] = true
+		}
+	}
+	if !seen[msg.PkgShipStatus] {
+		out = append(out, Sub{Pkg: msg.PkgShipStatus, Source: "always", OK: true})
+	}
+	return out
+}
