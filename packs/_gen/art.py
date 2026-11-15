@@ -306,15 +306,16 @@ def build(sid, kind, size_m, parts, zones, glows, default="side", pad=5, views=V
         b = boxes[v]
         cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
         body = dict(viewBox=[n(cx - W / 2), n(cy - H / 2), n(W), n(H)], preserveAspect="xMidYMid meet", layers=bodies[v])
-        body["zones"] = [dict(id=i, color="@color.damage", tint=t, label=l) for i, l, t in zones]
+        body["zones"] = [dict(id=i, color="@color.damage", tint=t, contact_tint="1 - coalesce($contact.integrity.%s, 1)" % i, label=l) for i, l, t in zones]
         body["glows"] = []
         for g in glows:
             gid, p3, r, col, bind = g[:5]
             ov = g[5].get(v) if len(g) > 5 else None
             if ov is None and v == 'front' and gid.startswith('engine'): ov = (0, 0, g[2] * .5)
             p = proj(v, p3)
-            gg = dict(id=gid, x=n(p[0] + (ov[0] if ov else 0)), y=n(p[1] + (ov[1] if ov else 0)), r=n(ov[2] if ov else r), color=col, intensity=.8 if bind is None else 1)
+            gg = dict(id=gid, x=n(p[0] + (ov[0] if ov else 0)), y=n(p[1] + (ov[1] if ov else 0)), r=n(ov[2] if ov else r), color=col, intensity=.8 if (bind is None or gid.startswith("beacon")) else 1)
             if bind: gg["bind"] = bind
+            if bind and not gid.startswith("beacon"): gg["contact_bind"] = "0.6"
             body["glows"].append(gg)
         sp["views"][v] = body
     return sp

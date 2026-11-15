@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 d, out, title = sys.argv[1:4]
 man = json.load(open(os.path.join(d, 'manifest.json')))
 by = {(m['sprite'], m['view'], m['state']): m for m in man}
-ships = sys.argv[4].split(',') if len(sys.argv) > 4 else [s for s in dict.fromkeys(m['sprite'] for m in man) if not s.startswith(('planet', 'asteroid', 'transporter'))]
-extra = [s for s in dict.fromkeys(m['sprite'] for m in man) if s.startswith(('planet', 'asteroid', 'transporter'))]
+ships = sys.argv[4].split(',') if len(sys.argv) > 4 else [s for s in dict.fromkeys(m['sprite'] for m in man) if not s.startswith(('planet', 'asteroid', 'transporter', 'decks'))]
+extra = [s for s in dict.fromkeys(m['sprite'] for m in man) if s.startswith(('planet', 'asteroid', 'transporter', 'decks'))]
 try: F = ImageFont.truetype('/System/Library/Fonts/Menlo.ttc', 12)
 except Exception: F = ImageFont.load_default()
 BG = '#05070b'

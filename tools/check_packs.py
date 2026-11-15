@@ -32,6 +32,8 @@ catalogue = load(os.path.join(ROOT, "schemas", "widgets.catalogue.json"))["widge
 cmds = {c["name"] for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))}
 std = load(os.path.join(ROOT, "examples", "packs", "fspace-std", "pack.json"))
 eras = load(os.path.join(ROOT, "examples", "era-maps", "index.json"))["theme_to_era"]
+crew = load(os.path.join(ROOT, "examples", "packs", "fspace-crew", "pack.json"))
+CONSOLES = {"command", "navigation", "tactical", "operations", "engineering", "science", "communications", "medical", "security"}
 LIM = dict(sprite_bytes=256 * 1024, pack_bytes=1024 * 1024, layers=64, shapes=4096, zones_glows=256)
 
 def expr(src, label):
@@ -80,8 +82,10 @@ def sprite(sp, label, toks):
         if len(zids) + len(gids) > LIM["zones_glows"]: fail("%s/%s: > 256 zones+glows" % (label, vn))
         for z in b.get("zones", []):
             if "tint" in z: expr(z["tint"], "%s/%s zone %s" % (label, vn, z["id"]))
+            if "contact_tint" in z: expr(z["contact_tint"], "%s/%s zone %s contact_tint" % (label, vn, z["id"]))
         for g in b.get("glows", []):
             if "bind" in g: expr(g["bind"], "%s/%s glow %s" % (label, vn, g["id"]))
+            if "contact_bind" in g: expr(g["contact_bind"], "%s/%s glow %s contact_bind" % (label, vn, g["id"]))
         count = [0]
         def walk(sh):
             count[0] += 1
@@ -108,7 +112,7 @@ for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
         if e: fail("%s sprite %s: schema: %s (at /%s)" % (label, sv.get("id"), e[0].message[:150], "/".join(map(str, e[0].path))))
         else: ok()
     if len(raw) > LIM["pack_bytes"]: fail("%s: %d bytes > 1 MiB" % (label, len(raw)))
-    want = set(std["screens"]) | {"transporter"}
+    want = set(std["screens"]) | set(crew["screens"])
     if set(pk["screens"]) != want: fail("%s: screen ids %s != %s" % (label, sorted(pk["screens"]), sorted(want)))
     toks = pk.get("tokens", {})
     for sid, scr in pk["screens"].items():
@@ -117,6 +121,7 @@ for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
         if len(tp) != 1: fail("%s %s: needs exactly one textport, has %d" % (label, sid, len(tp)))
         for sc in vs:
             if sc not in pk.get("scenes", {}): fail("%s %s: scene %r missing" % (label, sid, sc))
+        if scr.get("console") not in CONSOLES: fail("%s %s: console %r is not one of the nine console ids (spec 18.2.1)" % (label, sid, scr.get("console")))
         if scr.get("suggest_theme") not in eras: fail("%s %s: suggest_theme %r has no era" % (label, sid, scr.get("suggest_theme")))
         def schem(n):
             if n["widget"] == "schematic":
@@ -127,6 +132,11 @@ for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
                     if nm not in pk["sprites"]: fail("%s %s: schematic names sprite %r the pack lacks" % (label, sid, nm))
             for c in n.get("children", []): schem(c)
         schem(scr["root"])
+    for sc in ("main", "target", "tactical", "ship"):
+        if sc not in pk.get("scenes", {}): fail("%s: scene %s missing (the crew screens use it)" % (label, sc))
+    for scn, sc in pk.get("scenes", {}).items():
+        for k, a in (sc.get("planets", {}).get("art", {})).items():
+            if a not in pk["sprites"]: fail("%s scene %s: planets.art %s -> missing sprite %s" % (label, scn, k, a))
     for t in tokens_in(pk.get("scenes", {})):
         if t not in toks: fail("%s: scene token @%s unresolved" % (label, t))
     for sid, sp in pk.get("sprites", {}).items(): sprite(sp, "%s sprite %s" % (label, sid), toks)
@@ -137,6 +147,14 @@ for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*", "pack.json"))):
     sp_id = pk["sound_pack"]["id"]
     if not os.path.exists(os.path.join(ROOT, "examples", "packs", sp_id, "sound-pack.json")): fail("%s: sound pack %s not found in examples/packs" % (label, sp_id))
     else: ok()
+    for sid, sp in pk["sprites"].items():
+        if sp.get("kind") in ("ship", "station"):
+            for vn, b in sp["views"].items():
+                for z in b["zones"]:
+                    if "contact_tint" not in z: fail("%s sprite %s/%s: zone %s lacks contact_tint (7.2.3)" % (label, sid, vn, z["id"]))
+                    if "$contact" in z.get("tint", ""): fail("%s sprite %s: tint reads $contact" % (label, sid))
+                for g in b["glows"]:
+                    if "$contact" in g.get("bind", ""): fail("%s sprite %s: bind reads $contact" % (label, sid))
     # the schematic's click verb needs the zone ids to be system keys in lower case
     for sid, sp in pk["sprites"].items():
         if sp.get("kind") in ("ship", "station"):

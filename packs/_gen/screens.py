@@ -234,4 +234,15 @@ def transporter(c, pid):
             "root": box([head(T["transporter"].upper(), " + '   ' + upper(coalesce(@Space.Transporter:state, 'offline')) + '   range ' + si(coalesce(@Space.Transporter:range_m, 0), 'm') + (@Space.Transporter:cooldown_s > 0 ? '   cooldown ' + fmt(@Space.Transporter:cooldown_s, 0) + ' s' : '')"),
                          box(cols, "row", weight=1), mid, prog, bottom, textport(110)])}
 
+def orders_board(size=110):
+    """the orders / requests board of the role screens (as in fspace-crew), with the ship log beside it"""
+    return box([
+        box([lab("ORDERS AND REQUESTS", style="section"),
+             N("table", id="orders", props={"columns": [{"key": "id", "title": "#"}, {"key": "priority", "title": "PRI"}, {"key": "from", "title": "FROM"}, {"key": "text", "title": "TEXT"}, {"key": "state", "title": "STATE"}], "selectable": True},
+               bind={"rows": "@Ship.Orders:orders"}, on={"select": {"set": "ui.order", "to": "=$value"}}, layout={"weight": 1}),
+             box([btn("ACK", "order.ack", {"id": "=$ui.order"}), btn("DONE", "order.done", {"id": "=$ui.order"}), btn("REJECT", "order.reject", {"id": "=$ui.order"}, tone="alert"),
+                  btn("ACCEPT", "request.accept", {"id": "=$ui.order"}), btn("DENY", "request.deny", {"id": "=$ui.order"}, tone="alert")], "row")], weight=2),
+        N("log", id="log", bind={"rows": "@Ship.Log:entries"}, layout={"weight": 1}),
+    ], "row", size=size)
+
 BUILDERS = dict(operations=operations, power=power, damage=damage, sensors=sensors, tactical=tactical, helm=helm, transporter=transporter)

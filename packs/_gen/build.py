@@ -21,6 +21,8 @@ def tokens(**kw):
 
 EMPIRES = {
     "federation": dict(
+        crew_names=dict(command="Command", navigation="Navigation", engineering="Engineering", science="Science", communications="Communications", medical="Sickbay", security="Security", cargo="Cargo Bay", away="Away Team"),
+        words={},
         id="fspace-federation", title="Frontier Space: Meridian Accord consoles (Federation-like)", theme="tng", mod=fed,
         classes=["cruiser", "frigate", "scout", "freighter", "marauder", "station"],
         labels=[("Explorer Cruiser", "cruiser"), ("Cruiser", "cruiser"), ("Frigate", "frigate"), ("Scout", "scout"), ("Freighter", "freighter"), ("Marauder", "marauder"), ("Station", "station")],
@@ -35,6 +37,8 @@ EMPIRES = {
                weapons="Weapons", shields="Shield facings", fire="FIRE PHASERS", torp_short="PHOTON", helm_label="HELM", pads="Transporter pads", destinations="Destinations",
                lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="ENERGIZE", progress="Transport progress")),
     "klingon": dict(
+        crew_names=dict(command="Command Dais", navigation="Helm Deck", engineering="Engine Room", science="Scan Hold", communications="Signal Hall", medical="Healer Hall", security="Guard Hall", cargo="Hold", away="Landing Party"),
+        words={"STANCE AND ALERT": "STANCE AND WAR FOOTING", "CREW": "WARRIORS", "HAIL THEM": "CHALLENGE THEM", "CARGO BAY": "HOLD"},
         id="fspace-klingon", title="Frontier Space: Karath Hegemony consoles (Klingon-like)", theme="klingon", mod=klingon,
         classes=["cruiser", "frigate", "scout", "station"],
         labels=[("Battlecruiser", "cruiser"), ("Cruiser", "cruiser"), ("Frigate", "frigate"), ("Scout", "scout"), ("Station", "station")],
@@ -49,6 +53,8 @@ EMPIRES = {
                weapons="Weapons", shields="Shield facings", fire="FIRE DISRUPTORS", torp_short="HEAVY", helm_label="HELM", pads="Beam platform", destinations="Targets and landings",
                lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="BEAM", progress="Beam progress")),
     "romulan": dict(
+        crew_names=dict(command="Command Deck", navigation="Navigation", engineering="Core Control", science="Sensor Veil", communications="Signals", medical="Medical Ward", security="Watch", cargo="Stores", away="Landing Detail"),
+        words={"STANCE AND ALERT": "POSTURE AND ALERT", "CREW": "STATIONS"},
         id="fspace-romulan", title="Frontier Space: Vael Star Empire consoles (Romulan-like)", theme="romulan", mod=romulan,
         classes=["warbird", "frigate", "scout", "station"],
         labels=[("Raptor Warbird", "warbird"), ("Warbird", "warbird"), ("Frigate", "frigate"), ("Scout", "scout"), ("Station", "station")],
@@ -64,6 +70,8 @@ EMPIRES = {
                lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="TRANSPORT", progress="Transport progress"),
         ops_extra=[S.lab(bind="'Cloak: ' + (has(@Space.Damage.Stat:systems.Cloaking_Device) ? fmt(pct(@Space.Damage.Stat:systems.Cloaking_Device.cur, @Space.Damage.Stat:systems.Cloaking_Device.max), 0) + '% integrity' : 'not fitted')")]),
     "ferengi": dict(
+        crew_names=dict(command="Command Ledger", navigation="Helm", engineering="Power Accounts", science="Market Sensors", communications="Negotiations", medical="Sickbay Billing", security="Security Detail", cargo="Cargo Ledger", away="Trade Party"),
+        words={"STANCE AND ALERT": "POSTURE AND ALERT", "CREW": "STAFF", "OFFER TRADE": "OFFER A DEAL", "CARGO BAY": "CARGO LEDGER"},
         id="fspace-ferengi", title="Frontier Space: Ferrin Combine consoles (Ferengi-like)", theme="ferengi", mod=ferengi,
         classes=["frigate", "scout", "freighter", "station"],
         labels=[("Mercantile Raider", "frigate"), ("Frigate", "frigate"), ("Scout", "scout"), ("Freighter", "freighter"), ("Station", "station")],
@@ -111,24 +119,79 @@ def pad_sprite(style):
     return dict(format=1, id="transporter-pad", kind="icon", size_m=3, viewBox=[0, 0, 200, 200], preserveAspect="xMidYMid meet", layers=L, zones=zones,
                 glows=[dict(id="beam", x=100, y=100, r=80, color="@color.accent2", intensity=.15, bind="coalesce(@Space.Transporter:progress.pct, 0) / 100")])
 
-def scene(e):
-    art = {}
+CREW = os.path.join(OUT, "..", "examples", "packs", "fspace-crew", "pack.json")
+ALIASES = {"federation": ["acc", "trd", "rav", "ind"], "klingon": ["kar"], "romulan": ["vae"], "ferengi": ["fer"]}
+
+def norm(s):
+    import re
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+
+def art_map(e):
+    """contacts.art (spec 7.8): <empire>.<class> only for this pack's own art, plus <empire>.default; no bare <class> keys, so a
+    foreign empire's ship of the same class name is never drawn with this empire's art by accident (it falls to 'default')"""
     emp = e["id"].split("-")[1]
-    for lbl, sid in e["labels"]:
-        k = lbl.lower().replace(" ", "_")
-        art[k] = sid                 # contact `class` (any empire)
-        art[k + "." + emp] = sid     # contact `class` + `empire` (schema: class.empire)
-    for k in e["classes"]:
-        art[k] = k; art[k + "." + emp] = k
+    art = {}
+    names = {}
+    for lbl, sid in e["labels"]: names[norm(lbl)] = sid
+    for k in e["classes"]: names[k] = k
+    for em in [emp] + ALIASES.get(emp, []):
+        for k, sid in names.items(): art["%s.%s" % (em, k)] = sid
+        art["%s.default" % em] = e["flagship"]
+    art["asteroid_field"] = "asteroids"
+    return art
+
+def scene(e):
     ef = e["effects"]
-    return {"main": {"fov_deg": 60, "backdrop": e["backdrop"],
+    art = art_map(e)
+    main = {"fov_deg": 60, "backdrop": e["backdrop"],
             "contacts": {"art": art, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
-            "planets": {"model": "planet-m", "params": {"lit": .7, "atmosphere": e["atmo"], "sprites": {"M": "planet-m", "J": "planet-j", "D": "planet-d", "K": "planet-k"}}},
+            "planets": {"model": "planet-m", "params": {"lit": .7, "atmosphere": e["atmo"]},
+                        "art": {"m": "planet-m", "k": "planet-k", "d": "planet-d", "j": "planet-j", "gas_giant": "planet-j"}},
             "effects": {"fire.phaser": {"effect": ef["phaser"][0], "color": ef["phaser"][1], "duration_ms": 400, "width": 2},
                         "fire.torpedo": {"effect": "torpedo", "color": ef["torp"][1], "duration_ms": 1500},
                         "hit.shield": {"effect": "shield_flash", "color": ef["shield"], "duration_ms": 500},
                         "hit": {"effect": "flash", "color": ef["hit"], "duration_ms": 300},
-                        "destroyed": {"effect": "explosion", "color": ef["boom"], "duration_ms": 2500, "size": 1.0}}}}
+                        "destroyed": {"effect": "explosion", "color": ef["boom"], "duration_ms": 2500, "size": 1.0},
+                        "target.designated": {"effect": "reticle", "color": "@color.alert", "duration_ms": 3000},
+                        "transporter.beam": {"effect": "transporter", "color": "@color.accent2", "duration_ms": 3000}}}
+    crew = json.load(open(CREW))["scenes"]
+    sc = {"main": main}
+    for k in ("target", "tactical", "ship"):
+        s = json.loads(json.dumps(crew[k]))
+        if k in ("target", "ship") and "contacts" in s:
+            s["contacts"]["art"] = art
+        sc[k] = s
+    return sc
+
+CREW_NAMES = {}
+
+def adapt_crew(e, pid):
+    """fspace-crew's role and room screens, with this empire's wording, theme suggestion and layout orientation (ids unchanged)"""
+    crew = json.load(open(CREW))["screens"]
+    names = e["crew_names"]
+    words = e.get("words", {})
+    out = {}
+    for sid in ("command", "navigation", "engineering", "science", "communications", "medical", "security", "cargo", "away"):
+        scr = json.loads(json.dumps(crew[sid]))
+        scr["title"] = names[sid]
+        scr["suggest_theme"] = e["theme"]
+        def walk(nd):
+            p = nd.get("props") or {}
+            if isinstance(p.get("text"), str) and p["text"] in words: p["text"] = words[p["text"]]
+            bd = nd.get("bind") or {}
+            t = bd.get("text")
+            if t and t.startswith("'") and "  -  '" in t[:40]:
+                old = t[1:t.index("  -  '")]
+                bd["text"] = "'%s" % names[sid].upper() + t[t.index("  -  '"):]
+            if nd["widget"] == "label" and p.get("text") in ("CARGO BAY",): p["text"] = names[sid].upper()
+            for c in nd.get("children", []): walk(c)
+        walk(scr["root"])
+        if e.get("flip"):
+            for c in scr["root"].get("children", []):
+                if (c.get("layout") or {}).get("dir") == "row" and len(c.get("children", [])) > 1 and (c["layout"].get("weight") or 0) >= 1:
+                    c["children"] = c["children"][::-1]; break
+        out[sid] = scr
+    return out
 
 def make_pack(key, e):
     pid = e["id"]
@@ -140,6 +203,12 @@ def make_pack(key, e):
             "scenes": scene(e), "sprites": {},
             "sounds": {"events": {"transporter_energize": [{"recipe": "transporter_energize"}, {"sample": "transporter_energize.ogg"}], "transporter_abort": [{"recipe": "transporter_abort"}, {"sample": "transporter_abort.ogg"}]}},
             "sound_pack": {"id": e["sound"][0], "version": e["sound"][1]}}
+    pack["screens"].update(adapt_crew(e, pid))
+    for sid in ("operations", "tactical"):
+        rt = pack["screens"][sid]["root"]
+        rt["children"].insert(len(rt["children"]) - 1, S.orders_board(110))
+    crew_sprites = json.load(open(CREW))["sprites"]
+    pack["sprites"]["decks"] = json.loads(json.dumps(crew_sprites["decks"]))
     for cls in e["classes"]:
         parts, zones, glows = e["mod"].make(cls)
         pack["sprites"][cls] = build(cls, "station" if cls == "station" else "ship", SIZE[cls], parts, zone_list(zones), glows, default="side")
