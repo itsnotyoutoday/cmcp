@@ -116,7 +116,9 @@ func TestBuiltinScreensHaveKeyboardReachableControls(t *testing.T) {
 	for _, id := range BuiltinScreenIDs() {
 		tree := Builtin(id).Bind(&Env{Docs: map[string]any{}, UI: map[string]any{}}, Caps{Class: "cell"})
 		panels, mn, _ := tree.FocusPlan(nil)
-		if id != "std.cargo" && len(panels) == 0 {
+		// std.cargo and std.shiproom (3.3.3: status strip, room name, textport) are display-only by design; the focus
+		// model still reaches the screen menu on them (areas, 6.12).
+		if id != "std.cargo" && id != "std.shiproom" && len(panels) == 0 {
 			t.Errorf("%s: no focusable control", id)
 		}
 		seen := map[string]bool{}

@@ -309,8 +309,8 @@ func TestBuiltinIsGeneratedFromReferencePacks(t *testing.T) {
 			t.Errorf("missing built-in screen std.%s", id)
 		}
 	}
-	if len(BuiltinScreenIDs()) != 14 {
-		t.Errorf("%d built-in screens, want 14: %v", len(BuiltinScreenIDs()), BuiltinScreenIDs())
+	if len(BuiltinScreenIDs()) != 15 {
+		t.Errorf("%d built-in screens, want 15: %v", len(BuiltinScreenIDs()), BuiltinScreenIDs())
 	}
 }
 
@@ -459,8 +459,8 @@ func TestEveryFallbackTargetExists(t *testing.T) {
 
 func TestSessionCatalogNeeds(t *testing.T) {
 	cat := SessionCatalog()
-	if len(cat) != 14 {
-		t.Fatalf("%d screens", len(cat))
+	if len(cat) != 15 {
+		t.Fatalf("%d screens, want 15", len(cat))
 	}
 	by := map[string]session.ScreenInfo{}
 	for _, s := range cat {

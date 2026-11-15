@@ -72,6 +72,11 @@
       "direction": "s2c",
       "plane": "command"
     },
+    "Cobra.Context.Close": {
+      "schema": "cobra.context.close.json",
+      "direction": "c2s",
+      "plane": "console"
+    },
     "Cobra.Event": {
       "schema": "cobra.event.json",
       "direction": "s2c",
