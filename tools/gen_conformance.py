@@ -1179,6 +1179,32 @@ dump("hit-shake.json", {
                  {"name": "a-continuous-stream-gives-three-per-second", "hits": [{"t": i * 100, "strength": 0.3} for i in range(20)], "expect": _ref.shake_schedule([{"t": i * 100, "strength": 0.3} for i in range(20)])},
                  {"name": "spaced-hits-all-shake", "hits": [{"t": i * 400, "strength": 0.5} for i in range(5)], "expect": _ref.shake_schedule([{"t": i * 400, "strength": 0.5} for i in range(5)])}],
     "reference_themes": {"tng": 1.0, "soft": 0.6, "ops": 1.0, "tos": 1.2, "klingon": 1.4, "romulan": 0.9, "ferengi": 0.8, "frontier": 1.3}})
+
+# ---- close.json: Cobra.Context.Close (3.3.4)
+_ev = list(_ref.CLOSE_SENDS) + list(_ref.CLOSE_NEVER)
+_ctxs = [{"name": "console-held", "ctx": {"key": "console", "kind": "console"}}, {"name": "console-readonly-view", "ctx": {"key": "console", "kind": "console", "readonly": True}},
+         {"name": "special-room", "ctx": {"key": "room:transporter", "kind": "room"}}, {"name": "generic-ship-room", "ctx": {"key": "room:shiproom", "kind": "room"}},
+         {"name": "dock", "ctx": {"key": "dock:main", "kind": "dock"}}, {"name": "away-team", "ctx": {"key": "away:alpha", "kind": "away"}}, {"name": "event", "ctx": {"key": "event:boarding", "kind": "event"}}]
+_tr = _ref.CloseTracker()
+_trace = [("request", 0, 1, "room:transporter", 3), ("reply_ok", 100, 1), ("request", 200, 2, "console", 5), ("reply_err", 300, 2, "not_permitted", "The captain has ordered you to stay at your station."),
+          ("request", 400, 3, "dock:main", 2), ("request", 500, 4, "dock:main", 2), ("request", 600, 5, "dock:main", 2), ("tick", 5400), ("tick", 5500), ("request", 6000, 6, "away:alpha", 1), ("reply_err", 6100, 6, "not_found", None)]
+_tres = []
+for _s in _trace:
+    if _s[0] == "request":
+        _tres.append({"step": list(_s), "expect": _tr.request(_s[1], _s[3], _s[4], _s[2])})
+    elif _s[0] == "reply_ok":
+        _tres.append({"step": list(_s), "expect": _tr.reply(_s[1], _s[2], True)})
+    elif _s[0] == "reply_err":
+        _tres.append({"step": list(_s), "expect": _tr.reply(_s[1], _s[2], False, _s[3], _s[4])})
+    else:
+        _tres.append({"step": list(_s), "expect": _tr.tick(_s[1])})
+dump("close.json", {
+    "description": "Cobra.Context.Close (spec 3.3.4), client -> server {id, key, ctx, kind?, reason user|client}. SENT only when the player closes the screen they are on (the close control, the close key, /cmcp close) or the client's own window is closed. NEVER for a screen merely replaced, a context the game popped/set/cleared, a ttl expiry, a disconnect or ship hop, screen off (F4: local only) or a dismissed notice. The game decides: `policy` is the REFERENCE server behaviour per context kind (it may refuse with not_permitted + hint; a stale ctx is not_found). `tracker` is the client side: it sends, waits for the context update, keeps the context and shows the hint when refused, treats 5 s of silence as refused, ignores not_found, and sends at most 2 per second.",
+    "sends": [{"event": e_, "expect": _ref.close_sends(e_)} for e_ in _ev],
+    "policy": [{"name": c_["name"], "ctx": c_["ctx"], "expect": _ref.close_policy(c_["ctx"])} for c_ in _ctxs] +
+              [{"name": "game-refuses", "ctx": {"key": "event:boarding", "kind": "event"}, "refuse": "Hold position: boarders are on deck 4.", "expect": _ref.close_policy({"key": "event:boarding", "kind": "event"}, "Hold position: boarders are on deck 4.")},
+               {"name": "stale-context", "ctx": {"key": "room:transporter", "kind": "room"}, "stale": True, "expect": _ref.close_policy({"key": "room:transporter", "kind": "room"}, None, True)}],
+    "constants": {"timeout_ms": _ref.CLOSE_TIMEOUT_MS, "max_per_s": _ref.CLOSE_MAX_PER_S}, "tracker": _tres})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {

@@ -146,6 +146,10 @@ Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|co
 ### `Space.Scan.Report` (event; report format observed live)
 (A passive scan report in exactly this layout appeared in the live session; the command that produced it was not recorded, and the typed form `passive <contact>` is confirmed by the game's own Operations help, which also lists `internal` and `dockscan`.) `ship`, `epoch`, `cid`, `kind` (`passive|internal|dock|land|life|tactical|transporter`), `transponder_id`, `position`, `fields` (object of the report's labelled values: heading, speed, angular size/velocity, visibility, power output, radius, type, class, other), and `text` (the report's lines as printed). The structured `fields` are optional; `text` lets any client show the report. **Client-side document.** Being an event package it has no state of its own, so a client keeps the **latest report per `(kind, cid)`** and exposes it to bindings as the document `{<kind>: {<cid>: report}}` (`@Space.Scan.Report:passive` is the map of passive reports by cid; `get(@Space.Scan.Report:passive, $ui.cid)` the selected contact's). It is the `result_doc` of the passive, internal, dock and transporter scans (4.3.1).
 
+### Control packages the client sends
+
+Besides the data packages above, the client sends these control packages (schemas in `schemas/index.json`, direction `c2s`): `Cobra.Hello`, `Cobra.Cmd` (4), `Cobra.Subscribe`/`Cobra.Unsubscribe`/`Cobra.Resync` (3.2), `Cobra.Pack.Get/Cancel` (8) and **`Cobra.Context.Close {id, key, ctx, kind?, reason}`** (3.3.4: the player closed the screen they are on; the game decides, a console is unmanned).
+
 ## 5.5 Console to screen mapping
 
 | Console (game) | Screens | Reference screen |

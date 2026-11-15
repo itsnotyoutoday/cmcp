@@ -45,7 +45,8 @@
         "docked",
         "away",
         "ship_hop",
-        "reset"
+        "reset",
+        "closed"
       ]
     },
     "context": {

@@ -173,6 +173,8 @@ The **context screens** (3.3):
 @@room_map@@
 The **generic ship room** (`room:shiproom`, `std.shiproom`, 3.3.3, priority 35) is the screen of every ship room without a special screen, so the frame, alert, shake and notice effects exist everywhere aboard.
 
+**Closing a screen** (`Cobra.Context.Close`, 3.3.4): closing a console's screen **unmans** that console (the role goes to the AI if its mode allows, 18.5); closing a special-room screen (transporter, sickbay, engineering, cargo, brig) or the generic ship room **hides it for this visit** and it is not re-pushed until the player re-enters; closing a dock or away screen hides it until the next dock or away event (the player stays on the team); the game may refuse with a hint.
+
 The **empire packs MAY provide** screens for the four stations that have no real-game console (`command`, `communications`, `medical`, `security`); a pack that does not simply leaves the **built-in `std.*` screen** to be used for them. `std.helm` is the built-in name of the navigation console's screen (kept from the first edition). The 14 built-in screens are `std.operations`, `std.power`, `std.damage`, `std.sensors`, `std.tactical`, `std.helm`, `std.command`, `std.engineering`, `std.communications`, `std.medical`, `std.security`, `std.transporter`, `std.cargo`, `std.away`; each behaves like the pack screen of the same name in `examples/packs/fspace-crew` and `fspace-std`.
 
 - `ship.board`, `ship.ai`, `console.man` and `console.unman` are **server-side verbs** (typed `board`, `ai`, `man`, `unman`; catalogue entries with an empty `consoles` list: usable anywhere). They are handled by the game's own dispatcher, not by a console; a client may send them as `Cobra.Cmd` or the player types them.

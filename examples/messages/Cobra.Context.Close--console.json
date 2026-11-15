@@ -1,0 +1,10 @@
+{
+  "package": "Cobra.Context.Close",
+  "payload": {
+    "id": 41,
+    "key": "console",
+    "ctx": 4,
+    "kind": "console",
+    "reason": "user"
+  }
+}

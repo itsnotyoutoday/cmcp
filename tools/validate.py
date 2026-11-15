@@ -1285,6 +1285,38 @@ def run_conformance():
                 fail("hit-shake: %s%s hit_shake differs" % (tid_, suf_))
             else:
                 ok()
+    # close.json (3.3.4)
+    cl = load(os.path.join(cdir, "close.json"))
+    for c_ in cl["sends"]:
+        if ref.close_sends(c_["event"]) != c_["expect"]:
+            fail("close: sends %s" % c_["event"])
+        else:
+            ok()
+    for c_ in cl["policy"]:
+        got = ref.close_policy(c_["ctx"], c_.get("refuse"), c_.get("stale", False))
+        if got != c_["expect"]:
+            fail("close: policy %s" % c_["name"])
+        elif c_["name"] in ("console-held",) and got["actions"] != ["unman", "pop"]:
+            fail("close: a manned console is unmanned and popped")
+        else:
+            ok()
+    tr_ = ref.CloseTracker()
+    for c_ in cl["tracker"]:
+        st_ = c_["step"]
+        if st_[0] == "request":
+            got = tr_.request(st_[1], st_[3], st_[4], st_[2])
+        elif st_[0] == "reply_ok":
+            got = tr_.reply(st_[1], st_[2], True)
+        elif st_[0] == "reply_err":
+            got = tr_.reply(st_[1], st_[2], False, st_[3], st_[4])
+        else:
+            got = tr_.tick(st_[1])
+        if got != c_["expect"]:
+            fail("close: tracker %r got %r" % (st_, got))
+        else:
+            ok()
+    for ex_ in ({"id": 7, "key": "console", "ctx": 4}, {"id": 8, "key": "room:transporter", "ctx": 3, "kind": "room", "reason": "client"}):
+        check(index["packages"]["Cobra.Context.Close"]["schema"], ex_, "close example")
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

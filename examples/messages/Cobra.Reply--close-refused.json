@@ -1,0 +1,9 @@
+{
+  "package": "Cobra.Reply",
+  "payload": {
+    "id": 43,
+    "ok": false,
+    "err": "not_permitted",
+    "hint": "Hold position: boarders are on deck 4."
+  }
+}

@@ -187,3 +187,33 @@ Most rooms of a ship have no special screen (corridors, the bridge, quarters, th
 
 **Server rule.** While the player is **aboard a ship**, the server pushes `room:shiproom` on boarding and **re-pushes it (the same key, a higher `ctx`, the new `name`) each time the player enters an ordinary room**; special rooms (sickbay, transporter, engineering, cargo, brig) push their own contexts at priority 50, which cover it, and **a console (100) and a dock (40) cover it too**; it is not popped when they go, so the screen returns under them. It is **popped when the player leaves the ship** (unboard, a ship hop clears the whole stack, 16.9). It is sent only to clients that announced `Hello.context` (a context-less client gets `Cobra.Console` only and no screen). A push with the same key and a **lower** `ctx` is stale (3.3.2 rule 4). Vectors `contexts.json: shiproom-*`.
 **Content (6.11).** Minimal: a **status strip** (ship name and class, the alert, hull and shields), the **room name**, and the **textport**; a small viewscreen is optional (a pack may add one, subscribing to what it needs). Its job is to carry the effects: the theme frame with the alert pill, the alert ambience and pulse, the hit shake and the notice row. **Consent and menu:** the built-in `std.shiproom` needs no consent (a pack screen follows `pack_consent`, 8.8); the screen menu of a player on the ship room lists just that screen (6.14) and the directory shows it as "shown in its own room".
+
+### 3.3.4 Closing a screen: `Cobra.Context.Close` (client → server, normative)
+
+When the player **closes the screen they are on** (the X button of SquatClient's window, the close key or `/cmcp close` in gtf) the client **tells the game, and the game decides what that means**. Schema `cobra.context.close.json`; examples `Cobra.Context.Close--*.json`; vectors `conformance/close.json`.
+
+```json
+→ {"id":41,"key":"console","ctx":4,"kind":"console","reason":"user"}        // Cobra.Context.Close
+← {"id":41,"ok":true}                                                         // Cobra.Reply, then the context update:
+← {"rev":22,"ship":{...},"console":null,"reason":"unmanned",...}              //   Cobra.Console (a console is unmanned) or
+← {"rev":23,"ship":{...},"op":"pop","reason":"closed","key":"room:transporter","ctx":3}   // Cobra.Context pop
+← {"id":42,"ok":false,"err":"not_permitted","hint":"Hold position: boarders are on deck 4."}  // the game refused: the context stays
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | request id chosen by the client (as for `Cobra.Cmd`); the server answers with a `Cobra.Reply` carrying it |
+| `key`, `ctx` | the context whose screen was closed (the **active** context: the screen shown, even when the player had switched the local view through the menu) and the instance serial the client holds |
+| `kind` | optional: `console`, `room`, `away`, `dock`, `event` |
+| `reason` | `user` (default): the player pressed the close control or key; `client`: the client closed the screen on its own (its window was closed, the renderer shut down) while the connection stays |
+
+**When it is sent** (`close_sends`): the player closes the screen (close control, close key, `/cmcp close`) or the client's window is closed. **When it is NOT sent**: the screen is merely **replaced** (a menu switch, a higher-priority context taking over, a local view switch), the **game** popped, set or cleared the context (`Cobra.Console`, `Cobra.Context`), a `ttl_s` expiry, a disconnect or ship hop, **screen off** (6.13.1: F4 only hides the screen locally and sends nothing), or a notice was dismissed. It is sent only by a client that announced `Hello.context`; a context-less client closing its console sends `Cobra.Cmd console.unman` instead.
+
+**What the server does** (reference, `close_policy`): the game decides and **may refuse**.
+- **console** held by the player: **unman** it and pop it (`Cobra.Console` with `console: null`, reason `unmanned`; a context client also sees the `console` context popped). A **read-only** console view (held by someone else or the AI): just dismiss the view (pop), the console itself is untouched.
+- **special room** (sickbay, transporter, engineering, cargo, brig) and the generic **`room:shiproom`**: **hide it for this visit**: pop it with reason `closed` and **do not re-push it until the player re-enters** the room (the ship room: until the next ordinary room); the player stays in the room.
+- **dock**: pop; re-pushed at the next docking. **away**: pop the screen but the player **stays on the team**; re-pushed at the next away event. **event**: dismiss (pop).
+- **Refusal**: `Cobra.Reply {ok:false, err:"not_permitted", hint}` (an urgent event, a duty that must stay on screen): the context stays. A stale or unknown `ctx` or key: `not_found`.
+- The server answers every Close with exactly one `Cobra.Reply` (4.3 timing) and then the normal context update; the update for a manned console is the `Cobra.Console` of 3.1, otherwise a `Cobra.Context` `pop` with reason **`closed`**.
+
+**What the client does** (`CloseTracker`): it **does not hide the screen itself**: it sends, then waits for the game's update. `ok` → the pop or the `Cobra.Console` null arrives and the next context (or none) shows; `ok:false` → **the context stays**, an **error notice** shows the hint (6.16, also logged), and nothing else changes; **5 s without a reply** → treated as refused (*no answer*), the context stays; `not_found` → ignored quietly (it was already gone). At most **2 requests per second**. A client whose window is closed by the OS while connected sends `reason: client` and, with no screen left to show, behaves as if screen off until a context update arrives.

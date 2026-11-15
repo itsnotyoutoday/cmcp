@@ -116,7 +116,7 @@ The squatter and a peer negotiate the feature like the existing SWP features (th
 | `cmcp.caps` | peer → squatter | `render`, `widgets`, `context`, `audio`, `themes`, `packs` (the content of a `Cobra.Hello` without `proto`/`client`) | the peer's capabilities, sent on attach and whenever they change; the squatter recomputes the upstream `Hello` (2.7) and sends it when the combined capabilities changed |
 | `cmcp.attach` | squatter → peer | `welcome` (the cached `Cobra.Welcome`), `commands` (all parts), `rev`, `ship`, `stack` (the contexts, as in `Cobra.Context op set`), `data` (`{package: {seq, d}}` full states of the packages that peer will subscribe to), `packs` | the **replay** a late peer needs; after it the peer is in sync and receives live frames. The squatter synthesises it from its cache; it does not ask the game |
 | `cmcp.frame` | squatter → peer | `session`, `pkg`, `payload` | one game→client CMCP message, filtered for this peer (data only for packages in the peer's subscription set; `Cobra.Context`/`Console`/`Event`/`Sound.*` to every CMCP peer; `Sound.*` only to peers with audio) |
-| `cmcp.frame` | peer → squatter | `pkg`, `payload` | a client→game CMCP message: only `Cobra.Cmd`, `Cobra.Subscribe`, `Cobra.Unsubscribe`, `Cobra.Resync`, `Cobra.Pack.Get/Cancel`. The peer never sends `Cobra.Hello` (the squatter owns it) |
+| `cmcp.frame` | peer → squatter | `pkg`, `payload` | a client→game CMCP message: only `Cobra.Cmd`, `Cobra.Context.Close`, `Cobra.Subscribe`, `Cobra.Unsubscribe`, `Cobra.Resync`, `Cobra.Pack.Get/Cancel`. The peer never sends `Cobra.Hello` (the squatter owns it) |
 | `cmcp.error` | squatter → peer | `ref`, `code`, `text` | the squatter refused (viewer role, not catalogue verb, rate) |
 
 Rules:

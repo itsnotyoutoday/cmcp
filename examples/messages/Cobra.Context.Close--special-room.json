@@ -1,0 +1,9 @@
+{
+  "package": "Cobra.Context.Close",
+  "payload": {
+    "id": 42,
+    "key": "room:transporter",
+    "ctx": 3,
+    "kind": "room"
+  }
+}

@@ -240,7 +240,7 @@ add("cobra.context", obj({
     "rev": {"type": "integer", "minimum": 1},
     "ship": obj({"id": c("id"), "epoch": {"type": "integer", "minimum": 1}}, ["id", "epoch"]),
     "op": enum("push", "pop", "clear", "set"),
-    "reason": enum("entered", "left", "manned", "unmanned", "resume", "event", "expired", "boarded", "docked", "away", "ship_hop", "reset"),
+    "reason": enum("entered", "left", "manned", "unmanned", "resume", "event", "expired", "boarded", "docked", "away", "ship_hop", "reset", "closed"),
     "context": CTXDEF,
     "key": {"type": "string", "maxLength": 64}, "ctx": {"type": "integer", "minimum": 1},
     "stack": arr(CTXDEF, maxItems=16)}, ["rev", "ship", "op"],
@@ -271,6 +271,14 @@ add("cobra.reply", obj({
         "text": {"enum": ["printed", "suppressed"], "description": "what the server did with the verb's typed text output: suppressed when the command asked for text none and the verb has a result_doc"},
     "result": {"type": "object"}}, ["id", "ok"], extra={"if": {"properties": {"ok": {"const": False}}}, "then": {"required": ["err"]}}),
     "Cobra.Reply: the answer to one Cobra.Cmd", "Cobra.Reply", "s2c", "command")
+add("cobra.context.close", obj({
+    "id": {"type": "integer", "minimum": 1, "maximum": 4294967295, "description": "request id chosen by the client (like Cobra.Cmd); the server answers with a Cobra.Reply carrying it"},
+    "key": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$", "maxLength": 64, "description": "the key of the context whose screen the player closed: console, room:transporter, room:shiproom, away:alpha, dock:main, event:boarding"},
+    "ctx": {"type": "integer", "minimum": 1, "description": "the instance serial the client holds for that key; a mismatch means the context is already gone (not_found)"},
+    "kind": enum("console", "room", "away", "dock", "event"), "reason": {"enum": ["user", "client"], "default": "user", "description": "user: the player pressed the close control (X, the close key, /cmcp close); client: the client closed the screen on its own (its window was closed, the renderer shut down) while the connection stays"}},
+    ["id", "key", "ctx"]),
+    "Cobra.Context.Close: the player closed the screen of this context; the game decides what that means (a console is unmanned)", "Cobra.Context.Close", "c2s", "console")
+
 add("cobra.event", obj({
     "type": enum("alert", "hit", "fire", "destroyed", "docked", "undocked", "comm", "notice", "denied"),
     "level": enum("green", "yellow", "red"), "text": S, "data": {"type": "object"}, "t": c("ts")}, ["type"],

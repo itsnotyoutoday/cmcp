@@ -78,6 +78,8 @@ Rules (vectors `conformance/results.json`):
 
 A `cmd` action in a pack carries the same field (`{"cmd":"scan.lrs","text":"none"}`, 6.9).
 
+`Cobra.Context.Close` (3.3.4) is answered by the same `Cobra.Reply` (`ok`, or `not_permitted` with a `hint` when the game keeps the context, `not_found` for a stale context); it is a control message, not a verb: it has no catalogue entry and no `text`.
+
 ## 4.4 Error codes
 
 | Code | Meaning | Typical hint |

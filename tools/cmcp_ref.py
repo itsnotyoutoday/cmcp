@@ -2711,3 +2711,87 @@ def shake_schedule(hits):
             started.append(i)
             last = i
     return started
+
+
+# ----------------------------------------------------------------------------- Cobra.Context.Close (spec 3.3.4)
+CLOSE_SENDS = {"user_close_control": "user", "user_close_key": "user", "client_window_closed": "client"}
+CLOSE_NEVER = ("menu_switch", "replaced_by_higher_priority", "server_pop", "server_set", "server_clear", "ttl_expiry", "disconnect", "ship_hop", "screen_off", "notice_dismissed", "local_view_switch")
+CLOSE_TIMEOUT_MS = 5000
+CLOSE_MAX_PER_S = 2
+
+
+def close_sends(event):
+    """3.3.4: WHEN the client sends Cobra.Context.Close. Only when the player (or the client's own window) CLOSES the screen they are on:
+    the close control (the X), the close key (cell F6, rebindable, or /cmcp close) or the window being closed. Never for a screen merely
+    replaced (a menu switch, a higher-priority context), a context the GAME popped, set or cleared, a ttl expiry, a disconnect or ship hop,
+    screen off (F4, local only) or a dismissed notice. Returns {send, reason?}."""
+    if event in CLOSE_SENDS:
+        return {"send": True, "reason": CLOSE_SENDS[event]}
+    if event in CLOSE_NEVER:
+        return {"send": False}
+    raise ValueError(event)
+
+
+def close_policy(ctx, refuse=None, stale=False):
+    """The REFERENCE server behaviour (the game decides and MAY refuse). `ctx` = {key, kind, readonly?}. Returns {reply, actions}:
+      console (held by the player): unman it and pop the console context        -> ok, [unman, pop]
+      console, readonly view (held by someone else / AI): just dismiss the view -> ok, [pop]
+      room:* (a special room, and the generic room:shiproom): hide it for this visit and do not re-push it until the player re-enters
+        (the shiproom: until the next ordinary room)                            -> ok, [pop, suppress:reenter]
+      dock:*: hide for this docking, re-pushed at the next dock                 -> ok, [pop, suppress:next_dock]
+      away:*: leave the screen, stay on the team; re-pushed at the next event   -> ok, [pop, suppress:next_event]
+      event:*: dismiss                                                          -> ok, [pop]
+    The game may refuse (`refuse` = a hint): not_permitted with the hint, the context stays. A stale/unknown context: not_found."""
+    if stale:
+        return {"reply": {"ok": False, "err": "not_found"}, "actions": []}
+    if refuse:
+        return {"reply": {"ok": False, "err": "not_permitted", "hint": refuse}, "actions": []}
+    k, kind = ctx["key"], ctx["kind"]
+    if kind == "console":
+        acts = ["pop"] if ctx.get("readonly") else ["unman", "pop"]
+    elif kind == "room":
+        acts = ["pop", "suppress:reenter"]
+    elif kind == "dock":
+        acts = ["pop", "suppress:next_dock"]
+    elif kind == "away":
+        acts = ["pop", "suppress:next_event"]
+    else:
+        acts = ["pop"]
+    return {"reply": {"ok": True}, "actions": acts}
+
+
+class CloseTracker:
+    """The client side of a close request (3.3.4). The client does NOT hide the screen itself: it sends the request and waits for the game's
+    context update. ok reply -> wait for the update (the pop / Cobra.Console null) which removes the context; ok:false -> the context stays
+    and an error notice shows the hint (6.16); no reply within CLOSE_TIMEOUT_MS -> treated as refused ('no answer'); not_found -> ignored
+    quietly (the context was already gone). At most CLOSE_MAX_PER_S requests per second."""
+
+    def __init__(self):
+        self.sent = []
+        self.pending = {}
+
+    def request(self, t, key, ctx, req_id):
+        recent = [x for x in self.sent if t - x < 1000]
+        if len(recent) >= CLOSE_MAX_PER_S:
+            return ["rate_limited"]
+        self.sent.append(t)
+        self.pending[req_id] = (key, ctx, t)
+        return ["send:%d:%s:%d" % (req_id, key, ctx)]
+
+    def reply(self, t, req_id, ok, err=None, hint=None):
+        if req_id not in self.pending:
+            return []
+        key, ctx, t0 = self.pending.pop(req_id)
+        if ok:
+            return ["await_update:" + key]
+        if err == "not_found":
+            return ["ignore"]
+        return ["keep:" + key, "notice:error:%s" % (hint or "The game would not close this screen")]
+
+    def tick(self, t):
+        out = []
+        for rid, (key, ctx, t0) in sorted(self.pending.items()):
+            if t - t0 >= CLOSE_TIMEOUT_MS:
+                del self.pending[rid]
+                out += ["keep:" + key, "notice:error:no answer"]
+        return out

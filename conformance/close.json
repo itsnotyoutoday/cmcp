@@ -1,0 +1,363 @@
+{
+ "description": "Cobra.Context.Close (spec 3.3.4), client -> server {id, key, ctx, kind?, reason user|client}. SENT only when the player closes the screen they are on (the close control, the close key, /cmcp close) or the client's own window is closed. NEVER for a screen merely replaced, a context the game popped/set/cleared, a ttl expiry, a disconnect or ship hop, screen off (F4: local only) or a dismissed notice. The game decides: `policy` is the REFERENCE server behaviour per context kind (it may refuse with not_permitted + hint; a stale ctx is not_found). `tracker` is the client side: it sends, waits for the context update, keeps the context and shows the hint when refused, treats 5 s of silence as refused, ignores not_found, and sends at most 2 per second.",
+ "sends": [
+  {
+   "event": "user_close_control",
+   "expect": {
+    "send": true,
+    "reason": "user"
+   }
+  },
+  {
+   "event": "user_close_key",
+   "expect": {
+    "send": true,
+    "reason": "user"
+   }
+  },
+  {
+   "event": "client_window_closed",
+   "expect": {
+    "send": true,
+    "reason": "client"
+   }
+  },
+  {
+   "event": "menu_switch",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "replaced_by_higher_priority",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "server_pop",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "server_set",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "server_clear",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "ttl_expiry",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "disconnect",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "ship_hop",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "screen_off",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "notice_dismissed",
+   "expect": {
+    "send": false
+   }
+  },
+  {
+   "event": "local_view_switch",
+   "expect": {
+    "send": false
+   }
+  }
+ ],
+ "policy": [
+  {
+   "name": "console-held",
+   "ctx": {
+    "key": "console",
+    "kind": "console"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "unman",
+     "pop"
+    ]
+   }
+  },
+  {
+   "name": "console-readonly-view",
+   "ctx": {
+    "key": "console",
+    "kind": "console",
+    "readonly": true
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop"
+    ]
+   }
+  },
+  {
+   "name": "special-room",
+   "ctx": {
+    "key": "room:transporter",
+    "kind": "room"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop",
+     "suppress:reenter"
+    ]
+   }
+  },
+  {
+   "name": "generic-ship-room",
+   "ctx": {
+    "key": "room:shiproom",
+    "kind": "room"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop",
+     "suppress:reenter"
+    ]
+   }
+  },
+  {
+   "name": "dock",
+   "ctx": {
+    "key": "dock:main",
+    "kind": "dock"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop",
+     "suppress:next_dock"
+    ]
+   }
+  },
+  {
+   "name": "away-team",
+   "ctx": {
+    "key": "away:alpha",
+    "kind": "away"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop",
+     "suppress:next_event"
+    ]
+   }
+  },
+  {
+   "name": "event",
+   "ctx": {
+    "key": "event:boarding",
+    "kind": "event"
+   },
+   "expect": {
+    "reply": {
+     "ok": true
+    },
+    "actions": [
+     "pop"
+    ]
+   }
+  },
+  {
+   "name": "game-refuses",
+   "ctx": {
+    "key": "event:boarding",
+    "kind": "event"
+   },
+   "refuse": "Hold position: boarders are on deck 4.",
+   "expect": {
+    "reply": {
+     "ok": false,
+     "err": "not_permitted",
+     "hint": "Hold position: boarders are on deck 4."
+    },
+    "actions": []
+   }
+  },
+  {
+   "name": "stale-context",
+   "ctx": {
+    "key": "room:transporter",
+    "kind": "room"
+   },
+   "stale": true,
+   "expect": {
+    "reply": {
+     "ok": false,
+     "err": "not_found"
+    },
+    "actions": []
+   }
+  }
+ ],
+ "constants": {
+  "timeout_ms": 5000,
+  "max_per_s": 2
+ },
+ "tracker": [
+  {
+   "step": [
+    "request",
+    0,
+    1,
+    "room:transporter",
+    3
+   ],
+   "expect": [
+    "send:1:room:transporter:3"
+   ]
+  },
+  {
+   "step": [
+    "reply_ok",
+    100,
+    1
+   ],
+   "expect": [
+    "await_update:room:transporter"
+   ]
+  },
+  {
+   "step": [
+    "request",
+    200,
+    2,
+    "console",
+    5
+   ],
+   "expect": [
+    "send:2:console:5"
+   ]
+  },
+  {
+   "step": [
+    "reply_err",
+    300,
+    2,
+    "not_permitted",
+    "The captain has ordered you to stay at your station."
+   ],
+   "expect": [
+    "keep:console",
+    "notice:error:The captain has ordered you to stay at your station."
+   ]
+  },
+  {
+   "step": [
+    "request",
+    400,
+    3,
+    "dock:main",
+    2
+   ],
+   "expect": [
+    "rate_limited"
+   ]
+  },
+  {
+   "step": [
+    "request",
+    500,
+    4,
+    "dock:main",
+    2
+   ],
+   "expect": [
+    "rate_limited"
+   ]
+  },
+  {
+   "step": [
+    "request",
+    600,
+    5,
+    "dock:main",
+    2
+   ],
+   "expect": [
+    "rate_limited"
+   ]
+  },
+  {
+   "step": [
+    "tick",
+    5400
+   ],
+   "expect": []
+  },
+  {
+   "step": [
+    "tick",
+    5500
+   ],
+   "expect": []
+  },
+  {
+   "step": [
+    "request",
+    6000,
+    6,
+    "away:alpha",
+    1
+   ],
+   "expect": [
+    "send:6:away:alpha:1"
+   ]
+  },
+  {
+   "step": [
+    "reply_err",
+    6100,
+    6,
+    "not_found",
+    null
+   ],
+   "expect": [
+    "ignore"
+   ]
+  }
+ ]
+}

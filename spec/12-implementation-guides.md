@@ -36,6 +36,8 @@ Evennia also has a WebSocket GMCP wire format (`gmcp.mudstandards.org`, `wire_fo
 
 **Static files.** See 8.9 and chapter 13.
 
+**Handling `Cobra.Context.Close`** (3.3.4, `cmcp/session.py` / `commands.py`): look up the context by `key` and `ctx`; unknown or stale → `Reply not_found`; a manned console → run the same code path as `unman` (then send `Cobra.Console` null and pop), a special room/dock/away/event → send the `Cobra.Context` `pop` with reason `closed` and remember a **suppression** for that context (a room: until the player leaves and re-enters; the generic `room:shiproom`: until the next ordinary room; a dock: until the next dock; away: until the next event) so the normal push logic does not immediately re-send it; if the game wants the screen to stay, answer `not_permitted` with a hint. Always send exactly one `Cobra.Reply` with the request `id`.
+
 ## 12.2 CobraMUSH (C)
 
 Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h` (`CONN_*` flags), `src/space*.c` and `src/funspace.c` (engine and softcode API). Verified by reading:
