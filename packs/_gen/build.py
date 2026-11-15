@@ -196,7 +196,7 @@ def adapt_crew(e, pid):
         if sid == "navigation":   # the navigator also needs the radar and the contact list (Space.Contacts)
             for ch in scr["root"]["children"]:
                 if (ch.get("layout") or {}).get("dir") == "row" and (ch["layout"].get("weight") or 0) == 1:
-                    ch["children"].append(S.plot_col(2)); break
+                    ch["children"].append(S.plot_col(2, picker=False))   # fspace-crew's navigation already carries the contact list table; break
         out[sid] = scr
     return out
 

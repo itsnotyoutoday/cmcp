@@ -145,20 +145,41 @@ def damage(c, pid):
                          textport(130)])}
 
 # ----------------------------------------------------------------------------------------------- sensors
+def scan_panel(weight=2):
+    """the panel beside the viewscreen shows the document of the selected scan mode ($ui.scan_mode, default srs)"""
+    mode = "coalesce($ui.scan_mode, 'srs')"
+    def fields(m): return N("list", id="scan_" + m, props={"columns": [{"key": "key", "title": "FIELD"}, {"key": "value", "title": "VALUE"}]},
+                            bind={"rows": "get(get(@Space.Scan.Report:%s, $ui.cid), 'fields')" % m}, layout={"weight": 1}, show_if="%s == '%s'" % (mode, m))
+    return box([
+        lab(bind="'SCAN  -  ' + upper(%s)" % mode),
+        N("table", id="scan_srs", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"}, {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}], "selectable": True},
+          bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, show_if="%s == 'srs'" % mode),
+        N("table", id="scan_lrs", props={"columns": [{"key": "lrid", "title": "#"}, {"key": "signature", "title": "SIGNATURE"}, {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}]},
+          bind={"rows": "@Space.Longrange:contacts"}, layout={"weight": 1}, show_if="%s == 'lrs'" % mode),
+        fields("passive"), fields("internal"), fields("dock"),
+    ], weight=weight, id="scan_panel")
+
+def scan_tabs():
+    """SRS / LRS / PASSIVE / INTERNAL / DOCKSCAN as mode tabs: set $ui.scan_mode and send the scan verb with text none"""
+    def tab(m, label, cmd, needs_cid):
+        click = {"cmd": cmd, "text": "none"}
+        if needs_cid: click["args"] = {"cid": "=$ui.cid"}
+        n = {"widget": "button", "id": "tab_" + m, "props": {"text": label, "tone": "accent"}, "on": {"click": [{"set": "ui.scan_mode", "to": m}, click]}}
+        if needs_cid: n["bind"] = {"enabled": "$ui.cid != null"}
+        return n
+    return box([tab("srs", "SRS", "scan.srs", False), tab("lrs", "LRS", "scan.lrs", False), tab("passive", "PASSIVE", "scan.passive", True),
+                tab("internal", "INTERNAL", "scan.internal", True), tab("dock", "DOCKSCAN", "scan.dock", True)], "row", size=34)
+
 def sensors(c, pid):
     T = c["t"]
     top = box([
         N("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
         N("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, fallback=["contact-picker", "table"]),
+        scan_panel(2),
     ], "row", weight=1)
-    if c.get("flip"): top["children"] = top["children"][::-1]
     return {"title": T["sensors"], "console": "science", "suggest_theme": c["theme"],
-            "root": box([head(T["sensors"].upper()), top,
-                         box([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"}),
-                              btn("INTERNAL", "scan.internal", {"cid": "=$ui.cid"}), btn("DOCKSCAN", "scan.dock", {"cid": "=$ui.cid"})], "row"),
+            "root": box([head(T["sensors"].upper()), top, scan_tabs(),
                          lab(bind="'Last report: ' + coalesce(@Space.Scan.Report:kind, 'none') + (has(@Space.Scan.Report:cid) ? ' on contact ' + @Space.Scan.Report:cid : '')"),
-                         N("table", id="list", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"}, {"key": "type", "title": "TYPE"}, {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}, {"key": "iff", "title": "IFF"}], "selectable": True},
-                           bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"size": 120}),
                          textport(130)])}
 
 # ----------------------------------------------------------------------------------------------- tactical
@@ -256,12 +277,11 @@ def transporter(c, pid):
             "root": box([head(T["transporter"].upper(), " + '   ' + upper(coalesce(@Space.Transporter:state, 'offline')) + '   range ' + si(coalesce(@Space.Transporter:range_m, 0), 'm') + (@Space.Transporter:cooldown_s > 0 ? '   cooldown ' + fmt(@Space.Transporter:cooldown_s, 0) + ' s' : '')"),
                          box(cols, "row", weight=1), mid, prog, bottom, textport(110)])}
 
-def plot_col(weight=1):
+def plot_col(weight=1, picker=True):
     """the navigator's picture of what is out there: the radar and the contact list, both bound to Space.Contacts; selecting sets $ui.cid"""
     return box([
         N("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 2}, fallback=["contact-picker", "table"]),
-        N("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 2}),
-    ], id="plot", weight=weight)
+    ] + ([N("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 2})] if picker else []), id="plot", weight=weight)
 
 def orders_board(size=110):
     """the orders / requests board of the role screens (as in fspace-crew), with the ship log beside it"""
