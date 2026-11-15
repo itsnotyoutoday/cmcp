@@ -215,11 +215,12 @@ func runSoundResolution(root string, raw []byte, rep *Report) {
 			Expect     []json.RawMessage
 		}
 		EraSelection []struct {
-			Name         string
-			PlayerEra    string `json:"player_era"`
-			UseShipTheme bool   `json:"use_ship_theme"`
-			ShipTheme    string `json:"ship_theme"`
-			Expect       string
+			Name        string
+			PlayerEra   string `json:"player_era"`
+			ThemeMode   string `json:"theme_mode"`
+			ShipTheme   string `json:"ship_theme"`
+			PlayerTheme string `json:"player_theme"`
+			Expect      string
 		} `json:"era_selection"`
 	}
 	if err := json.Unmarshal(raw, &f); err != nil {
@@ -264,7 +265,7 @@ func runSoundResolution(root string, raw []byte, rep *Report) {
 	}
 	idx, _ := audio.ParseEraIndex(readRel(root, "examples/era-maps/index.json"))
 	for _, v := range f.EraSelection {
-		got := audio.SelectEra(v.PlayerEra, v.UseShipTheme, v.ShipTheme, *idx)
+		got := audio.SelectEra(v.PlayerEra, v.ThemeMode, v.ShipTheme, v.PlayerTheme, *idx)
 		rep.Check("era:"+v.Name, got == v.Expect, "got %s want %s", got, v.Expect)
 	}
 }

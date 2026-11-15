@@ -21,6 +21,8 @@ type ScreenInfo struct {
 	Title   string
 	Console string   // the console this screen is designed for ("" = any)
 	Needs   []string // packages it reads (besides Space.Ship.Status, always on)
+	// ContextOnly: shown in the menu only while its context (room, away team) is active.
+	ContextOnly bool
 }
 
 // ScreenOption is one entry of the screen menu (UI.Screens): what the player may switch the locally
@@ -36,6 +38,9 @@ type ScreenOption struct {
 	HintCmd string
 	Active  bool // the screen currently shown (local override or the context's own)
 	Needs   []string
+	// State is own | alternate | viewable | context | locked (spec 6.14); Hint is "man <console> to use" when locked.
+	State string
+	Hint  string
 }
 
 // Screen menu errors.
@@ -152,60 +157,92 @@ func (c *Client) currentConsole() string {
 	return ""
 }
 
-// screenOptions computes the menu: the built-in/catalogued screens, the screens Welcome.consoles lists
-// for the current console, and the active screen itself. Caller holds c.mu.
+// screenOptions computes the screen menu (spec 6.14) with AvailableScreens: the console's own screen and
+// alternates (18.2.1), then the rest of the catalogue; screens needing packages the console may not subscribe
+// to are locked (dimmed, "man <console>"); context-only screens appear while their context is active. Screens
+// the catalogue does not know (Welcome.consoles screens, the active pack screen) are listed as viewable.
+// Caller holds c.mu.
 func (c *Client) screenOptions(shown string) []ScreenOption {
 	console := c.currentConsole()
+	var catalogue []ScreenMeta
 	infos := map[string]ScreenInfo{}
-	var order []string
-	add := func(i ScreenInfo) {
-		if _, ok := infos[i.ID]; !ok {
-			order = append(order, i.ID)
-		}
-		infos[i.ID] = i
-	}
 	if c.cfg.ScreenCatalog != nil {
 		for _, i := range c.cfg.ScreenCatalog() {
-			add(i)
+			infos[i.ID] = i
+			catalogue = append(catalogue, ScreenMeta{ID: i.ID, Needs: i.Needs, ContextOnly: i.ContextOnly})
+		}
+	}
+	permitted := map[string]map[string]bool{}
+	for _, con := range ConsoleOrder {
+		if c.cfg.CanSubscribe == nil {
+			permitted[con] = PermittedSet(con)
+			continue
+		}
+		set := map[string]bool{msg.PkgShipStatus: true}
+		for _, m := range catalogue {
+			for _, p := range m.Needs {
+				if c.cfg.CanSubscribe(con, p) {
+					set[p] = true
+				}
+			}
+		}
+		permitted[con] = set
+	}
+	var contexts []string
+	for _, e := range c.m.StackSnapshot() {
+		contexts = append(contexts, e.Screen, BuiltinScreenFor(e.Kind, e.ID))
+	}
+	var entries []MenuEntry
+	if _, ok := DefaultScreenMapping[console]; ok {
+		entries = AvailableScreens(console, DefaultScreenMapping, catalogue, permitted, ConsoleOrder, contexts)
+	} else {
+		for _, m := range catalogue {
+			if !m.ContextOnly {
+				entries = append(entries, MenuEntry{Screen: m.ID, State: StateViewable})
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for _, e := range entries {
+		seen[e.Screen] = true
+	}
+	extra := func(id, title string) {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			entries = append(entries, MenuEntry{Screen: id, State: StateViewable})
+			if _, ok := infos[id]; !ok {
+				infos[id] = ScreenInfo{ID: id, Title: title}
+			}
 		}
 	}
 	if c.welcome != nil {
 		for _, cd := range c.welcome.Consoles {
 			if cd.ID == console {
-				for _, s := range cd.Screens {
-					if _, ok := infos[s]; !ok {
-						add(ScreenInfo{ID: s, Title: s, Console: console})
-					}
+				for _, sc := range cd.Screens {
+					extra(sc, sc)
 				}
 			}
 		}
 	}
 	if a := c.m.ActiveEntry(); a != nil {
-		if _, ok := infos[a.Screen]; !ok && a.Screen != "" {
-			add(ScreenInfo{ID: a.Screen, Title: a.Screen})
-		}
+		extra(a.Screen, a.Screen)
 	}
-	out := make([]ScreenOption, 0, len(order))
-	for _, id := range order {
-		i := infos[id]
-		o := ScreenOption{ID: id, Title: i.Title, Needs: i.Needs, Available: true, Active: id == shown}
+	out := make([]ScreenOption, 0, len(entries))
+	for _, e := range entries {
+		i := infos[e.Screen]
+		o := ScreenOption{ID: e.Screen, Title: i.Title, Needs: i.Needs, State: e.State, Hint: e.Hint, Available: e.State != StateLocked, Active: e.Screen == shown}
 		if o.Title == "" {
-			o.Title = id
+			o.Title = e.Screen
 		}
-		if console != "" {
+		if !o.Available {
 			var bad []string
 			for _, p := range i.Needs {
-				if !c.canSub(console, p) {
+				if !permitted[console][p] {
 					bad = append(bad, p)
 				}
 			}
-			if len(bad) > 0 {
-				o.Available = false
-				o.Reason = "needs " + strings.Join(bad, ", ")
-				if cs := consolesFor(i.Console, i.Needs, c.canSub); len(cs) > 0 {
-					o.HintCmd = "man " + cs[0]
-				}
-			}
+			o.Reason = "needs " + strings.Join(bad, ", ")
+			o.HintCmd = strings.TrimSuffix(e.Hint, " to use")
 		}
 		out = append(out, o)
 	}
@@ -358,9 +395,25 @@ func (c *Client) cycleScreen(now time.Time, dir int) (string, error) {
 	return id, c.ShowScreen(now, id)
 }
 
-// consoleChanged resets the local view when the manned console changed (unless pinned). Caller holds c.mu.
+// consoleChanged resets the local view when the manned console changed: every subscription of the old local
+// view is released; the view returns to the console's own screen UNLESS the player pinned it and it is still
+// available (not locked) in the new menu, in which case it stays and re-acquires what it now needs. Caller
+// holds c.mu.
 func (c *Client) consoleChanged(before string) {
-	if after := c.currentConsole(); after != before && c.m.local != "" && !c.m.pinned {
-		c.releaseScreenLocked()
+	if after := c.currentConsole(); after == before || c.m.local == "" {
+		return
 	}
+	id, pinned := c.m.local, c.m.pinned
+	c.releaseScreenLocked()
+	if !pinned {
+		return
+	}
+	for _, o := range c.screenOptions(id) {
+		if o.ID == id && o.Available {
+			c.acquireScreen(id, o.Needs)
+			c.m.pinned = true
+			return
+		}
+	}
+	c.m.pinned = false
 }

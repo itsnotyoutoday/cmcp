@@ -107,6 +107,9 @@ type Ticket struct {
 	// ("dmg assign 3=Port_Nacelle"); clients SHOULD show it as a client-generated line
 	// ("lcars> dmg assign 3=Port_Nacelle") before the reply arrives (spec 4.5).
 	Echo string
+	// ResultDoc is the verb's result document when it has one (4.3.1): the result arrives as data, so a
+	// screen watches that package instead of the text pane.
+	ResultDoc *msg.ResultDoc
 }
 
 type pending struct {
@@ -151,7 +154,8 @@ type Client struct {
 	wanted  map[string]bool // sha256 already reported as wanted
 	lastNow time.Time
 
-	snap *UI
+	snap  *UI
+	scans map[string]msg.ScanReport
 }
 
 // NewClient returns a client in state off.
@@ -248,7 +252,7 @@ func (c *Client) Disable(now time.Time) {
 func (c *Client) resetAll() {
 	c.m = NewModel()
 	c.welcome, c.server, c.catalog, c.proto = nil, nil, nil, 0
-	c.events, c.alert = nil, ""
+	c.events, c.alert, c.scans = nil, "", nil
 	for id := range c.pend {
 		delete(c.pend, id)
 	}
@@ -553,7 +557,12 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 			return
 		}
 		r := *m
+		if c.scans == nil {
+			c.scans = map[string]msg.ScanReport{}
+		}
+		c.scans[ScanKey(r.Kind, r.CID)] = r
 		c.note(Note{Kind: NoteScanReport, Scan: &r})
+		c.dirty()
 	case *msg.SoundPlay:
 		c.onSoundPlay(now, m)
 	case *msg.SoundStop:
@@ -605,7 +614,7 @@ func (c *Client) applyActions(acts []string) {
 		switch {
 		case a == ActResetShip:
 			c.generation++
-			c.events, c.alert = nil, ""
+			c.events, c.alert, c.scans = nil, "", nil
 			for id, p := range c.pend {
 				c.note(Note{Kind: NoteReply, Result: &CmdResult{ID: id, Cmd: p.cmd, Err: "stale"}})
 				delete(c.pend, id)
@@ -842,16 +851,23 @@ func (c *Client) PackAvailable(id, sha256 string, ok bool) {
 // Command validates and queues a Cobra.Cmd. It returns a Ticket (with the echo text) or an
 // error; on error nothing is sent and the widget should be shown disabled (spec 6.9).
 func (c *Client) Command(now time.Time, name string, args map[string]any) (Ticket, error) {
-	return c.command(now, name, args, false)
+	return c.command(now, name, args, false, "")
+}
+
+// CommandWith is Command with the optional Cobra.Cmd.text ("auto" or "none", spec 4.3.1): "none" asks a
+// read-only verb with a result_doc to deliver its result as a data document without printing the typed text.
+// It is ignored (the text stays) for every other verb, so a client may always send it for a scan button.
+func (c *Client) CommandWith(now time.Time, name string, args map[string]any, text string) (Ticket, error) {
+	return c.command(now, name, args, false, text)
 }
 
 // CommandFinal is Command for the last message of a continuous control (the stick released);
 // it is never throttled (spec 4.6).
 func (c *Client) CommandFinal(now time.Time, name string, args map[string]any) (Ticket, error) {
-	return c.command(now, name, args, true)
+	return c.command(now, name, args, true, "")
 }
 
-func (c *Client) command(now time.Time, name string, args map[string]any, final bool) (Ticket, error) {
+func (c *Client) command(now time.Time, name string, args map[string]any, final bool, text string) (Ticket, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.lastNow = now
@@ -906,9 +922,9 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	if !spec.Continuous() {
 		c.pend[id] = &pending{cmd: name, sent: now}
 	}
-	c.send(msg.PkgCmd, msg.Cmd{ID: id, Cmd: name, Args: norm, Epoch: c.m.epoch})
+	c.send(msg.PkgCmd, msg.Cmd{ID: id, Cmd: name, Args: norm, Epoch: c.m.epoch, Text: text})
 	c.dirty()
-	return Ticket{ID: id, Cmd: name, Mutating: spec.Mutating && !spec.Continuous(), Echo: EchoText(spec, norm)}, nil
+	return Ticket{ID: id, Cmd: name, Mutating: spec.Mutating && !spec.Continuous(), Echo: EchoText(spec, norm), ResultDoc: spec.ResultDoc}, nil
 }
 
 // EchoText fills the verb's typed form with the arguments: "dmg assign {team}={system}". A verb
@@ -994,6 +1010,7 @@ func (c *Client) UI() *UI {
 		Events:  append([]msg.Event(nil), c.events...),
 		Sounds:  append([]SoundRequest(nil), c.out.Sounds...),
 		Pending: len(c.pend),
+		Scans:   copyScans(c.scans),
 	}
 	for _, p := range c.m.Store().Packages() {
 		if info, ok := c.m.Store().Info(p); ok && info.HaveLast {
@@ -1056,6 +1073,22 @@ func (c *Client) subs() []Sub {
 	}
 	if !seen[msg.PkgShipStatus] {
 		out = append(out, Sub{Pkg: msg.PkgShipStatus, Source: "always", OK: true})
+	}
+	return out
+}
+
+// ScanKey is the key of UI.Scans: "<kind>/<cid>" ("<kind>/-" for a report without a contact).
+func ScanKey(kind string, cid *int) string {
+	if cid == nil {
+		return kind + "/-"
+	}
+	return kind + "/" + fmt.Sprint(*cid)
+}
+
+func copyScans(m map[string]msg.ScanReport) map[string]msg.ScanReport {
+	out := make(map[string]msg.ScanReport, len(m))
+	for k, v := range m {
+		out[k] = v
 	}
 	return out
 }

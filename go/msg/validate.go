@@ -156,6 +156,9 @@ func Validate(v any) error {
 		if m.ID == 0 {
 			return errors.New("id: required (1..4294967295)")
 		}
+		if m.Text != "" && m.Text != "auto" && m.Text != "none" {
+			return fmt.Errorf("text %q", m.Text)
+		}
 		return need(ValidCmdName(m.Cmd), "cmd %q invalid", m.Cmd)
 	case *Reply:
 		return need(m.ID != 0, "id: required")

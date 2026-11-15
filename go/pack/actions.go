@@ -60,7 +60,7 @@ func (n *Node) Perform(ev string, value any, env *Env, ui map[string]any, c *ses
 					args[k] = v.Lit
 				}
 			}
-			t, err := c.Command(now, a.Cmd, args)
+			t, err := c.CommandWith(now, a.Cmd, args, a.Text)
 			if err != nil {
 				res.Errs = append(res.Errs, fmt.Errorf("%s: %w", a.Cmd, err))
 				continue

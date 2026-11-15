@@ -263,16 +263,19 @@ func Resolve(event string, params map[string]any, era *EraMap, localFiles map[st
 	return fallbackNoPlay()
 }
 
-// SelectEra picks the era (spec 9.8 rule 4): the player's explicit choice; else, when "use the
-// ship's theme" is on, the era the ship's theme maps to; else the default.
-func SelectEra(playerEra string, useShipTheme bool, shipTheme string, idx EraIndex) string {
+// SelectEra picks the era (spec 9.8 rule 4): the player's explicit choice; otherwise the era of the theme in
+// effect through the era index: the ship's suggested theme in "ship" mode (when it has one), else the player's
+// own theme ("fixed" mode, or ship mode without a suggestion); an unknown theme gives the default era.
+func SelectEra(playerEra, themeMode, shipTheme, playerTheme string, idx EraIndex) string {
 	if playerEra != "" {
 		return playerEra
 	}
-	if useShipTheme && shipTheme != "" {
-		if e, ok := idx.ThemeToEra[shipTheme]; ok {
-			return e
-		}
+	theme := playerTheme
+	if themeMode == "ship" && shipTheme != "" {
+		theme = shipTheme
+	}
+	if e, ok := idx.ThemeToEra[theme]; ok && theme != "" {
+		return e
 	}
 	return idx.Default
 }

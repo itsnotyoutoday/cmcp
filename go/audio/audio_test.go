@@ -28,11 +28,12 @@ func TestSoundResolutionVectors(t *testing.T) {
 			Expect     []json.RawMessage
 		}
 		EraSelection []struct {
-			Name         string
-			PlayerEra    string `json:"player_era"`
-			UseShipTheme bool   `json:"use_ship_theme"`
-			ShipTheme    string `json:"ship_theme"`
-			Expect       string
+			Name        string
+			PlayerEra   string `json:"player_era"`
+			ThemeMode   string `json:"theme_mode"`
+			ShipTheme   string `json:"ship_theme"`
+			PlayerTheme string `json:"player_theme"`
+			Expect      string
 		} `json:"era_selection"`
 	}
 	if err := json.Unmarshal(read(t, "conformance/sound-resolution.json"), &f); err != nil {
@@ -84,7 +85,7 @@ func TestSoundResolutionVectors(t *testing.T) {
 	}
 	idx, _ := ParseEraIndex(read(t, "examples/era-maps/index.json"))
 	for _, v := range f.EraSelection {
-		if got := SelectEra(v.PlayerEra, v.UseShipTheme, v.ShipTheme, *idx); got != v.Expect {
+		if got := SelectEra(v.PlayerEra, v.ThemeMode, v.ShipTheme, v.PlayerTheme, *idx); got != v.Expect {
 			t.Errorf("era %s: %s want %s", v.Name, got, v.Expect)
 		}
 	}

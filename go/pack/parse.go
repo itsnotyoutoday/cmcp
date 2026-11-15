@@ -85,6 +85,8 @@ type Screen struct {
 	SuggestTheme string
 	Root         *Node
 	NodeCount    int
+	// Raw is the screen's JSON (used to compute the packages it reads, ScreenNeeds).
+	Raw []byte
 }
 
 // Options tunes Parse.
@@ -237,6 +239,7 @@ func Parse(raw []byte, opt Options) (*Pack, error) {
 		}
 		scr.Root = n
 		scr.NodeCount = b.nodes
+		scr.Raw, _ = json.Marshal(sm)
 		if b.textports != 1 {
 			return nil, bad("screen %q has %d textport nodes, exactly 1 required", id, b.textports)
 		}
@@ -404,7 +407,7 @@ func (b *builder) value(v any) (Value, error) {
 func (b *builder) action(m map[string]any) (Action, error) {
 	switch {
 	case m["cmd"] != nil:
-		a := Action{Kind: ActCmd, Cmd: str(m["cmd"]), Args: map[string]Value{}}
+		a := Action{Kind: ActCmd, Cmd: str(m["cmd"]), Args: map[string]Value{}, Text: str(m["text"])}
 		if b.opt.Commands != nil {
 			if _, ok := b.opt.Commands[a.Cmd]; !ok {
 				return a, bad("action uses command %s that is not in the command catalogue", a.Cmd)

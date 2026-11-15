@@ -364,6 +364,9 @@ func (s *Server) onCmd(now time.Time, raw json.RawMessage, c *msg.Cmd) {
 	}
 	r := g.Execute(cmd) // 10
 	r.ID = cmd.ID
+	if r.OK && r.Text == "" && spec.ResultDoc != nil {
+		r.Text = TextPolicy(spec, cmd.Text)
+	}
 	s.reply(now, r)
 }
 

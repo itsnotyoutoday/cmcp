@@ -14,6 +14,8 @@ import (
 	"encoding/json"
 	"sort"
 	"strconv"
+
+	"github.com/itsnotyoutoday/cmcp/msg"
 )
 
 // As converts a generic merged document into the typed struct T. A nil document gives (nil, nil).
@@ -524,6 +526,58 @@ func (d *AnalysisDoc) For(cid int64) (AnalysisItem, bool) {
 	return a, ok
 }
 
+// ---------------------------------------------------------------------------- Space.Longrange, scan reports
+
+// LongrangeContact is a long-range scan contact (keyed by lrid; no cid yet).
+type LongrangeContact struct {
+	LRID        int64   `json:"lrid"`
+	Name        string  `json:"name,omitempty"`
+	Bearing     Bearing `json:"bearing"`
+	DistanceM   float64 `json:"distance_m"`
+	DistanceTxt string  `json:"distance_text,omitempty"`
+	Signature   string  `json:"signature,omitempty"`
+	Type        string  `json:"type,omitempty"`
+	IFF         string  `json:"iff,omitempty"`
+	Empire      string  `json:"empire,omitempty"`
+}
+
+// Bearing is {az, mark} in degrees.
+type Bearing struct {
+	Az   float64 `json:"az"`
+	Mark float64 `json:"mark"`
+}
+
+// LongrangeDoc is Space.Longrange: the result of `lrs` delivered as data (spec 4.3.1, 5.4).
+type LongrangeDoc struct {
+	Mode     string                      `json:"mode"` // lrs
+	RangeM   float64                     `json:"range_m,omitempty"`
+	TakenAt  int64                       `json:"taken_at,omitempty"`
+	Contacts map[string]LongrangeContact `json:"contacts"`
+}
+
+// Sorted returns the contacts nearest first.
+func (d *LongrangeDoc) Sorted() []LongrangeContact {
+	out := make([]LongrangeContact, 0, len(d.Contacts))
+	for _, c := range d.Contacts {
+		out = append(out, c)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].DistanceM != out[j].DistanceM {
+			return out[i].DistanceM < out[j].DistanceM
+		}
+		return out[i].LRID < out[j].LRID
+	})
+	return out
+}
+
+// ScanReport finds the latest Space.Scan.Report of a mode (passive, internal, dock, ...) for a contact in the
+// map a session keeps (session.UI.Scans, keys "kind/cid"). The sensors screen shows the report of the selected
+// contact under the active scan mode ($ui.scan_mode).
+func ScanReport(scans map[string]msg.ScanReport, kind string, cid int) (msg.ScanReport, bool) {
+	r, ok := scans[kind+"/"+strconv.Itoa(cid)]
+	return r, ok
+}
+
 // ---------------------------------------------------------------------------- Space.Transporter
 
 // TransporterDoc is Space.Transporter (the fields clients use; the schema has more).
@@ -604,6 +658,11 @@ func Objectives(d map[string]any) (*ObjectivesDoc, error) {
 
 // Offers returns Mission.Offers.
 func Offers(d map[string]any) (*OffersDoc, error) { return get[OffersDoc](d, "Mission.Offers") }
+
+// Longrange returns Space.Longrange.
+func Longrange(d map[string]any) (*LongrangeDoc, error) {
+	return get[LongrangeDoc](d, "Space.Longrange")
+}
 
 // Map returns Space.Map.
 func Map(d map[string]any) (*MapDoc, error) { return get[MapDoc](d, "Space.Map") }

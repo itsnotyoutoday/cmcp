@@ -11,8 +11,8 @@ import (
 	"os"
 )
 
-// StdScreens are the screens taken from fspace-std; everything else comes from fspace-crew.
-var StdScreens = []string{"operations", "power", "damage", "sensors", "tactical", "helm"}
+// crewAlias maps a built-in screen to the fspace-crew screen it is built from when the names differ.
+var crewAlias = map[string]string{"power": "engineering", "sensors": "science", "helm": "navigation"}
 
 // Required are the 14 built-in screens of spec 2.3.1.
 var Required = []string{"operations", "power", "damage", "sensors", "tactical", "helm", "command", "engineering",
@@ -43,20 +43,19 @@ func Build(stdPath, crewPath string) ([]byte, error) {
 	stdScreens, _ := std["screens"].(map[string]any)
 	crewScreens, _ := crew["screens"].(map[string]any)
 	screens := map[string]any{}
-	fromStd := map[string]bool{}
-	for _, n := range StdScreens {
-		fromStd[n] = true
-		s, ok := stdScreens[n]
-		if !ok {
-			return nil, fmt.Errorf("fspace-std lacks screen %q", n)
-		}
-		screens[n] = s
-	}
 	for _, n := range Required {
-		if fromStd[n] {
+		// the role-game pack's screen wins (it carries the orders board and the newest panels): std.power is its
+		// engineering screen, std.sensors its science screen, std.helm its navigation screen (spec 18.2.1);
+		// fspace-std supplies std.damage, which fspace-crew lacks
+		src := n
+		if alias, ok := crewAlias[n]; ok {
+			src = alias
+		}
+		if s, ok := crewScreens[src]; ok {
+			screens[n] = s
 			continue
 		}
-		s, ok := crewScreens[n]
+		s, ok := stdScreens[n]
 		if !ok {
 			return nil, fmt.Errorf("built-in screen %q missing from both packs", n)
 		}

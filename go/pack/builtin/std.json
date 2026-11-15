@@ -2664,7 +2664,16 @@
     "children": [
      {
       "bind": {
-       "text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"
+       "text": "'HELM  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)"
+      },
+      "layout": {
+       "size": 26
+      },
+      "widget": "label"
+     },
+     {
+      "bind": {
+       "text": "'speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0) + '   warp ' + fmt(@Space.Nav:warp.factor, 1)"
       },
       "widget": "label"
      },
@@ -2686,78 +2695,140 @@
        },
        {
         "bind": {
-         "bearing": "@Space.Nav:bearing",
          "contacts": "@Space.Contacts:contacts",
-         "selected": "$ui.cid",
-         "speed_mps": "@Space.Nav:speed_mps",
-         "warp": "@Space.Nav:warp"
+         "course": "@Space.Map:course",
+         "map": "@Space.Map:bodies"
         },
-        "fallback": [
-         "helm-controls"
-        ],
-        "id": "stick",
+        "id": "map",
         "layout": {
-         "weight": 1
+         "weight": 3
         },
         "on": {
-         "change": {
+         "plot": {
           "args": {
-           "pitch": "=$value.pitch",
-           "throttle": "=$value.throttle",
-           "yaw": "=$value.yaw"
+           "name": "='wp' + fmt(len(@Space.Map:waypoints) + 1, 0)",
+           "pos": "=$value"
           },
-          "cmd": "helm.stick"
+          "cmd": "nav.waypoint_add"
          },
-         "course": [
-          {
-           "args": {
-            "cid": "=$value"
-           },
-           "cmd": "nav.plot_to"
-          }
-         ],
-         "dock": {
-          "args": {
-           "cid": "=$value"
-          },
-          "cmd": "helm.dock"
-         },
-         "engage": {
-          "args": {
-           "mode": "=$value"
-          },
-          "cmd": "nav.engage"
-         },
-         "heading": {
-          "args": {
-           "az": "=$value.az",
-           "mark": "=$value.mark"
-          },
-          "cmd": "helm.heading"
-         },
-         "speed": {
-          "args": {
-           "pct": "=$value"
-          },
-          "cmd": "helm.speed"
-         },
-         "stop": {
-          "cmd": "helm.stop"
-         },
-         "undock": {
-          "cmd": "helm.undock"
-         },
-         "warp": {
-          "args": {
-           "factor": "=$value"
-          },
-          "cmd": "helm.warp"
+         "select": {
+          "set": "ui.wp",
+          "to": "=$value"
          }
         },
         "props": {
-         "label": "HELM"
+         "map": {}
         },
-        "widget": "joystick"
+        "widget": "sector-map"
+       },
+       {
+        "children": [
+         {
+          "bind": {
+           "contacts": "@Space.Contacts:contacts",
+           "selected": "$ui.cid"
+          },
+          "fallback": [
+           "contact-picker",
+           "table"
+          ],
+          "id": "radar",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.cid",
+            "to": "=$value"
+           }
+          },
+          "widget": "radar"
+         },
+         {
+          "bind": {
+           "bearing": "@Space.Nav:bearing",
+           "contacts": "@Space.Contacts:contacts",
+           "selected": "$ui.cid",
+           "speed_mps": "@Space.Nav:speed_mps",
+           "warp": "@Space.Nav:warp"
+          },
+          "fallback": [
+           "helm-controls"
+          ],
+          "id": "stick",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "change": {
+            "args": {
+             "pitch": "=$value.pitch",
+             "throttle": "=$value.throttle",
+             "yaw": "=$value.yaw"
+            },
+            "cmd": "helm.stick"
+           },
+           "course": [
+            {
+             "args": {
+              "cid": "=$value"
+             },
+             "cmd": "nav.plot_to"
+            }
+           ],
+           "dock": {
+            "args": {
+             "cid": "=$value"
+            },
+            "cmd": "helm.dock"
+           },
+           "engage": {
+            "args": {
+             "mode": "=$value"
+            },
+            "cmd": "nav.engage"
+           },
+           "heading": {
+            "args": {
+             "az": "=$value.az",
+             "mark": "=$value.mark"
+            },
+            "cmd": "helm.heading"
+           },
+           "speed": {
+            "args": {
+             "pct": "=$value"
+            },
+            "cmd": "helm.speed"
+           },
+           "stop": {
+            "cmd": "helm.stop"
+           },
+           "undock": {
+            "cmd": "helm.undock"
+           },
+           "warp": {
+            "args": {
+             "factor": "=$value"
+            },
+            "cmd": "helm.warp"
+           }
+          },
+          "props": {
+           "label": "HELM"
+          },
+          "widget": "joystick"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
        }
       ],
       "layout": {
@@ -2771,9 +2842,335 @@
       "widget": "label"
      },
      {
+      "children": [
+       {
+        "bind": {
+         "rows": "@Space.Contacts:contacts"
+        },
+        "id": "contact_list",
+        "layout": {
+         "weight": 1
+        },
+        "on": {
+         "select": {
+          "set": "ui.cid",
+          "to": "=$value"
+         }
+        },
+        "props": {
+         "columns": [
+          {
+           "key": "cid",
+           "title": "CID"
+          },
+          {
+           "key": "name",
+           "title": "NAME"
+          },
+          {
+           "key": "bearing",
+           "title": "BRG"
+          },
+          {
+           "key": "distance_text",
+           "title": "DIST"
+          }
+         ],
+         "selectable": true
+        },
+        "widget": "table"
+       },
+       {
+        "bind": {
+         "rows": "@Space.Map:waypoints"
+        },
+        "id": "waypoints",
+        "layout": {
+         "weight": 1
+        },
+        "on": {
+         "select": {
+          "set": "ui.wp",
+          "to": "=$value"
+         }
+        },
+        "props": {
+         "columns": [
+          {
+           "key": "name",
+           "title": "WAYPOINT"
+          },
+          {
+           "key": "by",
+           "title": "BY"
+          }
+         ],
+         "selectable": true
+        },
+        "widget": "table"
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "legs": [
+                "=$ui.wp"
+               ]
+              },
+              "cmd": "nav.plot"
+             }
+            },
+            "props": {
+             "text": "PLOT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "mode": "impulse"
+              },
+              "cmd": "nav.engage"
+             }
+            },
+            "props": {
+             "text": "ENGAGE IMPULSE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "mode": "warp"
+              },
+              "cmd": "nav.engage"
+             }
+            },
+            "props": {
+             "text": "ENGAGE WARP",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "cmd": "nav.cancel"
+             }
+            },
+            "props": {
+             "text": "CANCEL",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.wp"
+              },
+              "cmd": "nav.waypoint_remove"
+             }
+            },
+            "props": {
+             "text": "REMOVE WP",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "ORDERS AND REQUESTS"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Ship.Orders:orders"
+          },
+          "id": "orders",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.order",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "id",
+             "title": "#"
+            },
+            {
+             "key": "priority",
+             "title": "PRI"
+            },
+            {
+             "key": "from",
+             "title": "FROM"
+            },
+            {
+             "key": "text",
+             "title": "TEXT"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.ack"
+             }
+            },
+            "props": {
+             "text": "ACK",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.done"
+             }
+            },
+            "props": {
+             "text": "DONE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.reject"
+             }
+            },
+            "props": {
+             "text": "REJECT",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.accept"
+             }
+            },
+            "props": {
+             "text": "ACCEPT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.deny"
+             }
+            },
+            "props": {
+             "text": "DENY",
+             "tone": "alert"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "size": 110
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       }
+      ],
+      "layout": {
+       "dir": "row",
+       "gap": 6,
+       "size": 150
+      },
+      "props": {
+       "text": ""
+      },
+      "widget": "label"
+     },
+     {
       "id": "text",
       "layout": {
-       "size": 140
+       "size": 110
       },
       "widget": "textport"
      }
@@ -3273,10 +3670,10 @@
     "children": [
      {
       "bind": {
-       "text": "'OPERATIONS  -  ' + upper(@Space.Ship.Status:name)"
+       "text": "'OPERATIONS  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)"
       },
       "layout": {
-       "size": 28
+       "size": 26
       },
       "widget": "label"
      },
@@ -3292,31 +3689,13 @@
          },
          {
           "bind": {
-           "text": "'Name: ' + @Space.Ops.Stat:vessel.name"
+           "text": "'Name: ' + @Space.Ops.Stat:vessel.name + '   Class: ' + @Space.Ops.Stat:vessel.class"
           },
           "widget": "label"
          },
          {
           "bind": {
-           "text": "'Class: ' + @Space.Ops.Stat:vessel.class"
-          },
-          "widget": "label"
-         },
-         {
-          "bind": {
-           "text": "'Transponder: ' + (@Space.Ops.Stat:transponder.on ? 'On  ' + @Space.Ops.Stat:transponder.code : 'Off')"
-          },
-          "widget": "label"
-         },
-         {
-          "bind": {
-           "text": "'Hatch: ' + upper(@Space.Ops.Stat:hatch)"
-          },
-          "widget": "label"
-         },
-         {
-          "bind": {
-           "text": "'Docking doors: ' + @Space.Ops.Stat:docking_doors"
+           "text": "'Hatch: ' + upper(@Space.Ops.Stat:hatch) + '   Doors: ' + @Space.Ops.Stat:docking_doors"
           },
           "widget": "label"
          },
@@ -3369,26 +3748,14 @@
           ],
           "layout": {
            "dir": "row",
-           "gap": 6
+           "gap": 6,
+           "size": 34
           },
           "props": {
            "text": ""
           },
           "widget": "label"
-         }
-        ],
-        "layout": {
-         "dir": "col",
-         "gap": 6,
-         "weight": 1
-        },
-        "props": {
-         "text": ""
-        },
-        "widget": "label"
-       },
-       {
-        "children": [
+         },
          {
           "props": {
            "text": "TRACTOR BEAM"
@@ -3409,12 +3776,6 @@
          {
           "bind": {
            "text": "'Lock: ' + (has(@Space.Tractor:lock) ? @Space.Tractor:lock.name : 'none')"
-          },
-          "widget": "label"
-         },
-         {
-          "bind": {
-           "text": "'Destination: ' + (has(@Space.Tractor:destination) ? @Space.Tractor:destination.room : 'not set')"
           },
           "widget": "label"
          },
@@ -3462,7 +3823,72 @@
           ],
           "layout": {
            "dir": "row",
-           "gap": 6
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         },
+         {
+          "props": {
+           "text": "TRANSPORTER (the Transporter Room has the full console)"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "text": "'State: ' + coalesce(@Space.Transporter:state, 'offline') + '   lock ' + fmt(coalesce(@Space.Transporter:lock.quality, 0) * 100, 0) + '%'"
+          },
+          "widget": "label"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "cmd": "transporter.lock"
+             }
+            },
+            "props": {
+             "text": "LOCK PATTERN",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "direction": "down"
+              },
+              "cmd": "transporter.energize"
+             }
+            },
+            "props": {
+             "text": "ENERGIZE DOWN",
+             "tone": "warn"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "cmd": "transporter.abort"
+             }
+            },
+            "props": {
+             "text": "ABORT",
+             "tone": "alert"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
           },
           "props": {
            "text": ""
@@ -3545,11 +3971,296 @@
              "tone": "accent"
             },
             "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid"
+              },
+              "cmd": "scan.transporter"
+             }
+            },
+            "props": {
+             "text": "TSCAN",
+             "tone": "accent"
+            },
+            "widget": "button"
            }
           ],
           "layout": {
            "dir": "row",
-           "gap": 6
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 1
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "POWER"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "text": "'Main ' + si(@Space.Power:pools.main_w, 'W') + '   Aux ' + si(@Space.Power:pools.aux_w, 'W') + '   Battery ' + si(@Space.Power:pools.battery_w, 'W') + '   Total ' + si(@Space.Power:pools.total_w, 'W')"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Power:groups"
+          },
+          "id": "power_groups",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "label": "Groups"
+          },
+          "widget": "bar-list"
+         },
+         {
+          "props": {
+           "text": "WHERE IT GOES"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "max": "100",
+           "text": "si(@Space.Power:components.w, 'W')",
+           "value": "@Space.Power:components.pct"
+          },
+          "id": "pw_components",
+          "props": {
+           "label": "Components"
+          },
+          "widget": "bar"
+         },
+         {
+          "bind": {
+           "max": "100",
+           "text": "si(@Space.Power:repair.w, 'W')",
+           "value": "@Space.Power:repair.pct"
+          },
+          "id": "pw_repair",
+          "props": {
+           "label": "Repair"
+          },
+          "widget": "bar"
+         },
+         {
+          "bind": {
+           "max": "100",
+           "text": "si(@Space.Power:battery_charge.w, 'W')",
+           "value": "@Space.Power:battery_charge.pct"
+          },
+          "id": "pw_battery",
+          "props": {
+           "label": "Battery charge"
+          },
+          "widget": "bar"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 1
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "DAMAGE CONTROL TEAMS"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "systems": "@Space.Damage.Teams:assignable",
+           "teams": "@Space.Damage.Teams:teams"
+          },
+          "fallback": [
+           "table"
+          ],
+          "id": "teams",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "assign": {
+            "args": {
+             "system": "=$value.system",
+             "team": "=$value.team"
+            },
+            "cmd": "dmg.assign"
+           }
+          },
+          "widget": "team-assigner"
+         },
+         {
+          "children": [
+           {
+            "props": {
+             "text": "ORDERS AND REQUESTS"
+            },
+            "widget": "label"
+           },
+           {
+            "bind": {
+             "rows": "@Ship.Orders:orders"
+            },
+            "id": "orders",
+            "layout": {
+             "weight": 1
+            },
+            "on": {
+             "select": {
+              "set": "ui.order",
+              "to": "=$value"
+             }
+            },
+            "props": {
+             "columns": [
+              {
+               "key": "id",
+               "title": "#"
+              },
+              {
+               "key": "priority",
+               "title": "PRI"
+              },
+              {
+               "key": "from",
+               "title": "FROM"
+              },
+              {
+               "key": "text",
+               "title": "TEXT"
+              },
+              {
+               "key": "state",
+               "title": "STATE"
+              }
+             ],
+             "selectable": true
+            },
+            "widget": "table"
+           },
+           {
+            "children": [
+             {
+              "on": {
+               "click": {
+                "args": {
+                 "id": "=$ui.order"
+                },
+                "cmd": "order.ack"
+               }
+              },
+              "props": {
+               "text": "ACK",
+               "tone": "accent"
+              },
+              "widget": "button"
+             },
+             {
+              "on": {
+               "click": {
+                "args": {
+                 "id": "=$ui.order"
+                },
+                "cmd": "order.done"
+               }
+              },
+              "props": {
+               "text": "DONE",
+               "tone": "accent"
+              },
+              "widget": "button"
+             },
+             {
+              "on": {
+               "click": {
+                "args": {
+                 "id": "=$ui.order"
+                },
+                "cmd": "order.reject"
+               }
+              },
+              "props": {
+               "text": "REJECT",
+               "tone": "alert"
+              },
+              "widget": "button"
+             },
+             {
+              "on": {
+               "click": {
+                "args": {
+                 "id": "=$ui.order"
+                },
+                "cmd": "request.accept"
+               }
+              },
+              "props": {
+               "text": "ACCEPT",
+               "tone": "accent"
+              },
+              "widget": "button"
+             },
+             {
+              "on": {
+               "click": {
+                "args": {
+                 "id": "=$ui.order"
+                },
+                "cmd": "request.deny"
+               }
+              },
+              "props": {
+               "text": "DENY",
+               "tone": "alert"
+              },
+              "widget": "button"
+             }
+            ],
+            "layout": {
+             "dir": "row",
+             "gap": 6
+            },
+            "props": {
+             "text": ""
+            },
+            "widget": "label"
+           }
+          ],
+          "layout": {
+           "dir": "col",
+           "gap": 6,
+           "size": 110
           },
           "props": {
            "text": ""
@@ -3581,7 +4292,7 @@
      {
       "id": "text",
       "layout": {
-       "size": 160
+       "size": 120
       },
       "widget": "textport"
      }
@@ -3599,12 +4310,21 @@
    "title": "Operations"
   },
   "power": {
-   "console": "operations",
+   "console": "engineering",
    "root": {
     "children": [
      {
       "bind": {
-       "text": "'POWER  -  ' + si(@Space.Power:pools.total_w, 'W') + ' total'"
+       "text": "'ENGINEERING  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)"
+      },
+      "layout": {
+       "size": 26
+      },
+      "widget": "label"
+     },
+     {
+      "bind": {
+       "text": "'POWER  ' + si(@Space.Power:pools.total_w, 'W') + ' total   components ' + fmt(@Space.Power:components.pct, 0) + '%   repair ' + si(@Space.Power:repair.w, 'W')"
       },
       "widget": "label"
      },
@@ -3630,20 +4350,92 @@
           "widget": "group-picker"
          },
          {
-          "bind": {
-           "text": "'Main ' + si(@Space.Power:pools.main_w,'W') + '   Aux ' + si(@Space.Power:pools.aux_w,'W') + '   Battery ' + si(@Space.Power:pools.battery_w,'W')"
-          },
-          "widget": "label"
-         },
-         {
-          "bind": {
-           "max": "100",
-           "value": "@Space.Power:components.pct"
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "preset": "balanced"
+              },
+              "cmd": "power.preset"
+             }
+            },
+            "props": {
+             "text": "BALANCED",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "preset": "combat"
+              },
+              "cmd": "power.preset"
+             }
+            },
+            "props": {
+             "text": "COMBAT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "preset": "cruise"
+              },
+              "cmd": "power.preset"
+             }
+            },
+            "props": {
+             "text": "CRUISE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "preset": "stealth"
+              },
+              "cmd": "power.preset"
+             }
+            },
+            "props": {
+             "text": "STEALTH",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "preset": "emergency"
+              },
+              "cmd": "power.preset"
+             }
+            },
+            "props": {
+             "text": "EMERGENCY",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
           },
           "props": {
-           "label": "Components"
+           "text": ""
           },
-          "widget": "bar"
+          "widget": "label"
          }
         ],
         "layout": {
@@ -3685,122 +4477,10 @@
             {
              "key": "powered_pct",
              "title": "POWERED"
-            },
-            {
-             "key": "priority",
-             "title": "PRIO"
             }
            ]
           },
           "widget": "table"
-         },
-         {
-          "children": [
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "0%"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "0%",
-             "tone": "accent"
-            },
-            "widget": "button"
-           },
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "25%"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "25%",
-             "tone": "accent"
-            },
-            "widget": "button"
-           },
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "50%"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "50%",
-             "tone": "accent"
-            },
-            "widget": "button"
-           },
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "100%"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "100%",
-             "tone": "accent"
-            },
-            "widget": "button"
-           },
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "max"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "MAX",
-             "tone": "accent"
-            },
-            "widget": "button"
-           },
-           {
-            "on": {
-             "click": {
-              "args": {
-               "target": "=get(get(@Space.Power:groups, $ui.group), 'name')",
-               "value": "off"
-              },
-              "cmd": "power.set"
-             }
-            },
-            "props": {
-             "text": "OFF",
-             "tone": "accent"
-            },
-            "widget": "button"
-           }
-          ],
-          "layout": {
-           "dir": "row",
-           "gap": 6
-          },
-          "props": {
-           "text": ""
-          },
-          "widget": "label"
          },
          {
           "bind": {
@@ -3817,7 +4497,7 @@
            }
           },
           "props": {
-           "label": "Set group",
+           "label": "Group power",
            "max": 100,
            "min": 0,
            "step": 5
@@ -3830,13 +4510,15 @@
             "on": {
              "click": {
               "args": {
-               "value": "100%"
+               "from_group": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+               "pct": 20,
+               "to_group": "Weapons"
               },
-              "cmd": "eng.main"
+              "cmd": "power.reroute"
              }
             },
             "props": {
-             "text": "MAIN 100%",
+             "text": "REROUTE 20% -> WEAPONS",
              "tone": "accent"
             },
             "widget": "button"
@@ -3845,13 +4527,15 @@
             "on": {
              "click": {
               "args": {
-               "value": "100%"
+               "from_group": "=get(get(@Space.Power:groups, $ui.group), 'name')",
+               "pct": 20,
+               "to_group": "Shields"
               },
-              "cmd": "eng.aux"
+              "cmd": "power.reroute"
              }
             },
             "props": {
-             "text": "AUX 100%",
+             "text": "REROUTE 20% -> SHIELDS",
              "tone": "accent"
             },
             "widget": "button"
@@ -3859,7 +4543,8 @@
           ],
           "layout": {
            "dir": "row",
-           "gap": 6
+           "gap": 6,
+           "size": 34
           },
           "props": {
            "text": ""
@@ -3870,7 +4555,62 @@
         "layout": {
          "dir": "col",
          "gap": 6,
-         "weight": 1
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "DAMAGE CONTROL"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "systems": "@Space.Damage.Teams:assignable",
+           "teams": "@Space.Damage.Teams:teams"
+          },
+          "fallback": [
+           "table"
+          ],
+          "id": "teams",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "assign": {
+            "args": {
+             "system": "=$value.system",
+             "team": "=$value.team"
+            },
+            "cmd": "dmg.assign"
+           }
+          },
+          "widget": "team-assigner"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Damage.Stat:systems"
+          },
+          "id": "stat",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "label": "Systems"
+          },
+          "widget": "bar-list"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
         },
         "props": {
          "text": ""
@@ -3889,9 +4629,182 @@
       "widget": "label"
      },
      {
+      "children": [
+       {
+        "children": [
+         {
+          "props": {
+           "text": "ORDERS AND REQUESTS"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Ship.Orders:orders"
+          },
+          "id": "orders",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.order",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "id",
+             "title": "#"
+            },
+            {
+             "key": "priority",
+             "title": "PRI"
+            },
+            {
+             "key": "from",
+             "title": "FROM"
+            },
+            {
+             "key": "text",
+             "title": "TEXT"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.ack"
+             }
+            },
+            "props": {
+             "text": "ACK",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.done"
+             }
+            },
+            "props": {
+             "text": "DONE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.reject"
+             }
+            },
+            "props": {
+             "text": "REJECT",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.accept"
+             }
+            },
+            "props": {
+             "text": "ACCEPT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.deny"
+             }
+            },
+            "props": {
+             "text": "DENY",
+             "tone": "alert"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "size": 120
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "bind": {
+         "rows": "@Ship.Log:entries"
+        },
+        "id": "log",
+        "layout": {
+         "size": 120
+        },
+        "props": {
+         "kinds": "order,request,system"
+        },
+        "widget": "log"
+       }
+      ],
+      "layout": {
+       "dir": "row",
+       "gap": 6,
+       "size": 130
+      },
+      "props": {
+       "text": ""
+      },
+      "widget": "label"
+     },
+     {
       "id": "text",
       "layout": {
-       "size": 140
+       "size": 110
       },
       "widget": "textport"
      }
@@ -3905,8 +4818,8 @@
     },
     "widget": "label"
    },
-   "suggest_theme": "tng",
-   "title": "Power / Engineering"
+   "suggest_theme": "ops",
+   "title": "Engineering"
   },
   "security": {
    "console": "security",
@@ -4509,7 +5422,10 @@
     "children": [
      {
       "bind": {
-       "text": "'SENSORS  -  ' + upper(@Space.Ship.Status:name)"
+       "text": "'SCIENCE  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)"
+      },
+      "layout": {
+       "size": 26
       },
       "widget": "label"
      },
@@ -4518,29 +5434,11 @@
        {
         "bind": {
          "contacts": "@Space.Contacts:contacts",
-         "heading": "@Space.Nav:heading"
-        },
-        "id": "view",
-        "layout": {
-         "weight": 2
-        },
-        "props": {
-         "scene": "main"
-        },
-        "widget": "viewscreen"
-       },
-       {
-        "bind": {
-         "contacts": "@Space.Contacts:contacts",
          "selected": "$ui.cid"
         },
-        "fallback": [
-         "contact-picker",
-         "table"
-        ],
         "id": "radar",
         "layout": {
-         "weight": 1
+         "weight": 2
         },
         "on": {
          "select": {
@@ -4549,6 +5447,624 @@
          }
         },
         "widget": "radar"
+       },
+       {
+        "children": [
+         {
+          "bind": {
+           "contacts": "@Space.Contacts:contacts",
+           "selected": "$ui.cid"
+          },
+          "id": "picker",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.cid",
+            "to": "=$value"
+           }
+          },
+          "widget": "contact-picker"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "kind": "hull"
+              },
+              "cmd": "science.analyze"
+             }
+            },
+            "props": {
+             "text": "HULL",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "kind": "shields"
+              },
+              "cmd": "science.analyze"
+             }
+            },
+            "props": {
+             "text": "SHIELDS",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "kind": "weapons"
+              },
+              "cmd": "science.analyze"
+             }
+            },
+            "props": {
+             "text": "WEAPONS",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "kind": "crew"
+              },
+              "cmd": "science.analyze"
+             }
+            },
+            "props": {
+             "text": "CREW",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid"
+              },
+              "cmd": "target.designate"
+             }
+            },
+            "props": {
+             "text": "DESIGNATE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "tag": "hostile"
+              },
+              "cmd": "contact.tag"
+             }
+            },
+            "props": {
+             "text": "TAG HOSTILE",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid",
+               "tag": "friend"
+              },
+              "cmd": "contact.tag"
+             }
+            },
+            "props": {
+             "text": "TAG FRIEND",
+             "tone": "ok"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "name": "='sci' + fmt(len(@Space.Map:waypoints) + 1, 0)",
+               "pos": [
+                0,
+                0,
+                0
+               ]
+              },
+              "cmd": "nav.waypoint_add"
+             }
+            },
+            "props": {
+             "text": "MARK WAYPOINT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "mode": "wide"
+              },
+              "cmd": "sensors.mode"
+             }
+            },
+            "props": {
+             "text": "WIDE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "mode": "focused"
+              },
+              "cmd": "sensors.mode"
+             }
+            },
+            "props": {
+             "text": "FOCUSED",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "mode": "passive"
+              },
+              "cmd": "sensors.mode"
+             }
+            },
+            "props": {
+             "text": "PASSIVE MODE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         },
+         {
+          "children": [
+           {
+            "id": "tab_srs",
+            "on": {
+             "click": [
+              {
+               "set": "ui.scan_mode",
+               "to": "srs"
+              },
+              {
+               "cmd": "scan.srs",
+               "text": "none"
+              }
+             ]
+            },
+            "props": {
+             "text": "SRS",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "id": "tab_lrs",
+            "on": {
+             "click": [
+              {
+               "set": "ui.scan_mode",
+               "to": "lrs"
+              },
+              {
+               "cmd": "scan.lrs",
+               "text": "none"
+              }
+             ]
+            },
+            "props": {
+             "text": "LRS",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "bind": {
+             "enabled": "$ui.cid != null"
+            },
+            "id": "tab_passive",
+            "on": {
+             "click": [
+              {
+               "set": "ui.scan_mode",
+               "to": "passive"
+              },
+              {
+               "args": {
+                "cid": "=$ui.cid"
+               },
+               "cmd": "scan.passive",
+               "text": "none"
+              }
+             ]
+            },
+            "props": {
+             "text": "PASSIVE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "bind": {
+             "enabled": "$ui.cid != null"
+            },
+            "id": "tab_internal",
+            "on": {
+             "click": [
+              {
+               "set": "ui.scan_mode",
+               "to": "internal"
+              },
+              {
+               "args": {
+                "cid": "=$ui.cid"
+               },
+               "cmd": "scan.internal",
+               "text": "none"
+              }
+             ]
+            },
+            "props": {
+             "text": "INTERNAL",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "bind": {
+             "enabled": "$ui.cid != null"
+            },
+            "id": "tab_dock",
+            "on": {
+             "click": [
+              {
+               "set": "ui.scan_mode",
+               "to": "dock"
+              },
+              {
+               "args": {
+                "cid": "=$ui.cid"
+               },
+               "cmd": "scan.dock",
+               "text": "none"
+              }
+             ]
+            },
+            "props": {
+             "text": "DOCKSCAN",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "bind": {
+           "text": "'SCAN  -  ' + upper(coalesce($ui.scan_mode, 'srs'))"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Contacts:contacts"
+          },
+          "id": "scan_srs",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.cid",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "cid",
+             "title": "CID"
+            },
+            {
+             "key": "name",
+             "title": "NAME"
+            },
+            {
+             "key": "bearing",
+             "title": "BRG"
+            },
+            {
+             "key": "distance_text",
+             "title": "DIST"
+            }
+           ],
+           "selectable": true
+          },
+          "show_if": "coalesce($ui.scan_mode, 'srs') == 'srs'",
+          "widget": "table"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Longrange:contacts"
+          },
+          "id": "scan_lrs",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "lrid",
+             "title": "#"
+            },
+            {
+             "key": "signature",
+             "title": "SIGNATURE"
+            },
+            {
+             "key": "bearing",
+             "title": "BRG"
+            },
+            {
+             "key": "distance_text",
+             "title": "DIST"
+            }
+           ]
+          },
+          "show_if": "coalesce($ui.scan_mode, 'srs') == 'lrs'",
+          "widget": "table"
+         },
+         {
+          "bind": {
+           "rows": "get(get(@Space.Scan.Report:passive, $ui.cid), 'fields')"
+          },
+          "id": "scan_passive",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "key",
+             "title": "FIELD"
+            },
+            {
+             "key": "value",
+             "title": "VALUE"
+            }
+           ]
+          },
+          "show_if": "coalesce($ui.scan_mode, 'srs') == 'passive'",
+          "widget": "list"
+         },
+         {
+          "bind": {
+           "rows": "get(get(@Space.Scan.Report:internal, $ui.cid), 'fields')"
+          },
+          "id": "scan_internal",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "key",
+             "title": "FIELD"
+            },
+            {
+             "key": "value",
+             "title": "VALUE"
+            }
+           ]
+          },
+          "show_if": "coalesce($ui.scan_mode, 'srs') == 'internal'",
+          "widget": "list"
+         },
+         {
+          "bind": {
+           "rows": "get(get(@Space.Scan.Report:dock, $ui.cid), 'fields')"
+          },
+          "id": "scan_dock",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "key",
+             "title": "FIELD"
+            },
+            {
+             "key": "value",
+             "title": "VALUE"
+            }
+           ]
+          },
+          "show_if": "coalesce($ui.scan_mode, 'srs') == 'dock'",
+          "widget": "list"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "ANALYSIS"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Analysis:analyses"
+          },
+          "id": "analysis",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "kind",
+             "title": "KIND"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            },
+            {
+             "key": "progress",
+             "title": "%"
+            }
+           ]
+          },
+          "widget": "table"
+         },
+         {
+          "bind": {
+           "rows": "get(get(get(@Space.Analysis:analyses, $ui.cid), 'findings'), 'weaknesses')"
+          },
+          "id": "weak",
+          "layout": {
+           "weight": 1
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "system",
+             "title": "WEAKNESS"
+            },
+            {
+             "key": "effect",
+             "title": "EFFECT"
+            }
+           ]
+          },
+          "widget": "table"
+         },
+         {
+          "on": {
+           "click": {
+            "args": {
+             "cid": "=$ui.cid",
+             "kind": "viewscreen",
+             "text": "Recommend the viewscreen on this contact",
+             "to": "captain"
+            },
+            "cmd": "request.send"
+           }
+          },
+          "props": {
+           "text": "TELL CAPTAIN: VIEWSCREEN",
+           "tone": "accent"
+          },
+          "widget": "button"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
        }
       ],
       "layout": {
@@ -4564,78 +6080,170 @@
      {
       "children": [
        {
-        "on": {
-         "click": {
-          "cmd": "scan.srs"
-         }
-        },
-        "props": {
-         "text": "SRS",
-         "tone": "accent"
-        },
-        "widget": "button"
-       },
-       {
-        "on": {
-         "click": {
-          "cmd": "scan.lrs"
-         }
-        },
-        "props": {
-         "text": "LRS",
-         "tone": "accent"
-        },
-        "widget": "button"
-       },
-       {
-        "on": {
-         "click": {
-          "args": {
-           "cid": "=$ui.cid"
+        "children": [
+         {
+          "props": {
+           "text": "ORDERS AND REQUESTS"
           },
-          "cmd": "scan.passive"
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Ship.Orders:orders"
+          },
+          "id": "orders",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.order",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "id",
+             "title": "#"
+            },
+            {
+             "key": "priority",
+             "title": "PRI"
+            },
+            {
+             "key": "from",
+             "title": "FROM"
+            },
+            {
+             "key": "text",
+             "title": "TEXT"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.ack"
+             }
+            },
+            "props": {
+             "text": "ACK",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.done"
+             }
+            },
+            "props": {
+             "text": "DONE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.reject"
+             }
+            },
+            "props": {
+             "text": "REJECT",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.accept"
+             }
+            },
+            "props": {
+             "text": "ACCEPT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.deny"
+             }
+            },
+            "props": {
+             "text": "DENY",
+             "tone": "alert"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
          }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "size": 110
         },
         "props": {
-         "text": "PASSIVE",
-         "tone": "accent"
+         "text": ""
         },
-        "widget": "button"
+        "widget": "label"
        },
        {
-        "on": {
-         "click": {
-          "args": {
-           "cid": "=$ui.cid"
-          },
-          "cmd": "scan.internal"
-         }
+        "bind": {
+         "rows": "@Ship.Log:entries"
+        },
+        "id": "log",
+        "layout": {
+         "size": 110
         },
         "props": {
-         "text": "INTERNAL",
-         "tone": "accent"
+         "kinds": "order,request"
         },
-        "widget": "button"
-       },
-       {
-        "on": {
-         "click": {
-          "args": {
-           "cid": "=$ui.cid"
-          },
-          "cmd": "scan.dock"
-         }
-        },
-        "props": {
-         "text": "DOCKSCAN",
-         "tone": "accent"
-        },
-        "widget": "button"
+        "widget": "log"
        }
       ],
       "layout": {
        "dir": "row",
-       "gap": 6
+       "gap": 6,
+       "size": 120
       },
       "props": {
        "text": ""
@@ -4643,46 +6251,9 @@
       "widget": "label"
      },
      {
-      "bind": {
-       "rows": "@Space.Contacts:contacts"
-      },
-      "id": "list",
-      "layout": {
-       "size": 120
-      },
-      "on": {
-       "select": {
-        "set": "ui.cid",
-        "to": "=$value"
-       }
-      },
-      "props": {
-       "columns": [
-        {
-         "key": "cid",
-         "title": "CID"
-        },
-        {
-         "key": "name",
-         "title": "NAME"
-        },
-        {
-         "key": "bearing",
-         "title": "BRG"
-        },
-        {
-         "key": "distance_text",
-         "title": "DIST"
-        }
-       ],
-       "selectable": true
-      },
-      "widget": "table"
-     },
-     {
       "id": "text",
       "layout": {
-       "size": 140
+       "size": 110
       },
       "widget": "textport"
      }
@@ -4697,7 +6268,7 @@
     "widget": "label"
    },
    "suggest_theme": "tng",
-   "title": "Sensors"
+   "title": "Science"
   },
   "tactical": {
    "console": "tactical",
@@ -4705,7 +6276,10 @@
     "children": [
      {
       "bind": {
-       "text": "'TACTICAL  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT'"
+       "text": "'TACTICAL  -  ' + upper(@Space.Ship.Status:name) + '   ' + upper(@Space.Ship.Status:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)"
+      },
+      "layout": {
+       "size": 26
       },
       "widget": "label"
      },
@@ -4722,7 +6296,7 @@
         ],
         "id": "scope",
         "layout": {
-         "weight": 1
+         "weight": 2
         },
         "on": {
          "select": {
@@ -4739,6 +6313,9 @@
            "rows": "@Space.Weapons:mounts"
           },
           "id": "mounts",
+          "layout": {
+           "weight": 1
+          },
           "props": {
            "label": "Weapons"
           },
@@ -4749,6 +6326,9 @@
            "rows": "@Space.Shields:facings"
           },
           "id": "shields",
+          "layout": {
+           "size": 110
+          },
           "props": {
            "columns": [
             {
@@ -4764,6 +6344,30 @@
            {
             "on": {
              "click": {
+              "cmd": "shield.raise"
+             }
+            },
+            "props": {
+             "text": "SHIELDS UP",
+             "tone": "ok"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "cmd": "shield.drop"
+             }
+            },
+            "props": {
+             "text": "SHIELDS DOWN",
+             "tone": "warn"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
               "args": {
                "cid": "=$ui.cid"
               },
@@ -4776,6 +6380,34 @@
             },
             "widget": "button"
            },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "cid": "=$ui.cid"
+              },
+              "cmd": "target.designate"
+             }
+            },
+            "props": {
+             "text": "DESIGNATE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6,
+           "size": 34
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         },
+         {
+          "children": [
            {
             "on": {
              "click": {
@@ -4805,11 +6437,31 @@
              "tone": "alert"
             },
             "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "group": "Weapons",
+               "kind": "power",
+               "pct": 60,
+               "text": "Weapons need power",
+               "to": "engineering"
+              },
+              "cmd": "request.send"
+             }
+            },
+            "props": {
+             "text": "ASK ENG: POWER",
+             "tone": "accent"
+            },
+            "widget": "button"
            }
           ],
           "layout": {
            "dir": "row",
-           "gap": 6
+           "gap": 6,
+           "size": 34
           },
           "props": {
            "text": ""
@@ -4820,7 +6472,108 @@
         "layout": {
          "dir": "col",
          "gap": 6,
-         "weight": 1
+         "weight": 2
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "text": "SCIENCE ANALYSIS (weak points)"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Space.Analysis:analyses"
+          },
+          "id": "analysis",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.an",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "kind",
+             "title": "KIND"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            },
+            {
+             "key": "progress",
+             "title": "%"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "bind": {
+           "rows": "get(get(get(@Space.Analysis:analyses, $ui.cid), 'findings'), 'weaknesses')"
+          },
+          "id": "weak",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.weak",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "system",
+             "title": "WEAKNESS"
+            },
+            {
+             "key": "effect",
+             "title": "EFFECT"
+            },
+            {
+             "key": "bonus",
+             "title": "BONUS"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "on": {
+           "click": {
+            "args": {
+             "cid": "=$ui.cid",
+             "weakness": "=$ui.weak"
+            },
+            "cmd": "target.exploit"
+           }
+          },
+          "props": {
+           "text": "EXPLOIT WEAKNESS",
+           "tone": "alert"
+          },
+          "widget": "button"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "weight": 2
         },
         "props": {
          "text": ""
@@ -4839,9 +6592,182 @@
       "widget": "label"
      },
      {
+      "children": [
+       {
+        "children": [
+         {
+          "props": {
+           "text": "ORDERS AND REQUESTS"
+          },
+          "widget": "label"
+         },
+         {
+          "bind": {
+           "rows": "@Ship.Orders:orders"
+          },
+          "id": "orders",
+          "layout": {
+           "weight": 1
+          },
+          "on": {
+           "select": {
+            "set": "ui.order",
+            "to": "=$value"
+           }
+          },
+          "props": {
+           "columns": [
+            {
+             "key": "id",
+             "title": "#"
+            },
+            {
+             "key": "priority",
+             "title": "PRI"
+            },
+            {
+             "key": "from",
+             "title": "FROM"
+            },
+            {
+             "key": "text",
+             "title": "TEXT"
+            },
+            {
+             "key": "state",
+             "title": "STATE"
+            }
+           ],
+           "selectable": true
+          },
+          "widget": "table"
+         },
+         {
+          "children": [
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.ack"
+             }
+            },
+            "props": {
+             "text": "ACK",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.done"
+             }
+            },
+            "props": {
+             "text": "DONE",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "order.reject"
+             }
+            },
+            "props": {
+             "text": "REJECT",
+             "tone": "alert"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.accept"
+             }
+            },
+            "props": {
+             "text": "ACCEPT",
+             "tone": "accent"
+            },
+            "widget": "button"
+           },
+           {
+            "on": {
+             "click": {
+              "args": {
+               "id": "=$ui.order"
+              },
+              "cmd": "request.deny"
+             }
+            },
+            "props": {
+             "text": "DENY",
+             "tone": "alert"
+            },
+            "widget": "button"
+           }
+          ],
+          "layout": {
+           "dir": "row",
+           "gap": 6
+          },
+          "props": {
+           "text": ""
+          },
+          "widget": "label"
+         }
+        ],
+        "layout": {
+         "dir": "col",
+         "gap": 6,
+         "size": 110
+        },
+        "props": {
+         "text": ""
+        },
+        "widget": "label"
+       },
+       {
+        "bind": {
+         "rows": "@Ship.Log:entries"
+        },
+        "id": "log",
+        "layout": {
+         "size": 110
+        },
+        "props": {
+         "kinds": "order,request,alert"
+        },
+        "widget": "log"
+       }
+      ],
+      "layout": {
+       "dir": "row",
+       "gap": 6,
+       "size": 120
+      },
+      "props": {
+       "text": ""
+      },
+      "widget": "label"
+     },
+     {
       "id": "text",
       "layout": {
-       "size": 140
+       "size": 110
       },
       "widget": "textport"
      }

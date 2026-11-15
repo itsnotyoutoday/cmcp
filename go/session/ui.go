@@ -141,6 +141,8 @@ type UI struct {
 	Events []msg.Event
 	// Sounds are requests not yet taken by Drain.
 	Sounds []SoundRequest
+	// Scans holds the latest Space.Scan.Report per mode and contact (key "passive/17", see ScanKey); cleared on a ship hop.
+	Scans map[string]msg.ScanReport
 	// Pending counts commands sent and not yet answered.
 	Pending int
 }

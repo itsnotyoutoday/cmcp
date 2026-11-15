@@ -89,6 +89,7 @@ type Action struct {
 	Kind   ActionKind
 	Cmd    string           // ActCmd: verb
 	Args   map[string]Value // ActCmd: arguments
+	Text   string           // ActCmd: "auto" | "none" (Cobra.Cmd.text, spec 4.3.1); "" = auto
 	Key    string           // ActSet: "ui.cid"
 	To     Value            // ActSet
 	Sound  string           // ActSound: event id

@@ -23,13 +23,33 @@ const (
 	List   Kind = "list" // also table, bar-list, contact-picker, group-picker, radar: up/down move the selection
 	Slider Kind = "slider"
 	Button Kind = "button" // also toggle
+	Nav    Kind = "nav"    // the screen menu column (spec 6.14): up/down move the cursor, Enter selects
+	// Areas model (owner feedback): the screen menu is the first area, then the panels in reading order.
+	Menu   Kind = "menu"   // the screen menu: up/down highlight any screen (locked ones flagged), Enter gives open:<screen>
+	Row    Kind = "row"    // a row of tabs or buttons: left/right move between them, Enter activates
+	Single Kind = "single" // one control: Enter activates
+)
+
+// NavItem is one entry of the screen menu as the focus model needs it.
+type NavItem struct {
+	Screen string
+	Locked bool
+	Hint   string // shown when a locked entry is activated ("man tactical to use")
+}
+
+// Default keys that step the screen menu from any panel in focus mode (rebindable).
+const (
+	DefaultPrevScreenKey = "["
+	DefaultNextScreenKey = "]"
 )
 
 // Panel is one focusable control, in focus order.
 type Panel struct {
 	ID     string
 	Kind   Kind
-	HoldMS int // button: activated by pressing its key three times within two seconds
+	Label  string // the area name shown in the header ("Screens", "Contacts"); defaults to ID
+	Items  int    // list/row: number of items; when > 0 the model tracks the selection and never leaves at the ends
+	HoldMS int    // button: activated by pressing its key three times within two seconds
 }
 
 // HoldPresses and HoldWindow define the keyboard equivalent of holding a hold_ms button.
@@ -55,6 +75,11 @@ type Model struct {
 	holdID   string
 	holdN    int
 	holdT    time.Time
+	nav      []NavItem
+	navCur   int
+	prevKey  string
+	nextKey  string
+	sel      map[string]int
 }
 
 // New returns a model for a screen. mnemonics maps panel id to its letter (see AssignMnemonics);
@@ -64,13 +89,35 @@ func New(panels []Panel, mnemonics map[string]string, focusKey string) *Model {
 	if focusKey == "" {
 		focusKey = "tab"
 	}
-	m := &Model{panels: panels, mnemonic: map[string]int{}, focusKey: focusKey}
+	m := &Model{sel: map[string]int{}, panels: panels, mnemonic: map[string]int{}, focusKey: focusKey, prevKey: DefaultPrevScreenKey, nextKey: DefaultNextScreenKey}
 	for i, p := range panels {
 		if l := mnemonics[p.ID]; l != "" {
 			m.mnemonic[strings.ToLower(l)] = i
 		}
 	}
 	return m
+}
+
+// SetNav gives the nav panel its entries and cursor (the screen menu, spec 6.14).
+func (m *Model) SetNav(items []NavItem, cursor int) {
+	m.nav = items
+	if cursor < 0 || cursor >= len(items) {
+		cursor = 0
+	}
+	m.navCur = cursor
+}
+
+// NavCursor returns the nav cursor.
+func (m *Model) NavCursor() int { return m.navCur }
+
+// SetScreenKeys rebinds the keys that step to the previous/next screen from any panel in focus mode.
+func (m *Model) SetScreenKeys(prev, next string) {
+	if prev != "" {
+		m.prevKey = prev
+	}
+	if next != "" {
+		m.nextKey = next
+	}
 }
 
 // SetPanels replaces the panels after a screen rebuild, keeping focus on the same id when it still exists.
@@ -152,6 +199,15 @@ func (m *Model) Key(key string, lineEmpty bool, now time.Time) []string {
 	if isModifiedArrow(key) {
 		return []string{Ignore}
 	}
+	if key == m.prevKey {
+		return []string{"screen:prev"}
+	}
+	if key == m.nextKey {
+		return []string{"screen:next"}
+	}
+	if len(key) == 1 && key[0] >= '1' && key[0] <= '9' {
+		return []string{"screen:nth:" + key}
+	}
 	p := m.panels[m.idx]
 	switch key {
 	case "up", "down", "left", "right":
@@ -160,9 +216,22 @@ func (m *Model) Key(key string, lineEmpty bool, now time.Time) []string {
 			d = -1
 		}
 		switch p.Kind {
-		case List:
-			if key == "up" || key == "down" {
-				return []string{fmt.Sprintf("move:%+d", d)}
+		case Menu, Nav:
+			if (key == "up" || key == "down") && len(m.nav) > 0 {
+				if p.Kind == Menu { // no wrap: the highlight stops at the ends
+					n := m.navCur + d
+					if n < 0 || n >= len(m.nav) {
+						return []string{Ignore}
+					}
+					m.navCur = n
+					return []string{fmt.Sprintf("nav_move:%+d", d)}
+				}
+				m.navCur = ((m.navCur+d)%len(m.nav) + len(m.nav)) % len(m.nav)
+				return []string{fmt.Sprintf("nav_move:%+d", d)}
+			}
+		case List, Row:
+			if (p.Kind == List) == (key == "up" || key == "down") {
+				return m.moveSel(p, d)
 			}
 		case Slider:
 			if key == "up" {
@@ -183,7 +252,20 @@ func (m *Model) Key(key string, lineEmpty bool, now time.Time) []string {
 		return []string{Ignore}
 	case "enter":
 		switch p.Kind {
-		case List:
+		case Menu, Nav:
+			if m.navCur < len(m.nav) {
+				it := m.nav[m.navCur]
+				if it.Locked {
+					return []string{"denied:" + it.Hint}
+				}
+				if p.Kind == Menu { // focus follows to the first panel of the new screen
+					m.idx = m.firstPanel()
+					return []string{"open:" + it.Screen}
+				}
+				return []string{"select_screen:" + it.Screen}
+			}
+			return []string{Ignore}
+		case List, Row:
 			return []string{"activate:" + p.ID}
 		case Slider:
 			return []string{Ignore}
@@ -199,6 +281,70 @@ func (m *Model) Key(key string, lineEmpty bool, now time.Time) []string {
 		return []string{LeaveFocus, "input:" + key}
 	}
 	return []string{Ignore}
+}
+
+// firstPanel is the index of the first panel that is not the screen menu.
+func (m *Model) firstPanel() int {
+	for i, p := range m.panels {
+		if p.Kind != Menu && p.Kind != Nav {
+			return i
+		}
+	}
+	return 0
+}
+
+// moveSel steps the selection of a list or row. With Items set the model tracks it and stays put at the
+// ends (Ignore); without, the move is passed through for the client to clamp.
+func (m *Model) moveSel(p Panel, d int) []string {
+	if p.Items > 0 {
+		n := m.sel[p.ID] + d
+		if n < 0 || n >= p.Items {
+			return []string{Ignore}
+		}
+		m.sel[p.ID] = n
+	}
+	return []string{fmt.Sprintf("move:%+d", d)}
+}
+
+// Selection returns the tracked selection index of a list or row panel.
+func (m *Model) Selection(id string) int { return m.sel[id] }
+
+// Area returns the name of the focused area: the panel's Label, else its ID.
+func (m *Model) Area() string {
+	p, ok := m.Focused()
+	if !ok {
+		return ""
+	}
+	if p.Label != "" {
+		return p.Label
+	}
+	return p.ID
+}
+
+// Header is the text both clients show above the focus area: the area name and the keys valid in it.
+// Empty when not in focus mode.
+func (m *Model) Header() string {
+	p, ok := m.Focused()
+	if !ok {
+		return ""
+	}
+	var keys string
+	switch p.Kind {
+	case Menu, Nav:
+		keys = "Up/Down highlight  Enter open"
+	case List:
+		keys = "Up/Down move  Enter select"
+	case Row:
+		keys = "Left/Right move  Enter select"
+	case Slider:
+		keys = "Left/Right adjust"
+	default:
+		keys = "Enter activate"
+	}
+	if len(m.panels) > 1 {
+		keys += "  Tab next area"
+	}
+	return m.Area() + ": " + keys + "  Esc input"
 }
 
 // press activates a button: immediately, or after three presses within two seconds for hold_ms.

@@ -1,6 +1,7 @@
 package pack
 
 import (
+	"regexp"
 	"sort"
 
 	"github.com/itsnotyoutoday/cmcp/session"
@@ -37,49 +38,16 @@ func sortedKeys(m map[string]bool) []string {
 	return out
 }
 
-// ScreenNeeds returns the data packages a screen reads: every @Package: reference in its bindings,
-// show_if conditions and action arguments, and in the zone/glow expressions of the sprites its
-// schematic widgets draw. Space.Ship.Status is always on and is not listed.
+var refRE = regexp.MustCompile(`@([A-Z][a-z0-9]*(?:\.[A-Z][a-z0-9]*)+):`)
+
+// ScreenNeeds returns the data packages a screen reads: every `@Package:path` reference anywhere in the
+// screen's JSON (bindings, show_if, action arguments; conformance/screens.json computes the same set).
+// Space.Ship.Status is always on and is not listed. Sprite expressions of schematic widgets are not scanned.
 func ScreenNeeds(s *Screen) []string {
 	set := map[string]bool{}
-	add := func(e *Expr) {
-		if e != nil {
-			for _, p := range e.Packages() {
-				set[p] = true
-			}
-		}
+	for _, m := range refRE.FindAllSubmatch(s.Raw, -1) {
+		set[string(m[1])] = true
 	}
-	var walk func(n *Node)
-	walk = func(n *Node) {
-		add(n.ShowIf)
-		for _, e := range n.Bind {
-			add(e)
-		}
-		for _, acts := range n.On {
-			for _, a := range acts {
-				for _, v := range a.Args {
-					add(v.Expr)
-				}
-				add(a.To.Expr)
-			}
-		}
-		if sp, ok := n.Props["sprite"].(string); ok && s.Pack != nil {
-			if spr := s.Pack.Sprites[sp]; spr != nil {
-				for _, b := range spr.Views {
-					for _, z := range b.Zones {
-						add(z.Tint)
-					}
-					for _, g := range b.Glows {
-						add(g.Bind)
-					}
-				}
-			}
-		}
-		for _, c := range n.Children {
-			walk(c)
-		}
-	}
-	walk(s.Root)
 	delete(set, "Space.Ship.Status")
 	return sortedKeys(set)
 }
@@ -95,5 +63,22 @@ func CatalogFor(p *Pack, prefix string) []session.ScreenInfo {
 	return out
 }
 
-// SessionCatalog is the screen catalogue of the built-in std.* screens, for session.Config.ScreenCatalog.
-func SessionCatalog() []session.ScreenInfo { return CatalogFor(BuiltinPack(), "std.") }
+// builtinOrder is the catalogue order of the 14 built-in screens (spec 2.3.1); transporter, cargo and away are
+// context-only.
+var builtinOrder = []string{"operations", "power", "damage", "sensors", "tactical", "helm", "command", "engineering",
+	"communications", "medical", "security", "transporter", "cargo", "away"}
+
+var contextOnly = map[string]bool{"transporter": true, "cargo": true, "away": true}
+
+// SessionCatalog is the screen catalogue of the built-in std.* screens in catalogue order, for
+// session.Config.ScreenCatalog.
+func SessionCatalog() []session.ScreenInfo {
+	var out []session.ScreenInfo
+	bp := BuiltinPack()
+	for _, id := range builtinOrder {
+		if s := bp.Screens[id]; s != nil {
+			out = append(out, session.ScreenInfo{ID: "std." + id, Title: s.Title, Console: s.Console, Needs: ScreenNeeds(s), ContextOnly: contextOnly[id]})
+		}
+	}
+	return out
+}

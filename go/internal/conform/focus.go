@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/itsnotyoutoday/cmcp/focus"
 )
@@ -16,19 +15,25 @@ func init() {
 
 func runFocus(root string, raw []byte, rep *Report) {
 	var f struct {
-		Panels []struct {
-			ID     string `json:"id"`
-			Kind   string `json:"kind"`
-			HoldMS int    `json:"hold_ms"`
+		Menu struct {
+			Current string
+			Items   []struct {
+				Screen, Label, Hint string
+				Locked              bool
+			}
 		}
+		Screens   map[string][]focus.AreaPanel
 		Mnemonics map[string]string
 		Scenarios []struct {
 			Name     string
 			FocusKey string `json:"focus_key"`
+			PrevKey  string `json:"prev_key"`
+			NextKey  string `json:"next_key"`
 			Steps    []struct {
 				Key       string
 				LineEmpty *bool `json:"line_empty"`
 				Expect    []string
+				Header    string
 			}
 		}
 	}
@@ -36,25 +41,22 @@ func runFocus(root string, raw []byte, rep *Report) {
 		rep.Fail("parse", "%v", err)
 		return
 	}
-	var panels []focus.Panel
-	for _, p := range f.Panels {
-		k := focus.Kind(p.Kind)
-		switch p.Kind {
-		case "list", "table":
-			k = focus.List
-		}
-		panels = append(panels, focus.Panel{ID: p.ID, Kind: k, HoldMS: p.HoldMS})
+	var items []focus.MenuItem
+	for _, it := range f.Menu.Items {
+		items = append(items, focus.MenuItem{Screen: it.Screen, Label: it.Label, Locked: it.Locked, Hint: it.Hint})
 	}
 	for _, sc := range f.Scenarios {
-		m := focus.New(panels, f.Mnemonics, sc.FocusKey)
-		now := time.Unix(1_000_000, 0)
+		m := focus.NewAreas(items, f.Menu.Current, f.Screens, f.Mnemonics, sc.FocusKey, sc.PrevKey, sc.NextKey)
 		ok, detail := true, ""
 		for i, st := range sc.Steps {
 			empty := st.LineEmpty == nil || *st.LineEmpty
-			got := m.Key(st.Key, empty, now)
-			now = now.Add(100 * time.Millisecond)
+			got := m.Key(st.Key, empty)
 			if strings.Join(got, ",") != strings.Join(st.Expect, ",") {
 				ok, detail = false, fmt.Sprintf("step %d key %q: %v, want %v", i+1, st.Key, got, st.Expect)
+				break
+			}
+			if st.Header != "" && m.Header() != st.Header {
+				ok, detail = false, fmt.Sprintf("step %d key %q: header %q, want %q", i+1, st.Key, m.Header(), st.Header)
 				break
 			}
 		}

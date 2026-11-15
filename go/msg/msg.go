@@ -198,16 +198,26 @@ func (a ArgSpec) IsRequired() bool { return a.Required == nil || *a.Required }
 
 // CommandSpec is one entry of Welcome.commands.
 type CommandSpec struct {
-	Name     string             `json:"name"`
-	Consoles []string           `json:"consoles"`
-	Mutating bool               `json:"mutating"`
-	Class    string             `json:"class,omitempty"` // action (default) | continuous
-	Text     string             `json:"text"`
-	TextAlt  []string           `json:"text_alt,omitempty"` // other typed forms of the same verb (spec 4.2)
-	Args     map[string]ArgSpec `json:"args"`
-	RatePerS float64            `json:"rate_per_s,omitempty"`
-	Status   string             `json:"status,omitempty"`
-	Doc      string             `json:"doc,omitempty"`
+	Name      string             `json:"name"`
+	Consoles  []string           `json:"consoles"`
+	Mutating  bool               `json:"mutating"`
+	Class     string             `json:"class,omitempty"` // action (default) | continuous
+	Text      string             `json:"text"`
+	TextAlt   []string           `json:"text_alt,omitempty"`   // other typed forms of the same verb (spec 4.2)
+	ResultDoc *ResultDoc         `json:"result_doc,omitempty"` // a read-only verb's result delivered as a document (4.3.1)
+	Args      map[string]ArgSpec `json:"args"`
+	RatePerS  float64            `json:"rate_per_s,omitempty"`
+	Status    string             `json:"status,omitempty"`
+	Doc       string             `json:"doc,omitempty"`
+}
+
+// ResultDoc names the data document a READ-ONLY verb delivers its result in (spec 4.3.1): Pkg, plus Mode or
+// Kind to say which; Key "cid" says the documents are keyed by contact id.
+type ResultDoc struct {
+	Pkg  string `json:"pkg"`
+	Mode string `json:"mode,omitempty"`
+	Kind string `json:"kind,omitempty"`
+	Key  string `json:"key,omitempty"`
 }
 
 // Continuous reports class == "continuous".
@@ -416,6 +426,9 @@ type Cmd struct {
 	Cmd   string         `json:"cmd"`
 	Args  map[string]any `json:"args,omitempty"`
 	Epoch int            `json:"epoch,omitempty"`
+	// Text is "auto" (default) or "none": for a read-only verb with a result_doc, none asks the server to
+	// deliver the result as a data document without printing the typed text (4.3.1); ignored otherwise.
+	Text string `json:"text,omitempty"`
 }
 
 // Reply is Cobra.Reply.
@@ -426,6 +439,8 @@ type Reply struct {
 	Hint    string         `json:"hint,omitempty"`
 	HintCmd string         `json:"hint_cmd,omitempty"`
 	Result  map[string]any `json:"result,omitempty"`
+	// Text says what the server did with the verb's typed text output: "printed" or "suppressed" (4.3.1).
+	Text string `json:"text,omitempty"`
 }
 
 // Event is Cobra.Event (spec 3.2.5): a one-off happening, no seq.
