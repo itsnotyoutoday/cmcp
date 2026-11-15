@@ -1828,6 +1828,213 @@
    "expect": {
     "ok": true
    }
+  },
+  {
+   "name": "helm-heading-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 60,
+    "cmd": "helm.heading",
+    "args": {
+     "az": 270.5,
+     "mark": -10
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "helm-heading-az-out-of-range",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 61,
+    "cmd": "helm.heading",
+    "args": {
+     "az": 361,
+     "mark": 0
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "helm-speed-ok",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 62,
+    "cmd": "helm.speed",
+    "args": {
+     "pct": 50
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "helm-warp-too-high",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 63,
+    "cmd": "helm.warp",
+    "args": {
+     "factor": 11
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "plot-to-contact-then-engage",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 64,
+    "cmd": "nav.plot_to",
+    "args": {
+     "cid": 17
+    }
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "name": "helm-dock-needs-known-contact",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "navigation"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 65,
+    "cmd": "helm.dock",
+    "args": {
+     "cid": 99
+    }
+   },
+   "expect": {
+    "err": "bad_args"
+   }
+  },
+  {
+   "name": "helm-from-tactical",
+   "state": {
+    "ready": true,
+    "epoch": 1,
+    "ai": false,
+    "held": [
+     "tactical"
+    ],
+    "readonly": false,
+    "known_cids": [
+     3,
+     5,
+     11,
+     15,
+     17
+    ]
+   },
+   "msg": {
+    "id": 66,
+    "cmd": "helm.heading",
+    "args": {
+     "az": 10,
+     "mark": 0
+    }
+   },
+   "expect": {
+    "err": "not_available",
+    "hint_cmd": "man navigation"
+   }
   }
  ]
 }

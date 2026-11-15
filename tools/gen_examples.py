@@ -201,9 +201,9 @@ helm = {
         n("label", bind={"text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"}),
         row([
             n("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
-            n("joystick", id="stick", props={"label": "HELM"},
-              on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}}},
-              layout={"weight": 1}),
+            n("joystick", id="stick", props={"label": "HELM"}, fallback=["helm-controls"], layout={"weight": 1},
+              bind={"bearing": "@Space.Nav:bearing", "warp": "@Space.Nav:warp", "speed_mps": "@Space.Nav:speed_mps", "contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+              on=CS.HELM_EVENTS),
         ], weight=1),
         n("textport", id="text", layout={"size": 140}),
     ])}
@@ -546,7 +546,7 @@ msg("Cobra.Server", "cobramush", {"proto": [1], "server": "CobraMUSH", "game": "
 msg("Cobra.Hello", "squatclient", {
     "proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144,
     "render": {"kind": "gpu", "fps": 60}, "context": True,
-    "widgets": {"scope": 1, "lights": 1},
+    "widgets": {"joystick": 1, "scope": 1, "lights": 1},
     "themes": ["tng", "soft", "romulan", "klingon", "tos", "ferengi", "ops"], "theme": "tng",
     "audio": {"play": True, "formats": ["ogg", "wav"], "recipes": True, "voices": 16},
     "packs": {"formats": [1], "inline": True, "https": True, "cache": [{"id": "fspace-std", "version": "0.9.0", "sha256": "0" * 64}]}})
@@ -557,9 +557,9 @@ msg("Cobra.Hello", "gtf", {
     "audio": {"play": False}, "packs": {"formats": [1], "inline": True, "https": True}})
 msg("Cobra.Hello", "squatter", {
     "proto": 1, "client": {"name": "squatterd", "version": "0.4.0", "kind": "squatter"}, "max": 65536,
-    "render": {"kind": "gpu"}, "context": True, "widgets": {"scope": 1},
+    "render": {"kind": "gpu"}, "context": True, "widgets": {"joystick": 1, "scope": 1},
     "audio": {"play": True, "formats": ["ogg"]},
-    "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"scope": 1}},
+    "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"joystick": 1, "scope": 1}},
               {"id": "dev-cd34", "kind": "tty", "role": "viewer"}]})
 
 COMMANDS = G.VERBS

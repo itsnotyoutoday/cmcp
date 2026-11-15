@@ -83,7 +83,7 @@ For every `mutating` command the client SHOULD echo the equivalent typed text to
 
 ## 4.6 Continuous commands
 
-Controls that stream values (the joystick: `helm.stick {yaw, pitch, throttle}`) use `class:"continuous"`: the client sends at most `rate_per_s` (10) per second, only while the control is changing, and one final message when it is released. The server applies only the newest and MAY drop the rest; it replies `ok` at most once per second per verb (the client does not wait). Continuous commands are never confirmed.
+Controls that stream values (the optional joystick: `helm.stick {yaw, pitch, throttle}`; clients without one steer with the ordinary verbs `helm.heading`, `helm.speed`, `helm.warp`, `helm.stop`, `nav.plot_to`, `nav.engage`, `helm.dock`, `helm.undock`) use `class:"continuous"`: the client sends at most `rate_per_s` (10) per second, only while the control is changing, and one final message when it is released. The server applies only the newest and MAY drop the rest; it replies `ok` at most once per second per verb (the client does not wait). Continuous commands are never confirmed.
 
 ## 4.7 Idempotence
 

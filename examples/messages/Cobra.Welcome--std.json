@@ -927,10 +927,10 @@
         "id": "fspace-std",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "88d9966c566479cf0ca977f5a936e04f56510182b6a817de386777e524faa137",
-        "size": 51043,
+        "sha256": "fff733817104141ec53fbe9b5212014fbb5ccf6e03a77072ac813928f814b50d",
+        "size": 52799,
         "inline": true,
-        "url": "https://game.example:4443/cmcp/v1/blob/88d9966c566479cf0ca977f5a936e04f56510182b6a817de386777e524faa137",
+        "url": "https://game.example:4443/cmcp/v1/blob/fff733817104141ec53fbe9b5212014fbb5ccf6e03a77072ac813928f814b50d",
         "needs": {
           "proto": 1
         }
@@ -939,9 +939,9 @@
         "id": "fspace-crew",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "0afc3ee36f9dd2f64dc58aab89deb4e5bfffb547abd1d523b9643e4de3a1188f",
-        "size": 211130,
-        "url": "https://game.example:4443/cmcp/v1/blob/0afc3ee36f9dd2f64dc58aab89deb4e5bfffb547abd1d523b9643e4de3a1188f",
+        "sha256": "5da5d41765ba84f2c69ca7f48ad1c16876fd012225347d6b238018a991772d8c",
+        "size": 210037,
+        "url": "https://game.example:4443/cmcp/v1/blob/5da5d41765ba84f2c69ca7f48ad1c16876fd012225347d6b238018a991772d8c",
         "needs": {
           "proto": 1
         }

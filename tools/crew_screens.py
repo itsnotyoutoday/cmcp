@@ -5,6 +5,19 @@ Written as data builders so the validator can check every expression, widget, ev
 
 SYS = "@Space.Ship.Status"
 
+# the helm: a joystick where the client has one, else helm-controls; both map onto the same verbs (spec/06.4)
+HELM_EVENTS = {
+    "change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}},
+    "heading": {"cmd": "helm.heading", "args": {"az": "=$value.az", "mark": "=$value.mark"}},
+    "speed": {"cmd": "helm.speed", "args": {"pct": "=$value"}},
+    "warp": {"cmd": "helm.warp", "args": {"factor": "=$value"}},
+    "stop": {"cmd": "helm.stop"},
+    "engage": {"cmd": "nav.engage", "args": {"mode": "=$value"}},
+    "course": [{"cmd": "nav.plot_to", "args": {"cid": "=$value"}}],
+    "dock": {"cmd": "helm.dock", "args": {"cid": "=$value"}},
+    "undock": {"cmd": "helm.undock"},
+}
+
 
 def n(widget, id=None, props=None, bind=None, on=None, layout=None, children=None, fallback=None, show_if=None):
     o = {"widget": widget}
@@ -125,10 +138,10 @@ navigation = screen("Helm", "navigation", "tos", col([
           on={"plot": {"cmd": "nav.waypoint_add", "args": {"name": "='wp' + fmt(len(@Space.Map:waypoints) + 1, 0)", "pos": "=$value"}},
               "select": {"set": "ui.wp", "to": "=$value"}}, layout={"weight": 3}),
         col([
-            n("joystick", id="stick", props={"label": "HELM"},
-              on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}}}, layout={"weight": 1}),
-            row([btn("STOP", "helm.stop", tone="alert"), btn("DOCK", "helm.dock", {"cid": "=$ui.cid"}), btn("UNDOCK", "helm.undock")], size=34),
-        ], weight=1),
+            n("joystick", id="stick", props={"label": "HELM"}, fallback=["helm-controls"], layout={"weight": 1},
+              bind={"bearing": "@Space.Nav:bearing", "warp": "@Space.Nav:warp", "speed_mps": "@Space.Nav:speed_mps", "contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+              on=HELM_EVENTS),
+        ], weight=2),
     ], weight=1),
     row([
         n("table", id="waypoints", props={"columns": [{"key": "name", "title": "WAYPOINT"}, {"key": "by", "title": "BY"}], "selectable": True},
@@ -136,10 +149,6 @@ navigation = screen("Helm", "navigation", "tos", col([
         col([
             row([btn("PLOT", "nav.plot", {"legs": ["=$ui.wp"]}), btn("ENGAGE IMPULSE", "nav.engage", {"mode": "impulse"}), btn("ENGAGE WARP", "nav.engage", {"mode": "warp"}),
                  btn("CANCEL", "nav.cancel", tone="alert"), btn("REMOVE WP", "nav.waypoint_remove", {"id": "=$ui.wp"})], size=34),
-            n("slider", id="speed", props={"min": 0, "max": 100, "step": 5, "label": "Speed %"}, bind={"value": "0"},
-              on={"change": {"cmd": "helm.speed", "args": {"pct": "=$value"}}}),
-            n("slider", id="warp", props={"min": 0, "max": 10, "step": 0.5, "label": "Warp"}, bind={"value": "coalesce(@Space.Nav:warp.factor, 0)"},
-              on={"change": {"cmd": "helm.warp", "args": {"factor": "=$value"}}}),
         ], weight=2),
         orders_panel(110),
     ], size=150),

@@ -889,7 +889,7 @@
                 "layout": {
                   "dir": "col",
                   "gap": 6,
-                  "weight": 1
+                  "weight": 2
                 },
                 "children": [
                   {
@@ -897,6 +897,13 @@
                     "id": "stick",
                     "props": {
                       "label": "HELM"
+                    },
+                    "bind": {
+                      "bearing": "@Space.Nav:bearing",
+                      "warp": "@Space.Nav:warp",
+                      "speed_mps": "@Space.Nav:speed_mps",
+                      "contacts": "@Space.Contacts:contacts",
+                      "selected": "$ui.cid"
                     },
                     "on": {
                       "change": {
@@ -906,62 +913,58 @@
                           "pitch": "=$value.pitch",
                           "throttle": "=$value.throttle"
                         }
+                      },
+                      "heading": {
+                        "cmd": "helm.heading",
+                        "args": {
+                          "az": "=$value.az",
+                          "mark": "=$value.mark"
+                        }
+                      },
+                      "speed": {
+                        "cmd": "helm.speed",
+                        "args": {
+                          "pct": "=$value"
+                        }
+                      },
+                      "warp": {
+                        "cmd": "helm.warp",
+                        "args": {
+                          "factor": "=$value"
+                        }
+                      },
+                      "stop": {
+                        "cmd": "helm.stop"
+                      },
+                      "engage": {
+                        "cmd": "nav.engage",
+                        "args": {
+                          "mode": "=$value"
+                        }
+                      },
+                      "course": [
+                        {
+                          "cmd": "nav.plot_to",
+                          "args": {
+                            "cid": "=$value"
+                          }
+                        }
+                      ],
+                      "dock": {
+                        "cmd": "helm.dock",
+                        "args": {
+                          "cid": "=$value"
+                        }
+                      },
+                      "undock": {
+                        "cmd": "helm.undock"
                       }
                     },
                     "layout": {
                       "weight": 1
-                    }
-                  },
-                  {
-                    "widget": "label",
-                    "props": {
-                      "text": ""
                     },
-                    "layout": {
-                      "dir": "row",
-                      "gap": 6,
-                      "size": 34
-                    },
-                    "children": [
-                      {
-                        "widget": "button",
-                        "props": {
-                          "text": "STOP",
-                          "tone": "alert"
-                        },
-                        "on": {
-                          "click": {
-                            "cmd": "helm.stop"
-                          }
-                        }
-                      },
-                      {
-                        "widget": "button",
-                        "props": {
-                          "text": "DOCK",
-                          "tone": "accent"
-                        },
-                        "on": {
-                          "click": {
-                            "cmd": "helm.dock",
-                            "args": {
-                              "cid": "=$ui.cid"
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "widget": "button",
-                        "props": {
-                          "text": "UNDOCK",
-                          "tone": "accent"
-                        },
-                        "on": {
-                          "click": {
-                            "cmd": "helm.undock"
-                          }
-                        }
-                      }
+                    "fallback": [
+                      "helm-controls"
                     ]
                   }
                 ]
@@ -1105,48 +1108,6 @@
                         }
                       }
                     ]
-                  },
-                  {
-                    "widget": "slider",
-                    "id": "speed",
-                    "props": {
-                      "min": 0,
-                      "max": 100,
-                      "step": 5,
-                      "label": "Speed %"
-                    },
-                    "bind": {
-                      "value": "0"
-                    },
-                    "on": {
-                      "change": {
-                        "cmd": "helm.speed",
-                        "args": {
-                          "pct": "=$value"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "widget": "slider",
-                    "id": "warp",
-                    "props": {
-                      "min": 0,
-                      "max": 10,
-                      "step": 0.5,
-                      "label": "Warp"
-                    },
-                    "bind": {
-                      "value": "coalesce(@Space.Nav:warp.factor, 0)"
-                    },
-                    "on": {
-                      "change": {
-                        "cmd": "helm.warp",
-                        "args": {
-                          "factor": "=$value"
-                        }
-                      }
-                    }
                   }
                 ]
               },

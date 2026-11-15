@@ -40,7 +40,7 @@ Version of this document: **CMCP 1** (draft 1, 2026-11-14). Status of every stat
 | **screen** | a UI definition (what widgets, what data, what clicks); `std.operations` is built in, `fspace-std/operations` comes from a pack |
 | **theme** | how a screen looks (TNG, Klingon, ...); chosen on the client, the server may only suggest |
 | **pack** | a versioned, hashed, cached bundle: layout pack (screens, tokens, sprites), sound pack, art |
-| **widget** | a named UI element the client implements (`bar`, `radar`, `joystick`, `textport`, ...) |
+| **widget** | a named UI element the client implements (`bar`, `radar`, `slider`, `textport`, ...) |
 | **squatter** | a process that holds the telnet connection and serves attached UI clients (peers) |
 | **peer** | a UI client attached to a squatter |
 | **era map** | a small JSON file mapping sound events to file names in the player's own local sound folder (no audio inside) |

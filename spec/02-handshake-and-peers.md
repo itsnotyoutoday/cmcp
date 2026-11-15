@@ -36,7 +36,7 @@ A server that receives a `proto` it does not speak sends `Cobra.Bye{no_common_ve
 | `max` | no | largest body the client accepts from the server (default 16 384) |
 | `render` | no | `{kind: cell|gpu, fps}`: the two renderer classes (`cell` = gtf, 24-bit UTF-8 cells; `gpu` = SquatClient, WebGL). Absent: no renderer |
 | `context` | no | `true`: the client implements the context stack (`Cobra.Context`, 3.3). Without it the server sends only `Cobra.Console`. Clients with a renderer SHOULD always send it |
-| `widgets` | no | the **optional** widgets implemented, name → version (`{"scope":1,"lights":1}`); core widgets are implied (2.3.1) |
+| `widgets` | no | the **optional** widgets implemented, name → version (`{"joystick":1,"scope":1,"lights":1}`); core widgets are implied (2.3.1). Only optional widgets are listed: `joystick` (SquatClient, `gpu`), `scope`, `lights` |
 | `themes`, `theme` | no | theme names the client has, and the player's current choice (informational; the server may use it to pick `suggest_theme`) |
 | `audio` | no | `{play, formats[ogg|wav], recipes, voices}`; absent or `play:false` means the server MUST NOT expect sound |
 | `packs` | no | `{formats[1], inline, https, cache[{id,version,sha256}]}`: which pack mechanisms the client supports and which packs it already holds |
@@ -48,7 +48,7 @@ The server MUST treat every absent capability as "not supported": no optional wi
 
 Because both clients are ours, what every client needs is **required** rather than negotiated. A client that speaks CMCP v1 **and has a renderer** (`render.kind` present) MUST implement:
 
-- the **core widget set** (7.11: `textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button` (with `hold_ms`), `toggle`, `slider`, `joystick`, `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`, `sector-map`, `portrait`, `log`, `pad-diagram`);
+- the **core widget set** (7.11: `textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button` (with `hold_ms`), `toggle`, `slider`, `helm-controls`, `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`, `sector-map`, `portrait`, `log`, `pad-diagram`);
 - the **core packages**: `Space.Ship.Status`, `Space.Damage.Stat`, `Space.Damage.Teams`, `Space.Power`, `Space.Power.Group`, `Space.Ops.Stat`, `Space.Tractor`, `Space.Contacts`, `Space.Nav`, `Space.Weapons`, `Space.Shields`, `Space.Scan.Report`, plus `Cobra.Event`;
 - the **built-in `std.*` screens**: `std.operations`, `std.power`, `std.damage`, `std.sensors`, `std.tactical`, `std.helm`, `std.command`, `std.engineering`, `std.communications`, `std.medical`, `std.security`, `std.transporter`, `std.cargo`, `std.away` (18.2.1 maps them to consoles and rooms) — there is therefore no `screens` capability field;
 - the **context stack** (3.3) and the **chunked command catalogue** (`Cobra.Commands`, 4.8).

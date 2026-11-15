@@ -14,6 +14,7 @@
     },
     "context": true,
     "widgets": {
+      "joystick": 1,
       "scope": 1,
       "lights": 1
     },

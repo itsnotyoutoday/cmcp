@@ -13,6 +13,7 @@
     },
     "context": true,
     "widgets": {
+      "joystick": 1,
       "scope": 1
     },
     "audio": {
@@ -27,6 +28,7 @@
         "kind": "gui",
         "role": "operator",
         "widgets": {
+          "joystick": 1,
           "scope": 1
         }
       },

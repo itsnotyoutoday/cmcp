@@ -57,7 +57,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 
 ## 6.4 The widget vocabulary (version 1)
 
-(`schemas/widgets.catalogue.json` is normative for names, props, events and the `core` flag; this table explains them. **Core** widgets are required of every client with a renderer (2.3.1, 7.11); only `scope` and `lights` are optional.)
+(`schemas/widgets.catalogue.json` is normative for names, props, events and the `core` flag; this table explains them. **Core** widgets are required of every client with a renderer (2.3.1, 7.11); only `joystick`, `scope` and `lights` are optional.)
 
 | Widget | Shows | Key props | Events (`on`) | Fallback |
 |---|---|---|---|---|
@@ -73,7 +73,8 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `button` | a button | `text`*, `tone`, `enabled`, `hold_ms` (press and hold this long before `click` fires: the transporter's energize) | `click` | – |
 | `toggle` | on/off | `text`*, `value`* | `change` | `button` |
 | `slider` | a number in a range | `value`*, `min`, `max`, `step`, `label` | `change` (`$value` = number) | `button` |
-| `joystick` | 2-axis stick plus throttle | `label` | `change`, `release` (`$value` = `{yaw,pitch,throttle}`) | – |
+| `joystick` *(optional)* | 2-axis stick plus throttle, for pointer and touch clients | `label` | `change`, `release` (`$value` = `{yaw,pitch,throttle}`) | `helm-controls` |
+| `helm-controls` | the complete helm made of ordinary inputs: a heading field with +/- step buttons (type a bearing, or step it by N degrees), speed and warp entry, STOP, COURSE TO CONTACT, ENGAGE (impulse/warp), DOCK, UNDOCK | `bearing`, `warp`, `speed_mps`, `contacts`, `selected`, `step_deg` | `heading` (`$value` = `{az,mark}`, absolute), `speed` (0..100), `warp` (factor), `stop`, `engage` (`impulse`/`warp`), `course` (cid), `dock` (cid), `undock` | – (core) |
 | `radar` | plot of contacts around the ship | `contacts`*, `range_m`, `selected` | `select` (`$value` = cid) | `contact-picker`, `table` |
 | `scope` *(optional)* | 3-D-ish sensor scope | `contacts`*, `selected` | `select` | `radar`, `contact-picker` |
 | `schematic` | a sprite with damage/power zones | `sprite`*, `overlay` | `click` (`$value` = zone name) | `bar-list` |
@@ -86,13 +87,13 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `log` | a scrolling log (`Ship.Log` entries, hail dialogue lines) | `rows`*, `kinds`, `max` | `select` | `list` |
 | `pad-diagram` | the transporter pads with occupants and the energizing progress | `pads`*, `selected`, `progress` | `select` (`$value` = pad number) | `table` |
 
-`*` required (as a literal prop or a bound one). A client advertises the optional widgets it implements in `Hello.widgets`; a missing optional widget never fails a screen (`lights` is simply omitted, `scope` falls back to `radar`).
+`*` required (as a literal prop or a bound one). A client advertises the optional widgets it implements in `Hello.widgets` (and **only** those: core widgets are never listed); a missing optional widget never fails a screen (`lights` is simply omitted, `scope` falls back to `radar`, `joystick` to `helm-controls`). A pack that uses an optional widget MUST declare a fallback chain that reaches a core widget (except decorative `lights`).
 
 **Interaction contracts.** A widget that selects something does not send a command by itself. It emits an event; the node's `on` decides what happens (`set` UI state, `cmd`, `sound`). This keeps the vocabulary small and the pack in control of the verbs. A client MUST implement keyboard operation of every interactive widget (tab order, Enter/Space), and screen-reader names from `label`/`text`.
 
 ## 6.5 Fallback chains and missing widgets
 
-Fallbacks apply only to **optional** widgets (`scope`, `lights`) and to widgets added by a later edition of CMCP (11.1): for a node whose `widget` the client does not implement, try each name in `fallback` in order, using the same `props` and `bind` (`contacts`, `rows`, `value`, `text` carry over); if none is available, omit the node (its children are still laid out if it is a container). Core widgets have no fallback because every client has them.
+Fallbacks apply only to **optional** widgets (`joystick`, `scope`, `lights`) and to widgets added by a later edition of CMCP (11.1): for a node whose `widget` the client does not implement, try each name in `fallback` in order, using the same `props` and `bind` (`contacts`, `rows`, `value`, `text` carry over); if none is available, omit the node (its children are still laid out if it is a container). Core widgets have no fallback because every client has them.
 
 ## 6.6 Screens versus themes
 
@@ -163,7 +164,7 @@ There are exactly two renderer classes (7.1). Both implement the whole core widg
 | Aspect | `gpu` (SquatClient, WebGL) | `cell` (gtf, 24-bit UTF-8 cells) |
 |---|---|---|
 | Surface | a WebGL scene (theme renderers; the Lua themes stay trusted local code selected by `theme`) | a character grid with 24-bit colours; panels from the layout engine (`/layout`, `/panel`) |
-| Widgets | all core widgets and the optional `scope`, `lights` | all core widgets; `joystick` operated with arrow keys and `+`/`-`; `viewscreen` and `schematic` drawn by the rasteriser into cells (7.3); `scope` falls back to `radar`, `lights` omitted |
+| Widgets | all core widgets and the optional `joystick`, `scope`, `lights` | all core widgets (the helm is `helm-controls`: **gtf has no joystick**); `viewscreen` and `schematic` drawn by the rasteriser into cells (7.3); `scope` falls back to `radar`, `lights` omitted |
 | Pictures | Canvas2D → offscreen canvas → texture (7.4) | `internal/raster` → half-blocks (7.3) |
 | Interaction | mouse, touch, keyboard | keyboard first, mouse where the terminal reports it |
 | Shaders, bloom, 60 fps motion, fonts | yes, theme-dependent | not applicable; packs never require them |
@@ -182,6 +183,8 @@ The five consoles built in SquatClient's LCARS work (and the helm) are specified
 | `damage` | operations | **team-assigner** (`Space.Damage.Teams`), clickable damage **schematic** (sprite zones bound to `Space.Damage.Stat`), damage statistics bars, hull graph. No joystick | `dmg.assign` |
 | `sensors` | science | viewscreen, radar, contact table, scan buttons | `scan.*` |
 | `tactical` | tactical | scope, weapon mounts, shield facings, lock/fire/torpedo | `target.lock`, `weapon.fire`, `weapon.torpedo` |
-| `helm` | navigation | viewscreen, joystick, speed/bearing readout | `helm.stick` |
+| `helm` | navigation | viewscreen, `joystick` with fallback `helm-controls` (fully operable with `helm-controls` alone), speed/bearing readout | `helm.stick`, `helm.heading`, `helm.speed`, `helm.warp`, `helm.stop`, `nav.plot_to`, `nav.engage`, `helm.dock`, `helm.undock` |
 
-The joystick belongs only to consoles that fly or aim the ship (helm; optionally tactical aiming). A damage-control screen is about assigning teams and has none.
+The joystick is **optional** and belongs only to consoles that fly or aim the ship (helm; optionally tactical aiming). A pack's helm screen declares the chain `joystick → helm-controls`, maps **every** `helm-controls` event as well as the joystick's (the validator enforces this), and is therefore fully operable with `helm-controls` alone, which is what gtf uses.
+
+*Terminal convenience (outside the protocol).* A terminal client such as gtf MAY bind keys of its own (arrow keys nudging the heading, `+`/`-` changing speed) as a convenience; they just send the ordinary commands (`helm.heading`, `helm.speed`) and are not a widget requirement, not tested, and not part of any pack. A damage-control screen is about assigning teams and has none.

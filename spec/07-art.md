@@ -186,7 +186,7 @@ Sprites can be drawn in any vector editor (Inkscape, Illustrator, Figma) and con
 
 ## 7.11 Core and optional widgets
 
-Because both clients are ours, the widget vocabulary (6.4) is split: **core** widgets MUST be implemented by every CMCP v1 client that has a renderer (`textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button` (with `hold_ms`), `toggle`, `slider`, `joystick` (keyboard-operated in `cell`), `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`, `sector-map`, `portrait`, `log`, `pad-diagram`); **optional** widgets (`scope`, `lights`) are advertised in `Hello.widgets` and have fallbacks (6.5). The machine-readable flag is `core` in `schemas/widgets.catalogue.json`.
+Because both clients are ours, the widget vocabulary (6.4) is split: **core** widgets MUST be implemented by every CMCP v1 client that has a renderer (`textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button` (with `hold_ms`), `toggle`, `slider`, `helm-controls`, `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`, `sector-map`, `portrait`, `log`, `pad-diagram`); **optional** widgets (`joystick`, `scope`, `lights`) are advertised in `Hello.widgets` by the clients that implement them and have fallbacks (6.5; `joystick → helm-controls`, `scope → radar`). The machine-readable flag is `core` in `schemas/widgets.catalogue.json`.
 
 ## 7.12 Limits
 

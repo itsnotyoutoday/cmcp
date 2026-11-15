@@ -147,9 +147,24 @@ def walk_node(n, label, cmds):
         check_expr(expr, "%s %s.bind.%s" % (label, w, pname))
     if n.get("show_if"):
         check_expr(n["show_if"], label + " show_if")
+    chain_events = set(spec["events"])
+    for fb in n.get("fallback", []):
+        if fb in catalogue:
+            chain_events |= set(catalogue[fb]["events"])
+    if not spec.get("core", True) and w != "lights":
+        if not any(catalogue.get(fb, {}).get("core", False) for fb in n.get("fallback", [])):
+            fail("%s: optional widget %s needs a fallback chain that reaches a core widget" % (label, w))
+        else:
+            ok()
+    if "helm-controls" in n.get("fallback", []):
+        missing = [e_ for e_ in catalogue["helm-controls"]["events"] if e_ not in (n.get("on") or {})]
+        if missing:
+            fail("%s: a helm screen must be fully operable with helm-controls alone; missing handlers for %s" % (label, missing))
+        else:
+            ok()
     for ev, act in (n.get("on") or {}).items():
-        if ev not in spec["events"]:
-            fail("%s: widget %s has no event %s" % (label, w, ev))
+        if ev not in chain_events:
+            fail("%s: widget %s (or its fallbacks) has no event %s" % (label, w, ev))
         for a in (act if isinstance(act, list) else [act]):
             walk_action(a, label, cmds)
     for fb in n.get("fallback", []):
@@ -598,6 +613,15 @@ def run_conformance():
         vb = spr["views"][v["view"]]["viewBox"]
         if v["w"] != int(vb[2]) * 2 or v["h"] != int(vb[3]) * 2:
             fail("sprite-parity:%s size is not 2 x viewBox" % v["view"])
+        else:
+            ok()
+    # Hello.widgets lists only OPTIONAL widgets
+    optional = {k for k, v in load(os.path.join(ROOT, "schemas", "widgets.catalogue.json"))["widgets"].items() if not v.get("core", True)}
+    for p_ in glob.glob(os.path.join(ROOT, "examples", "messages", "Cobra.Hello--*.json")):
+        h = load(p_)["payload"]
+        ws = set(h.get("widgets", {})) | {w_ for peer in h.get("peers", []) for w_ in peer.get("widgets", {})}
+        if not ws <= optional:
+            fail("%s: Hello.widgets names core widgets %s" % (os.path.basename(p_), sorted(ws - optional)))
         else:
             ok()
     # views.json

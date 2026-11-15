@@ -548,7 +548,15 @@ CATALOGUE = {
                              "step": {"type": "number"}, "label": {"type": "string"}},
                    "events": ["change"], "output": "$value is the new number", "fallback": ["button"]},
         "joystick": {"props": {"label": {"type": "string"}}, "events": ["change", "release"],
-                     "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)", "fallback": []},
+                     "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)", "fallback": ["helm-controls"],
+                     "doc": "OPTIONAL: a 2-axis stick plus throttle for pointer or touch clients; clients without it use helm-controls"},
+        "helm-controls": {"props": {"bearing": {"type": "object", "doc": "the ship's {az, mark} (Space.Nav bearing)"}, "warp": {"type": "object", "doc": "{factor, max}"},
+                                    "speed_mps": {"type": "number"}, "contacts": {"type": "object"}, "selected": {"type": "integer", "doc": "the selected contact id"},
+                                    "step_deg": {"type": "number", "doc": "the +/- heading step, default 5"}},
+                          "events": ["heading", "speed", "warp", "stop", "engage", "course", "dock", "undock"],
+                          "output": "heading: {az, mark} (absolute: a typed bearing, or the current bearing plus or minus a step); speed: 0..100 (percent of impulse); warp: factor; engage: 'impulse'|'warp'; course: the selected contact id; dock: the selected contact id; stop and undock: no value",
+                          "fallback": [],
+                          "doc": "a complete set of helm controls made of ordinary inputs: a heading field with +/- step buttons, speed and warp entry, STOP, COURSE TO CONTACT, ENGAGE, DOCK/UNDOCK. The pack maps its events to helm.heading, helm.speed, helm.warp, helm.stop, nav.plot_to, nav.engage, helm.dock, helm.undock. A helm screen must be fully operable with this widget alone."},
         "radar": {"props": {"contacts": {"type": "object", "required": True}, "range_m": {"type": "number"}, "selected": {"type": "integer"}},
                   "events": ["select"], "output": "$value is the contact cid", "fallback": ["contact-picker", "table"]},
         "scope": {"props": {"contacts": {"type": "object", "required": True}, "selected": {"type": "integer"}},
@@ -581,7 +589,7 @@ CATALOGUE = {
     },
 }
 for _name, _w in CATALOGUE["widgets"].items():
-    _w["core"] = _name not in ("scope", "lights")
+    _w["core"] = _name not in ("scope", "lights", "joystick")
 CATALOGUE["description"] += " 'core': true widgets MUST be implemented by every CMCP v1 client that has a renderer; the others are optional and advertised in Cobra.Hello.widgets."
 files["widgets.catalogue.json"] = CATALOGUE
 

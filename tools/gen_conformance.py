@@ -742,6 +742,13 @@ cv("cargo-qty-zero", ["room:cargo"], m(56, "cargo.move", {"item": "rations", "qt
 cv("brig-seal-from-room", ["room:brig"], m(57, "security.seal", {"deck": "deck3", "state": "seal"}), OK)
 cv("shield-set-from-engineering", ["engineering"], m(58, "shield.set", {"facing": "port", "pct": 80}), OK)
 cv("viewscreen-set-optional-cid", ["command"], m(59, "viewscreen.set", {"mode": "forward"}), OK)
+cv("helm-heading-ok", ["navigation"], m(60, "helm.heading", {"az": 270.5, "mark": -10}), OK)
+cv("helm-heading-az-out-of-range", ["navigation"], m(61, "helm.heading", {"az": 361, "mark": 0}), {"err": "bad_args"})
+cv("helm-speed-ok", ["navigation"], m(62, "helm.speed", {"pct": 50}), OK)
+cv("helm-warp-too-high", ["navigation"], m(63, "helm.warp", {"factor": 11}), {"err": "bad_args"})
+cv("plot-to-contact-then-engage", ["navigation"], m(64, "nav.plot_to", {"cid": 17}), OK)
+cv("helm-dock-needs-known-contact", ["navigation"], m(65, "helm.dock", {"cid": 99}), {"err": "bad_args"})
+cv("helm-from-tactical", ["tactical"], m(66, "helm.heading", {"az": 10, "mark": 0}), {"err": "not_available", "hint_cmd": "man navigation"})
 dump("commands.json", {"description": "Command validation in the order of spec/04.3 (ready, shape, epoch, known verb, AI, console/room permission, read-only, arguments) against examples/commands.catalogue.json. 'state.held' lists what the player holds: a console id, 'room:<id>' or 'away:<id>'. 'expect' is {ok:true} or {err, hint_cmd?}.",
                        "vectors": CMDV})
 
