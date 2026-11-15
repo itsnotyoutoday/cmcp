@@ -277,7 +277,7 @@ func TestFastCGIMode(t *testing.T) {
 		t.Errorf("fcgi 304: %d", st)
 	}
 	st, h2, body := fcgiGet(t, e.r.Addr, "GET", "/cmcp/v1/blob/"+stdSHA, map[string]string{"Range": "bytes=0-9"})
-	if st != 206 || len(body) != 10 || h2.Get("Content-Range") != "bytes 0-9/50274" {
+	if st != 206 || len(body) != 10 || h2.Get("Content-Range") != fmt.Sprintf("bytes 0-9/%d", stdSize) {
 		t.Errorf("fcgi range: %d %v", st, h2)
 	}
 	st, _, body = fcgiGet(t, e.r.Addr, "GET", "/cmcp/v1/index.json", nil)

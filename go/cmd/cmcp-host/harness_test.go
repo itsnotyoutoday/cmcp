@@ -16,7 +16,6 @@ import (
 const (
 	sampleRoot = "../../../hostroot-sample/root"
 	schemasDir = "../../../schemas"
-	stdSHA     = "d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56"
 )
 
 type tenv struct {
@@ -103,6 +102,8 @@ func (e *tenv) index() (packs, sounds []PackRef) {
 	return idx.Packs, idx.Sounds
 }
 
+func (e *tenv) indexPacks() []PackRef { p, _ := e.index(); return p }
+
 func (e *tenv) logLines() []map[string]any {
 	var out []map[string]any
 	for _, l := range e.r.Log.recent(0) {
@@ -139,3 +140,16 @@ func hasNote(m map[string]any, sub string) bool {
 	}
 	return false
 }
+
+// stdSHA and stdSize describe layout/fspace-std.json in the sample root. They come from the file itself and
+// are cross-checked against examples/constants.json by TestSampleRootFresh, so a stale sample root fails
+// with a clear message instead of a confusing 404.
+var stdSHA, stdSize = func() (string, int64) {
+	b, err := os.ReadFile(sampleRoot + "/layout/fspace-std.json")
+	if err != nil {
+		panic("sample root missing: run `sh cmcp/hostroot-sample/build.sh`: " + err.Error())
+	}
+	return sha256hex(b), int64(len(b))
+}()
+
+const staleHint = "the sample root is stale: run `sh cmcp/hostroot-sample/build.sh` and commit hostroot-sample/"

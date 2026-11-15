@@ -67,7 +67,7 @@ func TestDynamicSignedURLs(t *testing.T) {
 	json.Unmarshal(b, &al)
 	_, b = e.do("GET", e.base+"/entitlements", auth("bob-token"))
 	json.Unmarshal(b, &bo)
-	if al.Player != "alice" || len(al.Packs) != 1 || len(al.Sounds) != 0 || len(bo.Packs) != 1 || len(bo.Sounds) != 1 {
+	if al.Player != "alice" || len(al.Packs) != 1 || len(al.Sounds) != 0 || len(bo.Packs) != 5 || len(bo.Sounds) != 1 {
 		t.Fatalf("alice %+v bob %+v", al, bo)
 	}
 	u, err := url.Parse(al.Packs[0].URL)
@@ -136,7 +136,7 @@ func TestDynamicExpiredAndRequireSign(t *testing.T) {
 	}
 	// the checker classifies it as the expired-url case
 	pol := e.policy()
-	if res := pol.fetch(t.Context(), e.url+u.Path+"?"+u.RawQuery, stdSHA, 50274); res.Reason != "forbidden" {
+	if res := pol.fetch(t.Context(), e.url+u.Path+"?"+u.RawQuery, stdSHA, stdSize); res.Reason != "forbidden" {
 		t.Errorf("%+v", res)
 	}
 	// a fresh one (positive ttl) works
@@ -164,7 +164,7 @@ func TestDynamicAssembleOnDemand(t *testing.T) {
 	r, b := e.do("GET", e.base+"/assemble?base=fspace-std&ship=marauder", nil)
 	var ref PackRef
 	json.Unmarshal(b, &ref)
-	if r.StatusCode != 200 || ref.ID != "fspace-std-marauder" || ref.Kind != "layout" || ref.Version != "1.0.0" {
+	if r.StatusCode != 200 || ref.ID != "fspace-std-marauder" || ref.Kind != "layout" || ref.Version == "" {
 		t.Fatalf("assemble: %d %s", r.StatusCode, b)
 	}
 	// the result honours the 8.4 contract: O B/blob/<sha256>, right bytes, right headers

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Rebuild the sample content root for cmcp-host from files already in this repository, nothing else:
 #   layout pack     examples/packs/fspace-std/pack.json         -> layout/fspace-std.json
+#   empire packs    packs/fspace-*/pack.json                    -> layout/fspace-<empire>.json (over 128 KiB: HTTPS only)
 #   ship sprite     examples/packs/fspace-std/sprites/*.json    -> layout/sprites/
 #   sound pack      assets/sounds/sound-pack.json               -> sounds/sound-pack.json  (made by tools/build_sound_pack.py)
 #   sound files     assets/sounds/*.ogg, *.wav                  -> sounds/
@@ -12,6 +13,7 @@ out="$here/root"
 rm -rf "$out"
 mkdir -p "$out/layout/sprites" "$out/sounds"
 cp "$repo/examples/packs/fspace-std/pack.json" "$out/layout/fspace-std.json"
+for d in "$repo"/packs/fspace-*/; do n=$(basename "$d"); cp "$d/pack.json" "$out/layout/$n.json"; done
 cp "$repo"/examples/packs/fspace-std/sprites/*.json "$out/layout/sprites/"
 cp "$repo/assets/sounds/sound-pack.json" "$out/sounds/sound-pack.json"
 cp "$repo"/assets/sounds/*.ogg "$repo"/assets/sounds/*.wav "$out/sounds/"

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -122,11 +123,16 @@ func TestIndexAndWelcome(t *testing.T) {
 		t.Errorf("index does not validate: %v", errs)
 	}
 	packs, sounds := e.index()
-	if len(packs) != 1 || len(sounds) != 1 {
-		t.Fatalf("packs %d sounds %d", len(packs), len(sounds))
+	if len(packs) != 5 || len(sounds) != 1 {
+		t.Fatalf("packs %d (want std + 4 empires) sounds %d: %s", len(packs), len(sounds), staleHint)
 	}
-	p := packs[0]
-	if p.ID != "fspace-std" || p.Kind != "layout" || p.SHA256 != stdSHA || p.Size != 50274 || p.Version != "1.0.0" {
+	var p PackRef
+	for _, c := range packs {
+		if c.ID == "fspace-std" {
+			p = c
+		}
+	}
+	if p.ID != "fspace-std" || p.Kind != "layout" || p.SHA256 != stdSHA || p.Size != stdSize || p.Version == "" {
 		t.Errorf("pack ref %+v", p)
 	}
 	if p.URL != "https://game.example:4443/cmcp/v1/blob/"+stdSHA {
@@ -145,7 +151,7 @@ func TestIndexAndWelcome(t *testing.T) {
 		Packs  []PackRef
 	}
 	json.Unmarshal(wb, &w)
-	if w.Assets["origin"] != "https://game.example:4443" || w.Assets["base"] != "/cmcp/v1" || len(w.Packs) != 2 {
+	if w.Assets["origin"] != "https://game.example:4443" || w.Assets["base"] != "/cmcp/v1" || len(w.Packs) != 6 {
 		t.Errorf("welcome: %s", wb)
 	}
 	// every announced size/hash is the truth
@@ -165,11 +171,12 @@ func TestIndexMatchesRepoConstants(t *testing.T) {
 	var c map[string]any
 	json.Unmarshal(b, &c)
 	e := start(t)
-	packs, sounds := e.index()
-	if packs[0].SHA256 != c["pack_sha256"] {
-		t.Errorf("fspace-std hash %s != constants %v", packs[0].SHA256, c["pack_sha256"])
+	packs, _ := e.index()
+	for _, p := range packs {
+		if p.ID == "fspace-std" && p.SHA256 != c["pack_sha256"] {
+			t.Errorf("fspace-std hash %s != constants %v: %s", p.SHA256, c["pack_sha256"], staleHint)
+		}
 	}
-	_ = sounds
 }
 
 func TestLogLines(t *testing.T) {
@@ -203,5 +210,72 @@ func TestLogLines(t *testing.T) {
 				t.Errorf("log line misses %q: %v", k, l)
 			}
 		}
+	}
+}
+
+// The sample root must match the current repository: the std pack, the four empire packs and the
+// validated sound pack are byte-identical copies, and the std hash equals examples/constants.json.
+func TestSampleRootFresh(t *testing.T) {
+	repo := "../../.."
+	same := func(src, dst string) {
+		a, err1 := os.ReadFile(filepath.Join(repo, src))
+		b, err2 := os.ReadFile(filepath.Join(sampleRoot, dst))
+		if err1 != nil || err2 != nil {
+			t.Errorf("%s -> %s: %v %v. %s", src, dst, err1, err2, staleHint)
+			return
+		}
+		if sha256hex(a) != sha256hex(b) {
+			t.Errorf("%s changed since hostroot-sample was built. %s", src, staleHint)
+		}
+	}
+	same("examples/packs/fspace-std/pack.json", "layout/fspace-std.json")
+	same("assets/sounds/sound-pack.json", "sounds/sound-pack.json")
+	empires, _ := filepath.Glob(filepath.Join(repo, "packs/fspace-*/pack.json"))
+	if len(empires) != 4 {
+		t.Errorf("expected 4 empire packs under packs/, found %d", len(empires))
+	}
+	for _, p := range empires {
+		same(strings.TrimPrefix(p, repo+"/"), "layout/"+filepath.Base(filepath.Dir(p))+".json")
+		if fi, _ := os.Stat(p); fi != nil && fi.Size() <= maxInlinePack {
+			t.Errorf("%s is %d bytes: the sample should keep packs above the 128 KiB inline limit", p, fi.Size())
+		}
+	}
+	var c map[string]any
+	b, _ := os.ReadFile(filepath.Join(repo, "examples/constants.json"))
+	json.Unmarshal(b, &c)
+	if stdSHA != c["pack_sha256"] {
+		t.Errorf("layout/fspace-std.json is %s but constants.json says %v. %s", stdSHA, c["pack_sha256"], staleHint)
+	}
+	// every file of assets/sounds must be present too
+	ents, _ := filepath.Glob(filepath.Join(repo, "assets/sounds/*.[ow][ga][gv]"))
+	for _, f := range ents {
+		same(strings.TrimPrefix(f, repo+"/"), "sounds/"+filepath.Base(f))
+	}
+}
+
+// The host accepts the current pack features: every pack in the sample root passes schema validation, the
+// four empire packs are above the inline limit and are served over HTTP(S), none of them is flagged inline.
+func TestSampleRootPacksValidateAndServe(t *testing.T) {
+	e := start(t, func(o *serveOpts) { o.InlineListen = "127.0.0.1:0" })
+	for _, is := range e.r.Server.store().Issues {
+		if is.Level == "error" {
+			t.Errorf("schema/scan error in the sample root: %s: %s", is.Rel, is.Msg)
+		}
+	}
+	big := 0
+	for _, p := range e.indexPacks() {
+		_, b := e.do("GET", e.blobPath(p.SHA256), nil)
+		if int64(len(b)) != p.Size || sha256hex(b) != p.SHA256 {
+			t.Errorf("%s: served bytes do not match the announced size/hash", p.ID)
+		}
+		if p.Size > maxInlinePack {
+			big++
+			if p.Inline != nil && *p.Inline {
+				t.Errorf("%s is over 128 KiB and must not be inline", p.ID)
+			}
+		}
+	}
+	if big != 4 {
+		t.Errorf("want 4 packs over the inline limit, got %d", big)
 	}
 }

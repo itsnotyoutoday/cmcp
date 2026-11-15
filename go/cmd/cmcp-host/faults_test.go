@@ -127,7 +127,7 @@ func TestFaultTruncated(t *testing.T) {
 	fmt.Fprintf(conn, "GET %s HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", e.blobPath(stdSHA))
 	all, _ := io.ReadAll(conn)
 	head, body, _ := strings.Cut(string(all), "\r\n\r\n")
-	if !strings.Contains(head, "Content-Length: 50274") || len(body) != 25137 {
+	if !strings.Contains(head, fmt.Sprintf("Content-Length: %d", stdSize)) || int64(len(body)) != stdSize/2 {
 		t.Errorf("want full Content-Length and half the body, got %d body bytes\n%s", len(body), head)
 	}
 	found := false
@@ -324,7 +324,7 @@ func TestFaultTooLarge(t *testing.T) {
 	if r, _ := e.do("GET", e.blobPath(big.SHA256), nil); r.StatusCode != 404 {
 		t.Errorf("synthetic blob must vanish with the fault: %d", r.StatusCode)
 	}
-	if p, _ := e.index(); len(p) != 1 {
+	if p, _ := e.index(); len(p) != 5 {
 		t.Errorf("index must be clean again: %+v", p)
 	}
 }
@@ -377,24 +377,24 @@ func TestFaultBadPackAndBadRecipe(t *testing.T) {
 
 func TestFaultInvalidTLS(t *testing.T) {
 	e := start(t, func(o *serveOpts) { o.Mode = "static"; o.Faults = []string{"invalid-tls"} })
-	r := e.fetch(e.policy(), PackRef{SHA256: stdSHA, Size: 50274})
+	r := e.fetch(e.policy(), PackRef{SHA256: stdSHA, Size: stdSize})
 	if r.Outcome != "drop_download" || r.Reason != "tls" {
 		t.Errorf("%+v", r)
 	}
 	// the control endpoint is plain HTTP, so the test can switch the fault off and the real cert returns
 	e.ctl("DELETE", "/faults")
-	if r := e.fetch(e.policy(), PackRef{SHA256: stdSHA, Size: 50274}); r.Outcome != "ok" {
+	if r := e.fetch(e.policy(), PackRef{SHA256: stdSHA, Size: stdSize}); r.Outcome != "ok" {
 		t.Errorf("real certificate: %+v", r)
 	}
 	// pinning: the pin of the real certificate passes, any other fails
 	pol := e.policy()
 	pol.CA = nil
 	pol.PinCert = e.r.TLS.PinCert
-	if r := e.fetch(pol, PackRef{SHA256: stdSHA, Size: 50274}); r.Outcome != "ok" {
+	if r := e.fetch(pol, PackRef{SHA256: stdSHA, Size: stdSize}); r.Outcome != "ok" {
 		t.Errorf("pinned: %+v", r)
 	}
 	pol.PinCert = strings.Repeat("0", 64)
-	if r := e.fetch(pol, PackRef{SHA256: stdSHA, Size: 50274}); r.Reason != "tls" {
+	if r := e.fetch(pol, PackRef{SHA256: stdSHA, Size: stdSize}); r.Reason != "tls" {
 		t.Errorf("wrong pin: %+v", r)
 	}
 }
@@ -546,7 +546,7 @@ func TestInlinePeerHappyPath(t *testing.T) {
 	ic := dialInline(t, e.r.Inline)
 	ic.get("fspace-std", stdSHA)
 	parts, total, fail := ic.collect(2 * time.Second)
-	if fail != "" || total != 5 || len(parts) != 5 {
+	if fail != "" || total != int((stdSize+12287)/12288) || len(parts) != total {
 		t.Fatalf("total %d parts %d fail %q", total, len(parts), fail)
 	}
 	var all []byte
@@ -556,7 +556,7 @@ func TestInlinePeerHappyPath(t *testing.T) {
 		}
 		all = append(all, parts[i]...)
 	}
-	if sha256hex(all) != stdSHA || len(all) != 50274 {
+	if sha256hex(all) != stdSHA || int64(len(all)) != stdSize {
 		t.Error("reassembled pack does not match")
 	}
 	// errors
@@ -585,8 +585,11 @@ func TestInlinePeerHappyPath(t *testing.T) {
 		t.Errorf("over 128 KiB: %q", f)
 	}
 	// indexes announce inline:true for packs <= 128 KiB only
-	if p, _ := e.index(); p[0].Inline == nil || !*p[0].Inline {
-		t.Error("inline flag expected on the layout pack when an inline peer runs")
+	for _, p := range e.indexPacks() {
+		small := p.Size <= maxInlinePack
+		if small != (p.Inline != nil && *p.Inline) {
+			t.Errorf("%s (%d bytes): inline flag must be set exactly for packs <= 128 KiB", p.ID, p.Size)
+		}
 	}
 }
 
@@ -620,7 +623,7 @@ func TestInlineFaults(t *testing.T) {
 	for i := 1; i <= total; i++ {
 		all = append(all, parts[i]...)
 	}
-	if len(all) != 50274 || sha256hex(all) == stdSHA {
+	if int64(len(all)) != stdSize || sha256hex(all) == stdSHA {
 		t.Errorf("reassembled bytes must differ in content but not size (len %d)", len(all))
 	}
 }
