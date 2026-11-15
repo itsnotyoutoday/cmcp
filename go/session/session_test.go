@@ -451,34 +451,89 @@ func TestByeAndRedeclare(t *testing.T) {
 	}
 }
 
-func TestPackWantedNotes(t *testing.T) {
-	sha := fmt.Sprintf("%064x", 1)
-	c := NewClient(Config{Name: "t", Version: "1", Kind: "gui", Packs: &msg.HelloPacks{Formats: []int{1}, Inline: true}})
+func wantedIDs(o Output) []string {
+	var ids []string
+	for _, n := range o.Notes {
+		if n.Kind == NotePackWanted {
+			ids = append(ids, n.PackRef.ID)
+		}
+	}
+	return ids
+}
+
+func packRef(id, kind string, n int) msg.PackRef {
+	return msg.PackRef{ID: id, Kind: kind, Version: "1.0.0", SHA256: fmt.Sprintf("%064x", n), Size: 10, Inline: true}
+}
+
+func welcomeWithPacks(t *testing.T, cfg Config) *Client {
+	c := NewClient(cfg)
 	c.TelnetEvent(WillGMCP, t0)
 	recv(c, t0, msg.PkgServer, msg.Server{Proto: []int{1}, Server: "x", Max: 4096})
 	recv(c, t0, msg.PkgWelcome, msg.Welcome{Proto: 1, Session: "s", Packages: []string{}, Commands: []msg.CommandSpec{},
-		Packs: []msg.PackRef{{ID: "p", Kind: "layout", Version: "1.0.0", SHA256: sha, Size: 10, Inline: true}}})
-	want := 0
-	for _, n := range c.Drain().Notes {
-		if n.Kind == NotePackWanted && n.PackRef.SHA256 == sha {
-			want++
-		}
+		Packs: []msg.PackRef{packRef("fspace-std", "layout", 1), packRef("fspace-klingon", "layout", 2), packRef("fspace-sounds", "sounds", 3)}})
+	return c
+}
+
+func TestPacksAreFetchedLazily(t *testing.T) {
+	c := welcomeWithPacks(t, Config{Name: "t", Version: "1", Kind: "gui", Packs: &msg.HelloPacks{Formats: []int{1}, Inline: true}})
+	if ids := wantedIDs(c.Drain()); len(ids) != 0 {
+		t.Fatalf("Welcome alone must not trigger fetches: %v", ids)
 	}
-	if want != 1 {
-		t.Errorf("wanted notes: %d", want)
-	}
-	// a pack screen shows the built-in screen until the pack is available (spec 16.6)
 	con := console(1, "s", 1, "operations", nil)
-	con.Screen = "p/operations"
-	con.Ship.Pack = &msg.PackIdent{ID: "p", Version: "1.0.0", SHA256: sha}
+	con.Screen = "fspace-klingon/operations"
+	recv(c, t0, msg.PkgConsole, con)
+	if ids := wantedIDs(c.Drain()); len(ids) != 1 || ids[0] != "fspace-klingon" {
+		t.Errorf("active screen's pack only: %v", ids)
+	}
+	// a context naming another pack pulls that one
+	recv(c, t0, msg.PkgContext, msg.Context{Rev: 2, Ship: msg.ContextShip{ID: "s", Epoch: 1}, Op: "push", Context: &msg.ContextEntry{
+		Key: "room:t", Ctx: 1, Kind: "room", ID: "t", Screen: "fspace-std/transporter", Priority: &prio150}})
+	if ids := wantedIDs(c.Drain()); len(ids) != 1 || ids[0] != "fspace-std" {
+		t.Errorf("context pack: %v", ids)
+	}
+	// nothing repeats
+	recv(c, t0, msg.PkgConsole, console(3, "s", 1, "operations", nil))
+	if ids := wantedIDs(c.Drain()); len(ids) != 0 {
+		t.Errorf("repeat: %v", ids)
+	}
+	if c.WantPack("nope") {
+		t.Error("unknown pack id")
+	}
+}
+
+func TestWantPackOnDemandAndPrefetchAndSounds(t *testing.T) {
+	c := welcomeWithPacks(t, Config{Name: "t", Version: "1", Kind: "gui"})
+	c.Drain()
+	if !c.WantPack("fspace-std") {
+		t.Fatal("WantPack")
+	}
+	if ids := wantedIDs(c.Drain()); len(ids) != 1 || ids[0] != "fspace-std" {
+		t.Errorf("%v", ids)
+	}
+	all := welcomeWithPacks(t, Config{Name: "t", Version: "1", Kind: "gui", PrefetchAll: true})
+	if ids := wantedIDs(all.Drain()); len(ids) != 3 {
+		t.Errorf("PrefetchAll: %v", ids)
+	}
+	snd := welcomeWithPacks(t, Config{Name: "t", Version: "1", Kind: "gui", Audio: &msg.Audio{Play: true, Formats: []string{"ogg"}}})
+	if ids := wantedIDs(snd.Drain()); len(ids) != 1 || ids[0] != "fspace-sounds" {
+		t.Errorf("sound packs with audio on: %v", ids)
+	}
+}
+
+func TestPackScreenFallbackUntilAvailable(t *testing.T) {
+	sha := fmt.Sprintf("%064x", 1)
+	c := welcomeWithPacks(t, Config{Name: "t", Version: "1", Kind: "gui"})
+	con := console(1, "s", 1, "operations", nil)
+	con.Screen = "fspace-std/operations"
+	con.Ship.Pack = &msg.PackIdent{ID: "fspace-std", Version: "1.0.0", SHA256: sha}
 	recv(c, t0, msg.PkgConsole, con)
 	ui := c.UI()
 	if !ui.Screen.Fallback || ui.Screen.Resolved != "std.operations" || ui.Screen.PackWanted == nil {
 		t.Errorf("%+v", ui.Screen)
 	}
-	c.PackAvailable("p", sha, true)
+	c.PackAvailable("fspace-std", sha, true)
 	ui = c.UI()
-	if ui.Screen.Fallback || ui.Screen.Resolved != "p/operations" {
+	if ui.Screen.Fallback || ui.Screen.Resolved != "fspace-std/operations" {
 		t.Errorf("%+v", ui.Screen)
 	}
 }

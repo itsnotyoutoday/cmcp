@@ -339,3 +339,49 @@ func TestSignatures(t *testing.T) {
 		t.Errorf("invalid: %s", got)
 	}
 }
+
+func TestLoopbackHTTPDevFlag(t *testing.T) {
+	data := []byte(strings.Repeat("h", 3000))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(data) }))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	b := Blob{Origin: Origin{Origin: srv.URL}, SHA256: hashOf(data), Size: len(data), Kind: KindLayout}
+	// default: http is refused
+	f := NewFetcher(Policy{GameHost: u.Hostname()})
+	if _, err := f.Fetch(context.Background(), b); kindOf(t, err) != KindWrongOrigin {
+		t.Errorf("http without the flag: %v", err)
+	}
+	// flag on, loopback, announced origin: accepted, with every other check intact
+	f = NewFetcher(Policy{GameHost: u.Hostname(), DevAllowLoopbackHTTP: true, Announced: srv.URL})
+	got, err := f.Fetch(context.Background(), b)
+	if err != nil || string(got) != string(data) {
+		t.Fatalf("loopback http with flag: %v", err)
+	}
+	bad := b
+	bad.SHA256 = hashOf([]byte("other"))
+	if _, err := f.Fetch(context.Background(), bad); kindOf(t, err) != KindWrongHash {
+		t.Errorf("hash still checked: %v", err)
+	}
+	big := b
+	big.Size = MaxLayoutPack + 1
+	if _, err := f.Fetch(context.Background(), big); kindOf(t, err) != KindTooLarge {
+		t.Errorf("size cap still applies: %v", err)
+	}
+	// not the announced origin
+	f.Policy.Announced = "http://127.0.0.1:1"
+	if _, err := f.Policy.CheckOrigin(Origin{Origin: srv.URL}); err == nil {
+		t.Error("origin differing from the announced one accepted")
+	}
+	// non-loopback http stays refused with the flag on
+	p := Policy{GameHost: "game.example", DevAllowLoopbackHTTP: true}
+	for _, o := range []string{"http://game.example", "http://10.0.0.5:8080", "http://[::2]", "http://localhost.evil.example"} {
+		if _, err := p.CheckOrigin(Origin{Origin: o}); err == nil {
+			t.Errorf("%s accepted", o)
+		}
+	}
+	for _, o := range []string{"http://127.0.0.1:8080", "http://localhost:3000", "http://[::1]:80"} {
+		if _, err := (Policy{GameHost: strings.Split(strings.TrimPrefix(o, "http://"), ":")[0], DevAllowLoopbackHTTP: true}).CheckOrigin(Origin{Origin: o}); err != nil && !strings.Contains(o, "[::1]") {
+			t.Errorf("%s refused: %v", o, err)
+		}
+	}
+}

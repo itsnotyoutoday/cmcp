@@ -59,6 +59,9 @@ type Config struct {
 	// LayerSendsGate: the telnet layer already sends Core.Hello and Core.Supports.Set ["Cobra 1"]
 	// when GMCP turns on (SquatClient's engine does); the Client then does not send them again.
 	LayerSendsGate bool
+	// PrefetchAll announces every pack of Welcome.packs as wanted (default false: only the packs the
+	// active ship, screen or context names, plus sound packs when audio is on; others via WantPack).
+	PrefetchAll bool
 	// NoContext: do not announce the context stack in Hello (the client implements it; set only to test the
 	// server's console-only path).
 	NoContext bool
@@ -401,10 +404,72 @@ func (c *Client) onWelcome(now time.Time, w *msg.Welcome) {
 	c.setState(StateReady)
 	c.note(Note{Kind: NoteReady})
 	_ = first
-	for i := range w.Packs {
-		c.maybeWant(w.Packs[i])
-	}
+	c.refreshWanted()
 	c.dirty()
+}
+
+// refreshWanted announces (NotePackWanted) the packs the client actually needs now: with
+// Config.PrefetchAll every pack of Welcome.packs; otherwise the layout pack of the active
+// ship/screen/context, and the announced sound packs when audio is on. Others are fetched only on
+// request (WantPack).
+func (c *Client) refreshWanted() {
+	if c.welcome == nil {
+		return
+	}
+	if c.cfg.PrefetchAll {
+		for i := range c.welcome.Packs {
+			c.maybeWant(c.welcome.Packs[i])
+		}
+		return
+	}
+	need := map[string]bool{}
+	if a := c.m.ActiveEntry(); a != nil {
+		if i := strings.IndexByte(a.Screen, '/'); i > 0 {
+			need[a.Screen[:i]] = true
+		}
+	}
+	if sh := c.m.shipInfo.Pack; sh != nil {
+		need[sh.ID] = true
+	}
+	for _, p := range c.welcome.Packs {
+		if need[p.ID] && p.Kind != "sounds" || (c.audioOn() && p.Kind == "sounds") {
+			c.maybeWant(p)
+		}
+	}
+	if sh := c.m.shipInfo.Pack; sh != nil {
+		for _, p := range c.m.shipInfo.Packs {
+			if p.SHA256 == sh.SHA256 {
+				c.maybeWant(p)
+			}
+		}
+	}
+}
+
+// WantPack asks for a pack announced in Welcome.packs (or the current ship's packs) by id, even
+// though the active screen does not name it (a client previewing another screen, a theme chooser).
+// It returns false when no announced pack has that id. The pack arrives as NotePackWanted.
+func (c *Client) WantPack(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	found := false
+	try := func(p msg.PackRef) {
+		if p.ID == id {
+			found = true
+			c.maybeWant(p)
+		}
+	}
+	if c.welcome != nil {
+		for _, p := range c.welcome.Packs {
+			try(p)
+		}
+	}
+	for _, p := range c.m.shipInfo.Packs {
+		try(p)
+	}
+	if found {
+		c.dirty()
+	}
+	return found
 }
 
 func (c *Client) maybeWant(p msg.PackRef) {
@@ -429,6 +494,7 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 		c.onConsole(now, m)
 	case *msg.Context:
 		c.applyActions(c.m.OnContext(m, now))
+		c.refreshWanted()
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
 	case *msg.Commands:
@@ -493,6 +559,7 @@ func (c *Client) onConsole(now time.Time, m *msg.Console) {
 	if m.Ship.Pack != nil {
 		c.wantShipPack(m)
 	}
+	c.refreshWanted()
 	c.note(Note{Kind: NoteConsole})
 	c.dirty()
 }

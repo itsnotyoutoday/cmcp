@@ -57,6 +57,12 @@ type Policy struct {
 	// DevTrustLoopbackTLS lets the client accept a self-signed certificate for loopback hosts
 	// only (127.0.0.0/8, ::1, localhost). Nothing else is ever relaxed.
 	DevTrustLoopbackTLS bool
+	// DevAllowLoopbackHTTP (default false) lets CheckOrigin accept an http:// origin ONLY when its host
+	// is loopback (127.0.0.0/8, ::1, localhost) and it equals Announced (the origin of this connection's
+	// Welcome; "" disables the equality check only for the caller's own tests). Any other http://
+	// origin is refused exactly as before. Hash, size, timeout, redirect and consent rules are unchanged.
+	DevAllowLoopbackHTTP bool
+	Announced            string
 }
 
 // CheckOrigin applies the origin rule to an announced origin and returns the parsed URL.
@@ -66,7 +72,9 @@ func (p Policy) CheckOrigin(o Origin) (*url.URL, error) {
 		return nil, fail(KindWrongOrigin, "unparseable origin %q", o.Origin)
 	}
 	if u.Scheme != "https" {
-		return nil, fail(KindWrongOrigin, "origin %q is not https", o.Origin)
+		if !(u.Scheme == "http" && p.DevAllowLoopbackHTTP && isLoopback(u.Hostname()) && (p.Announced == "" || strings.EqualFold(p.Announced, o.Origin))) {
+			return nil, fail(KindWrongOrigin, "origin %q is not https", o.Origin)
+		}
 	}
 	if u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.User != nil {
 		return nil, fail(KindWrongOrigin, "origin %q must be scheme://host[:port]", o.Origin)
