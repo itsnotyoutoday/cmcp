@@ -1,0 +1,683 @@
+{
+ "description": "The notice line (spec 6.16): ONE visible line of sticky, transient status messages at the top of the CMCP screen, as a pure state machine over timestamps (ms). A notice is {id, kind (download|accepted|using|warning|error|info), text, state (active|done|failed), ttl_ms?, progress? {pct | done[, total]}}. Same id = replaced in place. Linger after it becomes visible: done 5500, failed 8000, info 4000, error 8000, an explicit ttl_ms wins; active is sticky (progress shown as a percent when the total is known, else the size). A new id shows at once when the line is empty or the visible notice has been up 1200 ms and nothing waits; else it queues (FIFO, at most 4: the oldest waiting is dropped) and each notice shows at least 1200 ms. A sticky notice displaced by a newer one waits and returns when no non-sticky notice is visible or waiting. Errors and failures also go to the output log (`log`). Fade 150 ms, none in reduced motion.",
+ "constants": {
+  "min_ms": 1200,
+  "queue_max": 4,
+  "fade_ms": 150,
+  "ttl": {
+   "done": 5500,
+   "failed": 8000,
+   "info": 4000,
+   "error": 8000
+  }
+ },
+ "fade": [
+  {
+   "reduced": false,
+   "expect": 150
+  },
+  {
+   "reduced": true,
+   "expect": 0
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "download-progress-then-done-lingers-5500",
+   "note": "the done notice replaces its own downloading notice in place; the active one is sticky",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 40,
+       "total": 100
+      }
+     }
+    },
+    {
+     "t": 4000,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloaded Romulan theme pack",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 3999,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 4000,
+     "expect": "Downloaded Romulan theme pack"
+    },
+    {
+     "t": 9499,
+     "expect": "Downloaded Romulan theme pack"
+    },
+    {
+     "t": 9500,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "progress-updates-in-place",
+   "note": "same id: the visible line updates at once; sticky while active",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 40,
+       "total": 100
+      }
+     }
+    },
+    {
+     "t": 300,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 80,
+       "total": 100
+      }
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 299,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 300,
+     "expect": "Downloading Romulan theme pack... 80%"
+    },
+    {
+     "t": 20000,
+     "expect": "Downloading Romulan theme pack... 80%"
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "bytes-only-progress",
+   "note": "no total: the size, not a percent",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "s",
+      "kind": "download",
+      "text": "Downloading sounds...",
+      "state": "active",
+      "progress": {
+       "done": 12288
+      }
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Downloading sounds... (12.0 KiB)"
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "failure-lingers-8000-and-goes-to-the-log",
+   "note": "failures linger 8 s and are also written to the output log",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Could not download Romulan theme pack: hash mismatch, using built-in",
+      "state": "failed"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Could not download Romulan theme pack: hash mismatch, using built-in"
+    },
+    {
+     "t": 7999,
+     "expect": "Could not download Romulan theme pack: hash mismatch, using built-in"
+    },
+    {
+     "t": 8000,
+     "expect": null
+    }
+   ],
+   "log": [
+    "Could not download Romulan theme pack: hash mismatch, using built-in"
+   ]
+  },
+  {
+   "name": "info-lingers-4000",
+   "note": "using/accepted/warning default to the done linger (5500); info 4000",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "i",
+      "kind": "using",
+      "text": "Using theme klingon 1.0.1 (downloaded)",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Using theme klingon 1.0.1 (downloaded)"
+    },
+    {
+     "t": 5499,
+     "expect": "Using theme klingon 1.0.1 (downloaded)"
+    },
+    {
+     "t": 5500,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "info-kind-lingers-4000",
+   "note": "",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "i",
+      "kind": "info",
+      "text": "Alert changed to red",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Alert changed to red"
+    },
+    {
+     "t": 3999,
+     "expect": "Alert changed to red"
+    },
+    {
+     "t": 4000,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "explicit-ttl-wins",
+   "note": "",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "i",
+      "kind": "info",
+      "text": "Quick",
+      "state": "done",
+      "ttl_ms": 2000
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 1999,
+     "expect": "Quick"
+    },
+    {
+     "t": 2000,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "error-kind-is-logged-and-lingers-8000",
+   "note": "command errors with hints",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "e",
+      "kind": "error",
+      "text": "alert.set: not_available (man tactical)",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "alert.set: not_available (man tactical)"
+    },
+    {
+     "t": 7999,
+     "expect": "alert.set: not_available (man tactical)"
+    },
+    {
+     "t": 8000,
+     "expect": null
+    }
+   ],
+   "log": [
+    "alert.set: not_available (man tactical)"
+   ]
+  },
+  {
+   "name": "quick-successive-notices-each-show-at-least-1200",
+   "note": "FIFO: each is visible for the minimum before the next",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "A",
+      "kind": "info",
+      "text": "A",
+      "state": "done"
+     }
+    },
+    {
+     "t": 100,
+     "post": {
+      "id": "B",
+      "kind": "info",
+      "text": "B",
+      "state": "done"
+     }
+    },
+    {
+     "t": 200,
+     "post": {
+      "id": "C",
+      "kind": "info",
+      "text": "C",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "A"
+    },
+    {
+     "t": 1199,
+     "expect": "A"
+    },
+    {
+     "t": 1200,
+     "expect": "B"
+    },
+    {
+     "t": 2399,
+     "expect": "B"
+    },
+    {
+     "t": 2400,
+     "expect": "C"
+    },
+    {
+     "t": 3599,
+     "expect": "C"
+    },
+    {
+     "t": 3600,
+     "expect": "C"
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "newest-replaces-the-visible-one-when-it-has-been-up-1200",
+   "note": "",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "A",
+      "kind": "info",
+      "text": "A",
+      "state": "done"
+     }
+    },
+    {
+     "t": 2000,
+     "post": {
+      "id": "B",
+      "kind": "info",
+      "text": "B",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 1999,
+     "expect": "A"
+    },
+    {
+     "t": 2000,
+     "expect": "B"
+    },
+    {
+     "t": 5999,
+     "expect": "B"
+    },
+    {
+     "t": 6000,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "queue-holds-at-most-four-the-oldest-waiting-is-dropped",
+   "note": "A shows; B..G queue; the queue keeps four (D E F G)",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "A",
+      "kind": "info",
+      "text": "A",
+      "state": "done"
+     }
+    },
+    {
+     "t": 10,
+     "post": {
+      "id": "B",
+      "kind": "info",
+      "text": "B",
+      "state": "done"
+     }
+    },
+    {
+     "t": 20,
+     "post": {
+      "id": "C",
+      "kind": "info",
+      "text": "C",
+      "state": "done"
+     }
+    },
+    {
+     "t": 30,
+     "post": {
+      "id": "D",
+      "kind": "info",
+      "text": "D",
+      "state": "done"
+     }
+    },
+    {
+     "t": 40,
+     "post": {
+      "id": "E",
+      "kind": "info",
+      "text": "E",
+      "state": "done"
+     }
+    },
+    {
+     "t": 50,
+     "post": {
+      "id": "F",
+      "kind": "info",
+      "text": "F",
+      "state": "done"
+     }
+    },
+    {
+     "t": 60,
+     "post": {
+      "id": "G",
+      "kind": "info",
+      "text": "G",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "A"
+    },
+    {
+     "t": 1199,
+     "expect": "A"
+    },
+    {
+     "t": 1200,
+     "expect": "D"
+    },
+    {
+     "t": 2400,
+     "expect": "E"
+    },
+    {
+     "t": 3600,
+     "expect": "F"
+    },
+    {
+     "t": 4800,
+     "expect": "G"
+    },
+    {
+     "t": 9000,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "a-sticky-download-yields-to-newer-notices-and-returns",
+   "note": "X waits for the minimum, replaces the download, shows its linger; the download returns when no non-sticky notice remains",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 40,
+       "total": 100
+      }
+     }
+    },
+    {
+     "t": 500,
+     "post": {
+      "id": "X",
+      "kind": "accepted",
+      "text": "Accepted interface pack fspace-romulan 1.0.0 from game.example",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 1199,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 1200,
+     "expect": "Accepted interface pack fspace-romulan 1.0.0 from game.example"
+    },
+    {
+     "t": 6699,
+     "expect": "Accepted interface pack fspace-romulan 1.0.0 from game.example"
+    },
+    {
+     "t": 6700,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 6701,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 20000,
+     "expect": "Downloading Romulan theme pack... 40%"
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "done-replaces-a-queued-downloading-notice-in-place",
+   "note": "the queued notice is updated in place, then shown with its done linger from when it becomes visible",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "A",
+      "kind": "info",
+      "text": "A",
+      "state": "done"
+     }
+    },
+    {
+     "t": 100,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 40,
+       "total": 100
+      }
+     }
+    },
+    {
+     "t": 200,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloaded Romulan theme pack",
+      "state": "done"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "A"
+    },
+    {
+     "t": 1200,
+     "expect": "Downloaded Romulan theme pack"
+    },
+    {
+     "t": 1201,
+     "expect": "Downloaded Romulan theme pack"
+    },
+    {
+     "t": 6699,
+     "expect": "Downloaded Romulan theme pack"
+    },
+    {
+     "t": 6700,
+     "expect": null
+    }
+   ],
+   "log": []
+  },
+  {
+   "name": "failed-replaces-the-visible-downloading-notice",
+   "note": "the failure appears at once and lingers 8 s from then",
+   "events": [
+    {
+     "t": 0,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Downloading Romulan theme pack...",
+      "state": "active",
+      "progress": {
+       "done": 40,
+       "total": 100
+      }
+     }
+    },
+    {
+     "t": 700,
+     "post": {
+      "id": "t-romulan",
+      "kind": "download",
+      "text": "Could not download Romulan theme pack: hash mismatch, using built-in",
+      "state": "failed"
+     }
+    }
+   ],
+   "samples": [
+    {
+     "t": 0,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 699,
+     "expect": "Downloading Romulan theme pack... 40%"
+    },
+    {
+     "t": 700,
+     "expect": "Could not download Romulan theme pack: hash mismatch, using built-in"
+    },
+    {
+     "t": 8699,
+     "expect": "Could not download Romulan theme pack: hash mismatch, using built-in"
+    },
+    {
+     "t": 8700,
+     "expect": null
+    }
+   ],
+   "log": [
+    "Could not download Romulan theme pack: hash mismatch, using built-in"
+   ]
+  }
+ ]
+}

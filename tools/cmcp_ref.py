@@ -1880,14 +1880,14 @@ def pal_for_alert(alert, calm=False, reduced=False, alert_ms=800):
     return {"set": name, "ease_ms": ms}
 
 
-def cell_content_area(cols, rows, cell, input_rows=1):
+def cell_content_area(cols, rows, cell, input_rows=1, notice_rows=1):
     """The rectangle (cells) left for the screen after the theme's decoration margins, the nav column and the input
     line. The textport is then computed inside it by textport_rect(). Returns [x, y, w, h]."""
     m = cell.get("margin", {})
     nav = cell.get("nav") or {}
     navw = nav.get("width", 0) if nav.get("items") and cols >= nav.get("min_cols", 100) else 0
     x = m.get("left", 0) + navw
-    y = m.get("top", 0)
+    y = notice_rows + m.get("top", 0)
     w = cols - x - m.get("right", 0)
     h = rows - input_rows - y - m.get("bottom", 0)
     return [x, y, w, h]
@@ -2288,3 +2288,158 @@ def consent_policy(setting, event):
 
 def consent_notice(pack_id, version, host):
     return "Accepted interface pack %s %s from %s" % (pack_id, version, host)
+
+
+# ----------------------------------------------------------------------------- the notice line (spec 6.16)
+NOTICE_MIN_MS = 1200            # every notice is visible at least this long before another replaces it
+NOTICE_QUEUE_MAX = 4            # notices waiting behind the visible one
+NOTICE_FADE_MS = 150            # fade in/out; reduced motion: none
+NOTICE_TTL = {"done": 5500, "failed": 8000, "info": 4000, "error": 8000}      # default linger after completion; `active` is sticky
+NOTICE_KINDS = ("download", "accepted", "using", "warning", "error", "info")
+NOTICE_STATES = ("active", "done", "failed")
+
+
+def notice_ttl(rec):
+    """The linger of a notice in ms, None while it is sticky (state active = a transfer in progress). An explicit ttl_ms wins (not while active)."""
+    if rec.get("state", "done") == "active":
+        return None
+    if "ttl_ms" in rec:
+        return rec["ttl_ms"]
+    if rec.get("kind") in ("info", "error"):
+        return NOTICE_TTL[rec["kind"]]
+    return NOTICE_TTL["failed" if rec.get("state") == "failed" else "done"]
+
+
+def _size(n):
+    return "%d B" % n if n < 1024 else ("%.1f KiB" % (n / 1024) if n < 1048576 else "%.1f MiB" % (n / 1048576))
+
+
+def notice_text(rec):
+    """What the line shows: the text plus the progress when known: ` 37%` when a total is known, ` (12.0 KiB)` when only bytes are."""
+    pr = rec.get("progress")
+    if rec.get("state") == "active" and pr:
+        if "pct" in pr:
+            return "%s %d%%" % (rec["text"], pr["pct"])
+        if pr.get("total"):
+            return "%s %d%%" % (rec["text"], (100 * pr.get("done", 0)) // pr["total"])
+        if pr.get("done"):
+            return "%s (%s)" % (rec["text"], _size(pr["done"]))
+    return rec["text"]
+
+
+def notice_fade_ms(reduced=False):
+    return 0 if reduced else NOTICE_FADE_MS
+
+
+class NoticeLine:
+    """A single visible line of sticky, transient status messages (6.16), as a pure state machine over timestamps.
+    post(t, rec): `rec` = {id, kind, text, state (active|done failed), ttl_ms?, progress?}. A notice with an id already known is
+    REPLACED IN PLACE (the visible line updates at once; a done notice replaces its own downloading notice; its linger restarts).
+    A new id is shown at once if the line is empty or the visible notice has been up at least NOTICE_MIN_MS and nothing waits; otherwise it
+    waits in a FIFO queue (at most NOTICE_QUEUE_MAX; when full the oldest waiting non-sticky one is dropped) and each shows for at least
+    NOTICE_MIN_MS. An active (sticky) notice never expires; when a newer notice displaces it, it waits and returns when no non-sticky
+    notice is visible or waiting. Linger starts when a notice becomes visible (or is updated while visible). Errors also go to `log`."""
+
+    def __init__(self):
+        self.recs = {}
+        self.visible = None
+        self.shown_at = 0
+        self.ttl_start = {}
+        self.pending = []
+        self.log = []
+
+    def _sticky(self, i):
+        return notice_ttl(self.recs[i]) is None
+
+    def _expiry(self, i):
+        ttl = notice_ttl(self.recs[i])
+        return None if ttl is None or self.ttl_start.get(i) is None else self.ttl_start[i] + ttl
+
+    def _show(self, i, now):
+        self.visible, self.shown_at, self.ttl_start[i] = i, now, now
+
+    def _settle(self, now):
+        v = self.visible
+        if v is not None and self._expiry(v) is not None and self._expiry(v) <= now:
+            del self.recs[v]
+            self.visible = None
+        nonsticky = [i for i in self.pending if not self._sticky(i)]
+        if self.visible is None:
+            pick = nonsticky[0] if nonsticky else (self.pending[0] if self.pending else None)
+            if pick is not None:
+                self.pending.remove(pick)
+                self._show(pick, now)
+        elif nonsticky and now - self.shown_at >= NOTICE_MIN_MS:
+            old = self.visible
+            pick = nonsticky[0]
+            self.pending.remove(pick)
+            if self._sticky(old):
+                self.pending.append(old)
+            else:
+                del self.recs[old]
+            self._show(pick, now)
+
+    def _next_time(self, after, upto):
+        cands = []
+        v = self.visible
+        if v is not None and self._expiry(v) is not None:
+            cands.append(self._expiry(v))
+        if v is not None and any(not self._sticky(i) for i in self.pending):
+            cands.append(self.shown_at + NOTICE_MIN_MS)
+        cands = [c for c in cands if after < c <= upto]
+        return min(cands) if cands else None
+
+    def advance(self, t):
+        cur = getattr(self, "_t", 0)
+        while True:
+            nt = self._next_time(cur, t)
+            if nt is None:
+                break
+            self._settle(nt)
+            cur = nt
+        self._t = t
+        self._settle(t)
+
+    def post(self, t, rec):
+        self.advance(t)
+        i = rec["id"]
+        if rec.get("kind") == "error" or rec.get("state") == "failed":
+            self.log.append(notice_text(rec))
+        if i in self.recs:
+            self.recs[i] = dict(rec)
+            if i == self.visible:
+                self.ttl_start[i] = t
+            return
+        self.recs[i] = dict(rec)
+        if self.visible is None:
+            self._show(i, t)
+        elif t - self.shown_at >= NOTICE_MIN_MS and not self.pending:
+            old = self.visible
+            if self._sticky(old):
+                self.pending.append(old)
+            else:
+                del self.recs[old]
+            self._show(i, t)
+        else:
+            self.pending.append(i)
+            while len(self.pending) > NOTICE_QUEUE_MAX:
+                drop = next((j for j in self.pending if not self._sticky(j)), self.pending[0])
+                self.pending.remove(drop)
+                del self.recs[drop]
+
+    def text_at(self, t):
+        self.advance(t)
+        return notice_text(self.recs[self.visible]) if self.visible is not None else None
+
+
+def notice_run(events, samples):
+    """Replay `events` [{t, post: rec}] and read the visible text at each sample time. Returns ({t: text|None}, log)."""
+    nl = NoticeLine()
+    seq = sorted([(e["t"], 0, e) for e in events] + [(t, 1, None) for t in samples], key=lambda x: (x[0], x[1]))
+    out = {}
+    for t, kind, e in seq:
+        if kind == 0:
+            nl.post(t, e["post"])
+        else:
+            out[t] = nl.text_at(t)
+    return out, nl.log

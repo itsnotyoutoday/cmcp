@@ -1102,6 +1102,20 @@ def run_conformance():
     ne = cj["notice_example"]
     if ref.consent_notice(ne["id"], ne["version"], ne["host"]) != ne["expect"]:
         fail("consent: notice text")
+    # notices.json (6.16)
+    nj = load(os.path.join(cdir, "notices.json"))
+    for sc_ in nj["scenarios"]:
+        out_, log_ = ref.notice_run(sc_["events"], [x["t"] for x in sc_["samples"]])
+        bad_ = [x for x in sc_["samples"] if out_[x["t"]] != x["expect"]]
+        if bad_ or log_ != sc_["log"]:
+            fail("notices:%s sample %r got %r (log %r)" % (sc_["name"], bad_[:1], [out_[b["t"]] for b in bad_[:1]], log_))
+        else:
+            ok()
+    if nj["constants"]["min_ms"] != ref.NOTICE_MIN_MS or nj["constants"]["queue_max"] != ref.NOTICE_QUEUE_MAX or nj["constants"]["ttl"] != ref.NOTICE_TTL:
+        fail("notices: constants")
+    for f_ in nj["fade"]:
+        if ref.notice_fade_ms(f_["reduced"]) != f_["expect"]:
+            fail("notices: fade")
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

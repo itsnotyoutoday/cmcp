@@ -1025,6 +1025,42 @@ dump("consent.json", {
     "description": "Pack consent (spec 8.8). Setting pack_consent = always (DEFAULT) | ask | never. It applies to every kind of pack (layout, theme, sound) that PASSED every other check (origin pinned to the announced Welcome.assets origin, SHA-256 verified, size cap, schema and limits, data only): those checks never depend on the setting. always: apply automatically; a major version bump or a changed signing key from the same game also applies but prints ONE notice line (`notice`: 'Accepted interface pack <id> <version> from <host>'). ask: the prompt of 8.8 (once per pack id/version/key; an official pinned signature and a same-key minor update apply silently). never: refuse every pack, keep the built-ins, no prompt. An invalid pack is never offered or applied under any setting.",
     "default": "always", "notice_template": "Accepted interface pack {id} {version} from {host}",
     "notice_example": {"id": "fspace-klingon", "version": "2.0.0", "host": "game.example", "expect": _ref.consent_notice("fspace-klingon", "2.0.0", "game.example")}, "cases": _cons})
+
+# ---- notices.json: the notice line state machine (6.16)
+def _n(i, text, kind="info", state="done", **kw):
+    return dict({"id": i, "kind": kind, "text": text, "state": state}, **kw)
+
+
+_DL = _n("t-romulan", "Downloading Romulan theme pack...", "download", "active", progress={"done": 40, "total": 100})
+_DONE = _n("t-romulan", "Downloaded Romulan theme pack", "download", "done")
+_FAIL = _n("t-romulan", "Could not download Romulan theme pack: hash mismatch, using built-in", "download", "failed")
+_SC = []
+
+
+def _sc(name, events, samples, note=""):
+    out, log = _ref.notice_run([{"t": t, "post": r} for t, r in events], samples)
+    _SC.append({"name": name, "note": note, "events": [{"t": t, "post": r} for t, r in events], "samples": [{"t": t, "expect": out[t]} for t in samples], "log": log})
+
+
+_sc("download-progress-then-done-lingers-5500", [(0, _DL), (4000, _DONE)], [0, 3999, 4000, 9499, 9500], "the done notice replaces its own downloading notice in place; the active one is sticky")
+_sc("progress-updates-in-place", [(0, _DL), (300, dict(_DL, progress={"done": 80, "total": 100}))], [0, 299, 300, 20000], "same id: the visible line updates at once; sticky while active")
+_sc("bytes-only-progress", [(0, _n("s", "Downloading sounds...", "download", "active", progress={"done": 12288}))], [0], "no total: the size, not a percent")
+_sc("failure-lingers-8000-and-goes-to-the-log", [(0, _FAIL)], [0, 7999, 8000], "failures linger 8 s and are also written to the output log")
+_sc("info-lingers-4000", [(0, _n("i", "Using theme klingon 1.0.1 (downloaded)", "using"))], [0, 5499, 5500], "using/accepted/warning default to the done linger (5500); info 4000")
+_sc("info-kind-lingers-4000", [(0, _n("i", "Alert changed to red"))], [0, 3999, 4000])
+_sc("explicit-ttl-wins", [(0, _n("i", "Quick", ttl_ms=2000))], [1999, 2000])
+_sc("error-kind-is-logged-and-lingers-8000", [(0, _n("e", "alert.set: not_available (man tactical)", "error"))], [0, 7999, 8000], "command errors with hints")
+_sc("quick-successive-notices-each-show-at-least-1200", [(0, _n("A", "A")), (100, _n("B", "B")), (200, _n("C", "C"))], [0, 1199, 1200, 2399, 2400, 3599, 3600], "FIFO: each is visible for the minimum before the next")
+_sc("newest-replaces-the-visible-one-when-it-has-been-up-1200", [(0, _n("A", "A")), (2000, _n("B", "B"))], [1999, 2000, 5999, 6000])
+_sc("queue-holds-at-most-four-the-oldest-waiting-is-dropped", [(i * 10, _n(n, n)) for i, n in enumerate("ABCDEFG")], [0, 1199, 1200, 2400, 3600, 4800, 9000], "A shows; B..G queue; the queue keeps four (D E F G)")
+_sc("a-sticky-download-yields-to-newer-notices-and-returns", [(0, _DL), (500, _n("X", "Accepted interface pack fspace-romulan 1.0.0 from game.example", "accepted"))], [0, 1199, 1200, 6699, 6700, 6701, 20000], "X waits for the minimum, replaces the download, shows its linger; the download returns when no non-sticky notice remains")
+_sc("done-replaces-a-queued-downloading-notice-in-place", [(0, _n("A", "A")), (100, _DL), (200, _DONE)], [0, 1200, 1201, 6699, 6700], "the queued notice is updated in place, then shown with its done linger from when it becomes visible")
+_sc("failed-replaces-the-visible-downloading-notice", [(0, _DL), (700, _FAIL)], [0, 699, 700, 8699, 8700], "the failure appears at once and lingers 8 s from then")
+dump("notices.json", {
+    "description": "The notice line (spec 6.16): ONE visible line of sticky, transient status messages at the top of the CMCP screen, as a pure state machine over timestamps (ms). A notice is {id, kind (download|accepted|using|warning|error|info), text, state (active|done|failed), ttl_ms?, progress? {pct | done[, total]}}. Same id = replaced in place. Linger after it becomes visible: done 5500, failed 8000, info 4000, error 8000, an explicit ttl_ms wins; active is sticky (progress shown as a percent when the total is known, else the size). A new id shows at once when the line is empty or the visible notice has been up 1200 ms and nothing waits; else it queues (FIFO, at most 4: the oldest waiting is dropped) and each notice shows at least 1200 ms. A sticky notice displaced by a newer one waits and returns when no non-sticky notice is visible or waiting. Errors and failures also go to the output log (`log`). Fade 150 ms, none in reduced motion.",
+    "constants": {"min_ms": _ref.NOTICE_MIN_MS, "queue_max": _ref.NOTICE_QUEUE_MAX, "fade_ms": _ref.NOTICE_FADE_MS, "ttl": _ref.NOTICE_TTL},
+    "fade": [{"reduced": False, "expect": 150}, {"reduced": True, "expect": 0}],
+    "scenarios": _SC})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {
@@ -1156,8 +1192,8 @@ THEMES = {
         {"name": "yellow", "alert": "yellow", "expect": {"set": "yellow", "ease_ms": 800}}],
     "cell": {"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0}, "nav": {"items": [{"label": "A", "role": "p"}], "width": 12, "min_cols": 100},
              "vectors": [
-                 {"cols": 80, "rows": 24, "expect_area": [0, 1, 80, 21]},
-                 {"cols": 120, "rows": 40, "expect_area": [12, 1, 108, 37]}]}}
+                 {"cols": 80, "rows": 24, "expect_area": [0, 2, 80, 20]},
+                 {"cols": 120, "rows": 40, "expect_area": [12, 2, 108, 36]}]}}
 dump("themes.json", THEMES)
 
 # ---- screens.json: the screen menu (spec 6.14): available screens, switching, subscriptions, reset on console change

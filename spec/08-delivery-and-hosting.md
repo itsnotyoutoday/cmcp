@@ -107,10 +107,14 @@ The same URL and caching contract is served by a development tool, `cmcp-host`, 
 - Size cap 256 MiB per client; least-recently-used eviction of packs not currently referenced; a pack referenced by the current ship is never evicted.
 - A client reports its cache in `Hello.packs.cache` (id, version, sha256 of up to 16 most recent).
 
+## 8.7.1 Progress is shown in the notice line
+
+A client shows every transfer in the **notice line** (6.16): *Downloading <name> pack...* with a percent when `size` is known (the bytes received over the announced size), replaced in place by *Downloaded <name> pack* (lingers 5.5 s) or, on a failed check, *Could not download <name>: <reason>, using built-in* (lingers 8 s and is logged). Inline chunk transfers (8.3) and HTTPS fetches (8.4) alike.
+
 ## 8.8 Consent, signatures and updates
 
 - **The setting `pack_consent`: `always` (DEFAULT) | `ask` | `never`**, for every kind of pack (layout, theme, sound):
-  - **`always`**: a pack announced by the game's **own origin** (the `Welcome.assets` origin, 8.4) is accepted **automatically**, with no prompt. Nothing else is relaxed: the pack is still **origin-pinned, SHA-256 verified, size-capped, schema- and limits-validated, data only and cached per host + hash**; the developer flags and every other check are unchanged, and a pack that fails any check is never applied. A **major version bump** or a **changed signing key** from the same game also applies, but the client prints **one notice line** in the output: `Accepted interface pack <id> <version> from <host>`.
+  - **`always`**: a pack announced by the game's **own origin** (the `Welcome.assets` origin, 8.4) is accepted **automatically**, with no prompt. Nothing else is relaxed: the pack is still **origin-pinned, SHA-256 verified, size-capped, schema- and limits-validated, data only and cached per host + hash**; the developer flags and every other check are unchanged, and a pack that fails any check is never applied. A **major version bump** or a **changed signing key** from the same game also applies, but the client prints **one notice line** (6.16): `Accepted interface pack <id> <version> from <host>`.
   - **`ask`**: the client asks the player once ("This game wants to use its interface 'fspace-std' 1.0.0 from game.example. Allow?"), remembered per `(game, pack id, version, key)` as the rules below say; a valid signature from a pinned official key and a same-key minor update still apply silently, a major bump, a new key or new `needs.widgets` prompt again.
   - **`never`**: every announced pack is refused and the built-in screens, themes and sounds are used; no prompt.
   Built-in `std.*` screens never need consent. A pack that fails the checks is never offered for consent or applied, under any setting (vector `no_consent_prompt`). Vectors `conformance/consent.json`.

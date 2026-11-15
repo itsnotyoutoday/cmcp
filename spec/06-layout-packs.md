@@ -283,3 +283,21 @@ Every theme's frame has an **alert control**: an interactive pill showing the cu
 - **Availability.** It is enabled when the manned console is in the catalogue's `consoles` for `alert.set` (**command, tactical, navigation, operations** in the reference catalogue), the ship is **not on AI** and the view is not read-only; otherwise it is shown **dim** with the hint **`man tactical`** (the first console that may), or `ai off` on an AI ship (`alert_control`, `conformance/alert.json`). The state always shows the current alert, whoever may change it.
 - **Keyboard.** `cell`: a rebindable key (default **F5**; also a focus-mode shortcut) opens the chooser **on the next level** (green → yellow → red → green); Enter confirms, Esc cancels; `gpu`: **Alt+A**. Nothing is sent until the player confirms.
 - **Recolour.** The alert state recolours the frame (19.3: the `red` palette set, `alert_edge`).
+
+## 6.16 The notice line (normative, every client and theme)
+
+A **notice line** shows sticky, transient status messages at the **TOP of the CMCP screen**, independent of the theme. In `cell` it is the **top row** of the screen (one row above the theme's margin: the content area loses it, `cell_content_area`); in `gpu` it is a **toast bar over the top of the scene** (`[0, 0, scene width, 26]`, above the frame and below nothing that matters: it never covers the textport or the input line, whose rectangles start lower). It is shown for pack, theme and sound transfers and other events: *Downloading Romulan theme pack...* (with a percent, or a size when the total is unknown), then *Downloaded Romulan theme pack*, *Could not download X: hash mismatch, using built-in*, *Accepted interface pack X 1.0.0 from host* (8.8), *Using theme klingon 1.0.1 (downloaded)*, alert changes, command errors with their hints.
+
+**Record.** `{id, kind: download|accepted|using|warning|error|info, text, state: active|done|failed, ttl_ms?, progress?: {pct | done[, total]}}`.
+
+**Rules** (a pure state machine; `conformance/notices.json`, `NoticeLine`):
+1. **One visible line.** A notice with an `id` already known is **replaced in place**: a *done* (or *failed*) notice replaces its own *downloading* notice, a progress update changes the visible text at once, and the linger restarts.
+2. **Linger.** The linger starts when the notice becomes visible (or is updated while visible): **done 5500 ms**, **failed 8000 ms**, **info 4000 ms**, **error 8000 ms**; an explicit `ttl_ms` wins. A notice in state **`active` is sticky** (a transfer in progress never expires).
+3. **Newest replaces the visible one immediately**, provided the visible notice has been up at least **1200 ms** and nothing is waiting; otherwise the new notice **queues** (FIFO, **at most 4**; when full the oldest waiting one is dropped) and **each notice is visible for at least about 1.2 s**. A sticky notice displaced by a newer one waits and **returns when no non-sticky notice is visible or waiting**.
+4. **Motion.** The line fades in and out over **150 ms**; **reduced motion: no fade**.
+5. **Log.** Notices are not written to the output log, **except errors and failures** (kind `error` or state `failed`), which are also logged there once.
+6. **Text.** `Downloading X... 37%` when the total is known, `Downloading X... (12.0 KiB)` when only the size is.
+
+## 6.17 The alert recolour (normative)
+
+See 19.3: the `alert_recolour` theme field and the player setting.
