@@ -1,0 +1,356 @@
+{
+ "description": "Viewscreen rules (spec/07.7): which view of a multi-view sprite to draw, optional cross-fade weights, apparent size, and forward projection. 'az' is the aspect azimuth: degrees clockwise from the target's bow to the observer (0 sees the front, 90 its starboard side, 180 its rear); 'el' is the observer's elevation above the target's plane. 'expect' for select is [view, mirror_horizontally].",
+ "select": [
+  {
+   "name": "head-on",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 0,
+   "el": 0,
+   "expect": [
+    "front",
+    false
+   ]
+  },
+  {
+   "name": "starboard-side",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 90,
+   "el": 0,
+   "expect": [
+    "side",
+    false
+   ]
+  },
+  {
+   "name": "port-side-mirrors",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 270,
+   "el": 0,
+   "expect": [
+    "side",
+    true
+   ]
+  },
+  {
+   "name": "tail-on",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 180,
+   "el": 0,
+   "expect": [
+    "rear",
+    false
+   ]
+  },
+  {
+   "name": "tie-picks-smaller-angle",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 45,
+   "el": 0,
+   "expect": [
+    "front",
+    false
+   ]
+  },
+  {
+   "name": "slightly-past-tie",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 46,
+   "el": 0,
+   "expect": [
+    "side",
+    false
+   ]
+  },
+  {
+   "name": "quarter-view-used-when-present",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "front-quarter",
+    "rear-quarter"
+   ],
+   "az": 45,
+   "el": 0,
+   "expect": [
+    "front-quarter",
+    false
+   ]
+  },
+  {
+   "name": "quarter-port-mirrors",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "front-quarter",
+    "rear-quarter"
+   ],
+   "az": 315,
+   "el": 0,
+   "expect": [
+    "front-quarter",
+    true
+   ]
+  },
+  {
+   "name": "rear-quarter-port",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "front-quarter",
+    "rear-quarter"
+   ],
+   "az": 225,
+   "el": 0,
+   "expect": [
+    "rear-quarter",
+    true
+   ]
+  },
+  {
+   "name": "from-above-uses-top",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "top"
+   ],
+   "az": 90,
+   "el": 75,
+   "expect": [
+    "top",
+    false
+   ]
+  },
+  {
+   "name": "top-threshold",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "top"
+   ],
+   "az": 90,
+   "el": 60,
+   "expect": [
+    "top",
+    false
+   ]
+  },
+  {
+   "name": "just-below-top-threshold",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "top"
+   ],
+   "az": 90,
+   "el": 59,
+   "expect": [
+    "side",
+    false
+   ]
+  },
+  {
+   "name": "from-below-without-bottom-falls-through",
+   "available": [
+    "front",
+    "side",
+    "rear",
+    "top"
+   ],
+   "az": 0,
+   "el": -80,
+   "expect": [
+    "front",
+    false
+   ]
+  },
+  {
+   "name": "single-view-always",
+   "available": [
+    "side"
+   ],
+   "az": 180,
+   "el": 0,
+   "expect": [
+    "side",
+    false
+   ]
+  }
+ ],
+ "blend": [
+  {
+   "name": "exact-angle-no-blend",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 90,
+   "expect": [
+    [
+     "side",
+     1.0
+    ]
+   ]
+  },
+  {
+   "name": "midway",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 45,
+   "expect": [
+    [
+     "front",
+     0.5
+    ],
+    [
+     "side",
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "port-quarter-turn",
+   "available": [
+    "front",
+    "side",
+    "rear"
+   ],
+   "az": 300,
+   "expect": [
+    [
+     "side",
+     0.6666666666666666
+    ],
+    [
+     "front",
+     0.3333333333333333
+    ]
+   ]
+  },
+  {
+   "name": "single-view",
+   "available": [
+    "side"
+   ],
+   "az": 10,
+   "expect": [
+    [
+     "side",
+     1.0
+    ]
+   ]
+  }
+ ],
+ "apparent_fraction": [
+  {
+   "name": "ordinary",
+   "size_m": 120,
+   "distance_m": 5000,
+   "expect": 0.020784609690826534
+  },
+  {
+   "name": "far-clamps-to-minimum",
+   "size_m": 120,
+   "distance_m": 10000000.0,
+   "expect": 0.01
+  },
+  {
+   "name": "near-clamps-to-maximum",
+   "size_m": 120,
+   "distance_m": 50,
+   "expect": 0.8
+  },
+  {
+   "name": "wide-fov-smaller",
+   "size_m": 120,
+   "distance_m": 5000,
+   "fov_deg": 90,
+   "expect": 0.012000000000000002
+  }
+ ],
+ "project": [
+  {
+   "name": "dead-ahead",
+   "rel_az": 0,
+   "rel_mark": 0,
+   "visible": true,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "name": "right-15",
+   "rel_az": 15,
+   "rel_mark": 0,
+   "visible": true,
+   "x": 0.7320508075688773,
+   "y": 0.5
+  },
+  {
+   "name": "left-15",
+   "rel_az": 345,
+   "rel_mark": 0,
+   "visible": true,
+   "x": 0.2679491924311227,
+   "y": 0.5
+  },
+  {
+   "name": "up-10",
+   "rel_az": 0,
+   "rel_mark": 10,
+   "visible": true,
+   "x": 0.5,
+   "y": 0.2285268539268634
+  },
+  {
+   "name": "outside-fov",
+   "rel_az": 40,
+   "rel_mark": 0,
+   "visible": false
+  },
+  {
+   "name": "behind",
+   "rel_az": 180,
+   "rel_mark": 0,
+   "visible": false
+  },
+  {
+   "name": "above-vertical-fov",
+   "rel_az": 0,
+   "rel_mark": 30,
+   "visible": false
+  }
+ ]
+}

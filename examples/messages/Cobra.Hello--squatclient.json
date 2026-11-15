@@ -9,40 +9,13 @@
     },
     "max": 262144,
     "render": {
-      "kind": "webgl",
-      "color": "truecolor",
+      "kind": "gpu",
       "fps": 60
     },
     "widgets": {
-      "textport": 1,
-      "label": 1,
-      "bar": 1,
-      "bar-list": 1,
-      "list": 1,
-      "table": 1,
-      "gauge": 1,
-      "graph": 1,
-      "lights": 1,
-      "button": 1,
-      "toggle": 1,
-      "slider": 1,
-      "joystick": 1,
-      "radar": 1,
       "scope": 1,
-      "schematic": 1,
-      "viewscreen": 1,
-      "contact-picker": 1,
-      "team-assigner": 1,
-      "group-picker": 1
+      "lights": 1
     },
-    "screens": [
-      "std.sensors",
-      "std.power",
-      "std.tactical",
-      "std.damage",
-      "std.operations",
-      "std.helm"
-    ],
     "themes": [
       "tng",
       "soft",

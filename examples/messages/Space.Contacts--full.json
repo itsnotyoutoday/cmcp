@@ -20,7 +20,9 @@
           },
           "distance_m": 394044000.0,
           "distance_text": "394044km",
-          "facing": "lP:la"
+          "facing": "lP:la",
+          "type": "Planet",
+          "class": "M"
         },
         "5": {
           "cid": 5,
@@ -50,7 +52,16 @@
           },
           "distance_m": 163061679063.0,
           "distance_text": "1.09AU",
-          "facing": "-a:hP"
+          "facing": "-a:hP",
+          "type": "Ship",
+          "class": "Marauder",
+          "iff": "friend",
+          "size_m": 120,
+          "heading": {
+            "az": 20,
+            "mark": 0,
+            "roll": 0
+          }
         },
         "15": {
           "cid": 15,

@@ -143,9 +143,9 @@ add("cobra.hello", obj({
     "proto": I,
     "client": obj({"name": S, "version": S, "kind": enum("gui", "tty", "squatter", "headless")}, ["name", "version", "kind"]),
     "max": {"type": "integer", "minimum": 4096, "maximum": 1048576, "description": "largest GMCP body in bytes the client accepts from the server"},
-    "render": obj({"kind": enum("webgl", "cell", "none"), "color": enum("truecolor", "256", "16", "mono"), "fps": I}, ["kind"]),
-    "widgets": c("widgetmap"),
-    "screens": arr(c("screen_id"), description="built-in screens the client implements without a pack (std.*)"),
+    "render": obj({"kind": enum("cell", "gpu"), "fps": I}, ["kind"],
+                  "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."),
+    "widgets": mp({"type": "integer", "minimum": 1}, r"^[a-z][a-z0-9-]{0,31}$"),
     "themes": arr(S), "theme": S,
     "audio": obj({"play": B, "formats": arr(enum("ogg", "wav")), "recipes": B, "voices": I}, ["play"]),
     "packs": obj({"formats": arr(I), "inline": B, "https": B,
@@ -300,7 +300,8 @@ states = {
         "contacts": mp(obj({
             "cid": c("intid"), "name": S, "speed_mps": N, "bearing": c("bearing"), "rel": c("bearing"),
             "distance_m": {"type": "number", "minimum": 0}, "distance_text": S, "facing": S,
-            "type": S, "iff": enum("friend", "hostile", "neutral", "unknown")},
+            "type": S, "class": S, "iff": enum("friend", "hostile", "neutral", "unknown"),
+            "heading": obj({"az": N, "mark": N, "roll": N}, ["az", "mark"]), "size_m": {"type": "number", "exclusiveMinimum": 0}},
             ["cid", "name", "bearing", "distance_m"]), r"^[1-9][0-9]{0,8}$")}, ["contacts"]),
     "ship_status": obj({
         "name": S, "class": S, "alert": enum("green", "yellow", "red"),
@@ -399,8 +400,9 @@ CATALOGUE = {
         "schematic": {"props": {"sprite": {"type": "string", "required": True}, "overlay": {"type": "string"}},
                       "events": ["click"], "output": "$value is the zone name that was clicked", "fallback": ["bar-list"],
                       "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone"},
-        "viewscreen": {"props": {"contacts": {"type": "object"}, "backdrop": {"type": "string"}, "heading": {"type": "object"}},
-                       "events": [], "fallback": ["label"]},
+        "viewscreen": {"props": {"scene": {"type": "string", "required": True, "doc": "id of a scene in the pack's scenes map"},
+                                 "contacts": {"type": "object"}, "heading": {"type": "object"}},
+                       "events": [], "fallback": []},
         "contact-picker": {"props": {"contacts": {"type": "object", "required": True}, "selected": {"type": "integer"}},
                            "events": ["select"], "output": "$value is the contact cid", "fallback": ["table"]},
         "team-assigner": {"props": {"teams": {"type": "object", "required": True}, "systems": {"type": "array"}},
@@ -409,6 +411,9 @@ CATALOGUE = {
                          "events": ["select"], "output": "$value is the group id", "fallback": ["list"]},
     },
 }
+for _name, _w in CATALOGUE["widgets"].items():
+    _w["core"] = _name not in ("scope", "lights")
+CATALOGUE["description"] += " 'core': true widgets MUST be implemented by every CMCP v1 client that has a renderer; the others are optional and advertised in Cobra.Hello.widgets."
 files["widgets.catalogue.json"] = CATALOGUE
 
 ACTION = {"oneOf": [
@@ -432,6 +437,19 @@ node_defs = {
     "action": ACTION,
     "screen": obj({"title": S, "console": c("console_id"), "suggest_theme": S, "root": {"$ref": "#/$defs/node"}}, ["title", "root"]),
 }
+EFFECT = obj({"effect": enum("beam", "torpedo", "explosion", "shield_flash", "flash"), "color": c("color"),
+              "duration_ms": {"type": "integer", "minimum": 50, "maximum": 10000}, "width": N, "size": N}, ["effect"])
+SCENE = obj({
+    "fov_deg": {"type": "number", "minimum": 30, "maximum": 120, "default": 60},
+    "backdrop": obj({"kind": enum("stars", "nebula", "none"), "seed": I, "density": c("unit"), "color": c("color")}),
+    "contacts": obj({
+        "art": mp(c("id"), r"^[A-Za-z0-9_.-]{1,48}$"),
+        "default": {"type": "string", "description": "sprite id, or 'marker' for a plain mark"},
+        "min_px": N,
+        "views": obj({"blend": B, "perspective": B})}),
+    "planets": obj({"model": S, "params": {"type": "object"}}),
+    "effects": mp(EFFECT, r"^(fire\.phaser|fire\.torpedo|hit|hit\.shield|destroyed)$")},
+    desc="Viewscreen scene composition as data (spec/07.8)")
 add("layout-pack", obj({
     "format": {"const": 1}, "id": c("id"), "version": c("semver"), "title": S, "description": S,
     "needs": obj({"proto": I, "widgets": c("widgetmap")}, ["proto"]),
@@ -441,29 +459,59 @@ add("layout-pack", obj({
     "sprites": mp({"$ref": BASE + "sprite.json"}, r"^[a-z][a-z0-9_.-]{0,47}$"),
     "sounds": {"$ref": BASE + "sound-map.json"},
     "sound_pack": obj({"id": c("id"), "version": c("semver")}, ["id"]),
+    "scenes": mp(SCENE, r"^[a-z][a-z0-9_.-]{0,47}$"),
     "created": c("ts")}, ["format", "id", "version", "needs", "screens"],
     extra={"$defs": node_defs}), "CMCP layout pack (format 1)")
 index["documents"]["layout-pack"] = "layout-pack.json"
 
-PATH = {"type": "string", "maxLength": 4096, "pattern": r"^[MmLlHhVvCcSsQqTtZz0-9eE.,+\- \n\t]*$",
-        "description": "SVG path data restricted to M L H V C S Q T Z (absolute and relative); no arcs"}
-add("sprite", obj({
-    "format": {"const": 1}, "id": c("id"),
-    "kind": enum("ship", "station", "planet", "icon", "backdrop"),
-    "model": {"type": "string", "description": "a class from the client's model library (parametric art); layers are optional then"},
-    "params": {"type": "object"},
-    "viewBox": arr(N, minItems=2, maxItems=2),
-    "layers": arr(obj({"id": c("ident"), "d": PATH, "fill": NULLABLE(c("color")), "stroke": obj({"color": c("color"), "width": N}),
-                       "glow": obj({"color": c("color"), "radius": N}), "opacity": c("unit"), "z": I}, ["id", "d"]), maxItems=64),
-    "zones": mp(obj({"layers": arr(c("ident"), minItems=1), "integrity": {"type": "string", "maxLength": 512, "description": "expression giving 0..1"},
-                     "label": S}, ["layers"]), r"^[a-z][a-z0-9_]{0,31}$"),
-    "anchors": mp(obj({"pos": arr(N, minItems=2, maxItems=2), "glow": {"type": "string", "maxLength": 512, "description": "expression giving 0..1"},
-                       "color": c("color")}, ["pos"]), r"^[a-z][a-z0-9_]{0,31}$"),
-    "raster": obj({"w": {"type": "integer", "minimum": 1, "maximum": 256}, "h": {"type": "integer", "minimum": 1, "maximum": 256},
-                   "palette": arr(c("color"), minItems=1, maxItems=64), "rle": c("base64")}, ["w", "h", "palette", "rle"]),
-    "ansi": arr(S, maxItems=64, description="plain text art, one string per row; may contain SGR sequences")},
-    ["format", "id", "kind"], extra={"anyOf": [{"required": ["layers"]}, {"required": ["model"]}, {"required": ["raster"]}, {"required": ["ansi"]}]}),
-    "CMCP sprite (ship, station, planet, icon or backdrop)")
+SCOLOR = {"type": "string", "pattern": r"^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"}
+GRADIENT = obj({
+    "type": enum("linear", "radial"), "x1": N, "y1": N, "x2": N, "y2": N, "cx": N, "cy": N, "r": N,
+    "stops": arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=1, maxItems=32),
+    "spread": enum("pad", "reflect", "repeat")}, ["type", "stops"])
+PAINT = {"oneOf": [SCOLOR, GRADIENT]}
+STROKE = obj({"paint": PAINT, "width": {"type": "number", "minimum": 0}, "cap": enum("butt", "round", "square"),
+              "join": enum("miter", "round", "bevel"), "miterLimit": N})
+sprite_defs = {
+    "shape": obj({
+        "type": enum("path", "polygon", "polyline", "line", "rect", "ellipse", "circle", "group"),
+        "id": S, "d": {"type": "string", "maxLength": 262144, "pattern": r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- \n\t\r]*$",
+                       "description": "SVG path data: M L H V C S Q T A Z, absolute and relative"},
+        "points": arr(N, maxItems=100000), "x": N, "y": N, "w": N, "h": N, "rx": N, "ry": N, "cx": N, "cy": N, "r": N,
+        "x1": N, "y1": N, "x2": N, "y2": N, "fill": PAINT, "fillRule": enum("nonzero", "evenodd"), "stroke": STROKE,
+        "opacity": c("unit"), "hidden": B,
+        "transform": {"type": "string", "maxLength": 512, "description": "SVG list: translate rotate scale matrix"},
+        "clip": {"$ref": "#/$defs/shape"}, "zone": S, "children": arr({"$ref": "#/$defs/shape"})}, ["type"]),
+    "layer": obj({"id": S, "opacity": c("unit"), "hidden": B, "transform": S, "clip": {"$ref": "#/$defs/shape"},
+                  "shapes": arr({"$ref": "#/$defs/shape"})}, ["shapes"]),
+    "zone": obj({"id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"}, "color": SCOLOR, "shapes": arr({"$ref": "#/$defs/shape"}),
+                 "tint": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the tint amount 0..1 (1 = fully damaged)"},
+                 "label": S}, ["id"]),
+    "glow": obj({"id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"}, "x": N, "y": N, "r": N, "color": SCOLOR, "intensity": N,
+                 "bind": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the intensity 0..1"}}, ["id", "x", "y", "r", "color"]),
+}
+BODY = {
+    "viewBox": arr(N, minItems=4, maxItems=4, description="x y w h; default [0,0,100,100]"),
+    "preserveAspect": S,
+    "layers": arr({"$ref": "#/$defs/layer"}, maxItems=64),
+    "zones": arr({"$ref": "#/$defs/zone"}), "glows": arr({"$ref": "#/$defs/glow"}),
+}
+files["sprite.json"] = {"$schema": DRAFT, "$id": BASE + "sprite.json", "title": "CMCP sprite: vector picture (ship, station, planet, icon, backdrop), format 1",
+                        **obj(dict(BODY, **{
+                            "format": {"const": 1}, "id": c("id"),
+                            "kind": enum("ship", "station", "planet", "icon", "backdrop"),
+                            "size_m": {"type": "number", "exclusiveMinimum": 0,
+                                       "description": "real extent in metres of the viewBox width, for apparent size on a viewscreen"},
+                            "view": {"type": "string", "description": "the default view name when 'views' is present"},
+                            "views": mp(obj(BODY), r"^[a-z][a-z0-9-]{0,31}$"),
+                            "model": {"type": "string", "description": "a class from the client's model library (parametric art)"},
+                            "params": {"type": "object"},
+                            "raster": obj({"w": {"type": "integer", "minimum": 1, "maximum": 256}, "h": {"type": "integer", "minimum": 1, "maximum": 256},
+                                           "palette": arr(SCOLOR, minItems=1, maxItems=64), "rle": c("base64")}, ["w", "h", "palette", "rle"]),
+                            "ansi": arr(S, maxItems=64)}), ["format", "id", "kind"],
+                            extra={"anyOf": [{"required": ["layers"]}, {"required": ["views"]}, {"required": ["model"]}, {"required": ["raster"]}, {"required": ["ansi"]}],
+                                   "$defs": sprite_defs})}
 index["documents"]["sprite"] = "sprite.json"
 
 adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])

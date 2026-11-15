@@ -865,3 +865,66 @@ def halfblock(w: int, h: int, palette: List[str], px: List[int]) -> List[List[Tu
                 line.append((" ", None, None))
         rows.append(line)
     return rows
+
+
+# --------------------------------------------------------------------------- viewscreen: view selection, apparent size, projection (spec/07)
+
+VIEW_ANGLES = [("front", 0), ("front-quarter", 45), ("side", 90), ("rear-quarter", 135), ("rear", 180)]
+
+
+def _fold(az: float) -> Tuple[float, bool]:
+    az = az % 360
+    return (360 - az, True) if az > 180 else (az, False)
+
+
+def select_view(available: List[str], az: float, el: float) -> Tuple[str, bool]:
+    """Pick the view of a multi-view sprite for an observer.
+
+    az: aspect azimuth, degrees clockwise from the target's bow to the observer (0 = seeing its front, 90 = its starboard side,
+    180 = its rear); el: elevation of the observer above the target's plane (-90..90).
+    Returns (view name, mirror_horizontally). el >= 60 uses 'top' and el <= -60 uses 'bottom' when the sprite has them; otherwise the nearest
+    angle among the available named views; azimuths above 180 fold onto the starboard views and set mirror. Ties pick the smaller angle.
+    """
+    if el >= 60 and "top" in available:
+        return ("top", False)
+    if el <= -60 and "bottom" in available:
+        return ("bottom", False)
+    a, mirror = _fold(az)
+    best = None
+    for name, ang in VIEW_ANGLES:
+        if name in available:
+            d = abs(a - ang)
+            if best is None or d < best[0] or (d == best[0] and ang < best[2]):
+                best = (d, name, ang)
+    if best is None:
+        return (available[0], mirror) if available else ("", mirror)
+    return (best[1], mirror)
+
+
+def blend_views(available: List[str], az: float) -> List[Tuple[str, float]]:
+    """The two nearest views with cross-fade weights (summing to 1), nearest first. One view when only one exists or the angle matches exactly."""
+    a, _ = _fold(az)
+    ds = sorted(((abs(a - ang), ang, name) for name, ang in VIEW_ANGLES if name in available))
+    if not ds:
+        return []
+    if len(ds) == 1 or ds[0][0] == 0:
+        return [(ds[0][2], 1.0)]
+    d1, d2 = ds[0][0], ds[1][0]
+    return [(ds[0][2], d2 / (d1 + d2)), (ds[1][2], d1 / (d1 + d2))]
+
+
+def apparent_fraction(size_m: float, distance_m: float, fov_deg: float = 60.0, lo: float = 0.01, hi: float = 0.8) -> float:
+    """Width of a contact on the viewscreen as a fraction of the screen width: (size/distance) / (2 tan(fov/2)), clamped to [lo, hi]."""
+    v = (size_m / distance_m) / (2 * math.tan(math.radians(fov_deg) / 2))
+    return max(lo, min(hi, v))
+
+
+def project(rel_az: float, rel_mark: float, fov_deg: float = 60.0, aspect_h_over_w: float = 0.5625) -> Tuple[float, float, bool]:
+    """Forward viewscreen projection. rel_az clockwise from dead ahead (0..360), rel_mark elevation (-90..90).
+    Returns (x, y, visible) with x,y in 0..1 from the top-left; visible when inside the horizontal and vertical fields of view."""
+    az = rel_az if rel_az <= 180 else rel_az - 360
+    t = math.tan(math.radians(fov_deg) / 2)
+    vis = abs(az) < fov_deg / 2 and abs(math.tan(math.radians(rel_mark))) < t * aspect_h_over_w
+    x = 0.5 + math.tan(math.radians(az)) / (2 * t)
+    y = 0.5 - math.tan(math.radians(rel_mark)) / (2 * t * aspect_h_over_w)
+    return (x, y, vis)

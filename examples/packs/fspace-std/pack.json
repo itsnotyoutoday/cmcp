@@ -5,21 +5,7 @@
   "title": "Frontier Space standard consoles (reference screens)",
   "description": "The five reference screens plus helm. Built-in clients implement the same screens as std.*; this pack replaces them when the server sends it.",
   "needs": {
-    "proto": 1,
-    "widgets": {
-      "textport": 1,
-      "label": 1,
-      "bar": 1,
-      "bar-list": 1,
-      "table": 1,
-      "button": 1,
-      "slider": 1,
-      "contact-picker": 1,
-      "group-picker": 1,
-      "team-assigner": 1,
-      "schematic": 1,
-      "graph": 1
-    }
+    "proto": 1
   },
   "tokens": {
     "color.bg": "#06080c",
@@ -398,16 +384,16 @@
               {
                 "widget": "viewscreen",
                 "id": "view",
+                "props": {
+                  "scene": "main"
+                },
                 "bind": {
                   "contacts": "@Space.Contacts:contacts",
                   "heading": "@Space.Nav:heading"
                 },
                 "layout": {
                   "weight": 2
-                },
-                "fallback": [
-                  "label"
-                ]
+                }
               },
               {
                 "widget": "radar",
@@ -1178,6 +1164,9 @@
               {
                 "widget": "viewscreen",
                 "id": "view",
+                "props": {
+                  "scene": "main"
+                },
                 "bind": {
                   "contacts": "@Space.Contacts:contacts",
                   "heading": "@Space.Nav:heading"
@@ -1219,103 +1208,494 @@
       }
     }
   },
+  "scenes": {
+    "main": {
+      "fov_deg": 60,
+      "backdrop": {
+        "kind": "stars",
+        "seed": 4711,
+        "density": 0.35,
+        "color": "@color.dim"
+      },
+      "contacts": {
+        "art": {
+          "marauder": "marauder",
+          "Marauder": "marauder"
+        },
+        "default": "marker",
+        "min_px": 3,
+        "views": {
+          "blend": true,
+          "perspective": false
+        }
+      },
+      "planets": {
+        "model": "planet-m",
+        "params": {
+          "lit": 0.7
+        }
+      },
+      "effects": {
+        "fire.phaser": {
+          "effect": "beam",
+          "color": "@color.warn",
+          "duration_ms": 400,
+          "width": 2
+        },
+        "fire.torpedo": {
+          "effect": "torpedo",
+          "color": "@color.accent2",
+          "duration_ms": 1500
+        },
+        "hit.shield": {
+          "effect": "shield_flash",
+          "color": "@color.accent2",
+          "duration_ms": 500
+        },
+        "hit": {
+          "effect": "flash",
+          "color": "@color.alert",
+          "duration_ms": 300
+        },
+        "destroyed": {
+          "effect": "explosion",
+          "color": "@color.accent",
+          "duration_ms": 2500,
+          "size": 1.0
+        }
+      }
+    }
+  },
   "sprites": {
     "marauder": {
       "format": 1,
       "id": "marauder",
       "kind": "ship",
-      "viewBox": [
-        200,
-        80
-      ],
-      "layers": [
-        {
-          "id": "hull",
-          "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z",
-          "fill": "@color.panel",
-          "stroke": {
-            "color": "@color.accent2",
-            "width": 1.5
-          }
-        },
-        {
-          "id": "pylon",
-          "d": "M 92 22 L 104 22 L 104 14 L 92 14 Z M 92 58 L 104 58 L 104 66 L 92 66 Z",
-          "fill": "@color.panel",
-          "stroke": {
-            "color": "@color.dim",
-            "width": 1
-          }
-        },
-        {
-          "id": "nacelle_p",
-          "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z",
-          "fill": "@color.ok",
-          "stroke": {
-            "color": "@color.accent2",
-            "width": 1.5
-          }
-        },
-        {
-          "id": "nacelle_s",
-          "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z",
-          "fill": "@color.ok",
-          "stroke": {
-            "color": "@color.accent2",
-            "width": 1.5
-          }
-        },
-        {
-          "id": "bridge",
-          "d": "M 150 34 L 164 38 L 164 42 L 150 46 Z",
-          "fill": "@color.accent",
-          "glow": {
-            "color": "@color.accent",
-            "radius": 3
-          }
-        }
-      ],
-      "zones": {
-        "hull": {
+      "size_m": 120,
+      "view": "side",
+      "views": {
+        "side": {
+          "viewBox": [
+            0,
+            0,
+            200,
+            80
+          ],
+          "preserveAspect": "xMidYMid meet",
           "layers": [
-            "hull",
-            "pylon",
-            "bridge"
+            {
+              "id": "pylons",
+              "shapes": [
+                {
+                  "type": "polygon",
+                  "points": [
+                    92,
+                    22,
+                    104,
+                    22,
+                    104,
+                    14,
+                    92,
+                    14
+                  ],
+                  "fill": "@color.panel",
+                  "stroke": {
+                    "paint": "@color.dim",
+                    "width": 1
+                  }
+                },
+                {
+                  "type": "polygon",
+                  "points": [
+                    92,
+                    58,
+                    104,
+                    58,
+                    104,
+                    66,
+                    92,
+                    66
+                  ],
+                  "fill": "@color.panel",
+                  "stroke": {
+                    "paint": "@color.dim",
+                    "width": 1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nacelles",
+              "shapes": [
+                {
+                  "type": "path",
+                  "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z",
+                  "zone": "port_nacelle",
+                  "fill": {
+                    "type": "linear",
+                    "x1": 0,
+                    "y1": 6,
+                    "x2": 0,
+                    "y2": 14,
+                    "stops": [
+                      [
+                        0,
+                        "#6a7a8c"
+                      ],
+                      [
+                        1,
+                        "#2c3748"
+                      ]
+                    ]
+                  },
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.5,
+                    "join": "round"
+                  }
+                },
+                {
+                  "type": "path",
+                  "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z",
+                  "zone": "starboard_nacelle",
+                  "fill": {
+                    "type": "linear",
+                    "x1": 0,
+                    "y1": 66,
+                    "x2": 0,
+                    "y2": 74,
+                    "stops": [
+                      [
+                        0,
+                        "#6a7a8c"
+                      ],
+                      [
+                        1,
+                        "#2c3748"
+                      ]
+                    ]
+                  },
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.5,
+                    "join": "round"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hull",
+              "shapes": [
+                {
+                  "type": "path",
+                  "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z",
+                  "zone": "hull",
+                  "fill": {
+                    "type": "linear",
+                    "x1": 0,
+                    "y1": 22,
+                    "x2": 0,
+                    "y2": 58,
+                    "stops": [
+                      [
+                        0,
+                        "#8c9db2"
+                      ],
+                      [
+                        1,
+                        "#34404f"
+                      ]
+                    ]
+                  },
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.5,
+                    "join": "round"
+                  }
+                },
+                {
+                  "type": "ellipse",
+                  "cx": 100,
+                  "cy": 40,
+                  "rx": 34,
+                  "ry": 7,
+                  "fill": "none",
+                  "stroke": {
+                    "paint": "@color.dim",
+                    "width": 0.8
+                  }
+                },
+                {
+                  "type": "path",
+                  "d": "M 150 34 A 16 6 0 0 1 164 38 L 164 42 A 16 6 0 0 1 150 46 Z",
+                  "fill": "@color.accent"
+                }
+              ]
+            }
           ],
-          "integrity": "@Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
-          "label": "Hull"
+          "zones": [
+            {
+              "id": "hull",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "label": "Hull"
+            },
+            {
+              "id": "port_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "label": "Port nacelle"
+            },
+            {
+              "id": "starboard_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "label": "Starboard nacelle"
+            }
+          ],
+          "glows": [
+            {
+              "id": "engine_p",
+              "x": 66,
+              "y": 10,
+              "r": 12,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            },
+            {
+              "id": "engine_s",
+              "x": 66,
+              "y": 70,
+              "r": 12,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            }
+          ]
         },
-        "port_nacelle": {
+        "front": {
+          "viewBox": [
+            0,
+            0,
+            80,
+            60
+          ],
+          "preserveAspect": "xMidYMid meet",
           "layers": [
-            "nacelle_p"
+            {
+              "id": "all",
+              "shapes": [
+                {
+                  "type": "rect",
+                  "x": 4,
+                  "y": 8,
+                  "w": 18,
+                  "h": 8,
+                  "rx": 3,
+                  "zone": "port_nacelle",
+                  "fill": "#4c5b70",
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1
+                  }
+                },
+                {
+                  "type": "rect",
+                  "x": 58,
+                  "y": 8,
+                  "w": 18,
+                  "h": 8,
+                  "rx": 3,
+                  "zone": "starboard_nacelle",
+                  "fill": "#4c5b70",
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1
+                  }
+                },
+                {
+                  "type": "ellipse",
+                  "cx": 40,
+                  "cy": 32,
+                  "rx": 22,
+                  "ry": 16,
+                  "zone": "hull",
+                  "fill": {
+                    "type": "linear",
+                    "x1": 0,
+                    "y1": 16,
+                    "x2": 0,
+                    "y2": 48,
+                    "stops": [
+                      [
+                        0,
+                        "#8c9db2"
+                      ],
+                      [
+                        1,
+                        "#34404f"
+                      ]
+                    ]
+                  },
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.2
+                  }
+                },
+                {
+                  "type": "circle",
+                  "cx": 40,
+                  "cy": 28,
+                  "r": 4,
+                  "fill": "@color.accent"
+                }
+              ]
+            }
           ],
-          "integrity": "@Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
-          "label": "Port nacelle"
+          "zones": [
+            {
+              "id": "hull",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "label": "Hull"
+            },
+            {
+              "id": "port_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "label": "Port nacelle"
+            },
+            {
+              "id": "starboard_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "label": "Starboard nacelle"
+            }
+          ],
+          "glows": [
+            {
+              "id": "engine_p",
+              "x": 13,
+              "y": 12,
+              "r": 9,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            },
+            {
+              "id": "engine_s",
+              "x": 67,
+              "y": 12,
+              "r": 9,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            }
+          ]
         },
-        "starboard_nacelle": {
+        "top": {
+          "viewBox": [
+            0,
+            0,
+            200,
+            100
+          ],
+          "preserveAspect": "xMidYMid meet",
           "layers": [
-            "nacelle_s"
+            {
+              "id": "all",
+              "shapes": [
+                {
+                  "type": "path",
+                  "d": "M 66 8 L 132 8 L 142 16 L 66 16 Z",
+                  "zone": "port_nacelle",
+                  "fill": "#4c5b70",
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.2
+                  }
+                },
+                {
+                  "type": "path",
+                  "d": "M 66 84 L 132 84 L 142 92 L 66 92 Z",
+                  "zone": "starboard_nacelle",
+                  "fill": "#4c5b70",
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.2
+                  }
+                },
+                {
+                  "type": "path",
+                  "d": "M 20 50 L 60 28 L 150 34 L 178 50 L 150 66 L 60 72 Z",
+                  "zone": "hull",
+                  "fill": {
+                    "type": "linear",
+                    "x1": 0,
+                    "y1": 28,
+                    "x2": 0,
+                    "y2": 72,
+                    "stops": [
+                      [
+                        0,
+                        "#8c9db2"
+                      ],
+                      [
+                        1,
+                        "#34404f"
+                      ]
+                    ]
+                  },
+                  "stroke": {
+                    "paint": "@color.accent2",
+                    "width": 1.5
+                  }
+                },
+                {
+                  "type": "circle",
+                  "cx": 157,
+                  "cy": 50,
+                  "r": 5,
+                  "fill": "@color.accent"
+                }
+              ]
+            }
           ],
-          "integrity": "@Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
-          "label": "Starboard nacelle"
-        }
-      },
-      "anchors": {
-        "engine_p": {
-          "pos": [
-            66,
-            10
+          "zones": [
+            {
+              "id": "hull",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "label": "Hull"
+            },
+            {
+              "id": "port_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "label": "Port nacelle"
+            },
+            {
+              "id": "starboard_nacelle",
+              "color": "@color.alert",
+              "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "label": "Starboard nacelle"
+            }
           ],
-          "glow": "@Space.Power:groups.6.pct / 100",
-          "color": "@color.accent2"
-        },
-        "engine_s": {
-          "pos": [
-            66,
-            70
-          ],
-          "glow": "@Space.Power:groups.6.pct / 100",
-          "color": "@color.accent2"
+          "glows": [
+            {
+              "id": "engine_p",
+              "x": 66,
+              "y": 12,
+              "r": 12,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            },
+            {
+              "id": "engine_s",
+              "x": 66,
+              "y": 88,
+              "r": 12,
+              "color": "@color.accent2",
+              "bind": "@Space.Power:groups.6.pct / 100"
+            }
+          ]
         }
       },
       "ansi": [

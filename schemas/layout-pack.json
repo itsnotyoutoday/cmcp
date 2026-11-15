@@ -94,6 +94,125 @@
         "id"
       ]
     },
+    "scenes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "fov_deg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 120,
+            "default": 60
+          },
+          "backdrop": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "stars",
+                  "nebula",
+                  "none"
+                ]
+              },
+              "seed": {
+                "type": "integer"
+              },
+              "density": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "color": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+              }
+            }
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "art": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+                },
+                "propertyNames": {
+                  "pattern": "^[A-Za-z0-9_.-]{1,48}$"
+                }
+              },
+              "default": {
+                "type": "string",
+                "description": "sprite id, or 'marker' for a plain mark"
+              },
+              "min_px": {
+                "type": "number"
+              },
+              "views": {
+                "type": "object",
+                "properties": {
+                  "blend": {
+                    "type": "boolean"
+                  },
+                  "perspective": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "planets": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          },
+          "effects": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "enum": [
+                    "beam",
+                    "torpedo",
+                    "explosion",
+                    "shield_flash",
+                    "flash"
+                  ]
+                },
+                "color": {
+                  "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/color"
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 10000
+                },
+                "width": {
+                  "type": "number"
+                },
+                "size": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "effect"
+              ]
+            },
+            "propertyNames": {
+              "pattern": "^(fire\\.phaser|fire\\.torpedo|hit|hit\\.shield|destroyed)$"
+            }
+          }
+        },
+        "description": "Viewscreen scene composition as data (spec/07.8)"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.-]{0,47}$"
+      }
+    },
     "created": {
       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
     }

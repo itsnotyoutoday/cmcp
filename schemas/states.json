@@ -468,6 +468,9 @@
               "type": {
                 "type": "string"
               },
+              "class": {
+                "type": "string"
+              },
               "iff": {
                 "enum": [
                   "friend",
@@ -475,6 +478,28 @@
                   "neutral",
                   "unknown"
                 ]
+              },
+              "heading": {
+                "type": "object",
+                "properties": {
+                  "az": {
+                    "type": "number"
+                  },
+                  "mark": {
+                    "type": "number"
+                  },
+                  "roll": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "az",
+                  "mark"
+                ]
+              },
+              "size_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             },
             "required": [

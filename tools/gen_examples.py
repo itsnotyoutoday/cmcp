@@ -116,8 +116,7 @@ sensors = {
     "root": col([
         n("label", bind={"text": "'SENSORS  -  ' + upper(%s:name)" % SYS}),
         row([
-            n("viewscreen", id="view", bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2},
-              fallback=["label"]),
+            n("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
             n("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
               on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, fallback=["contact-picker", "table"]),
         ], weight=1),
@@ -199,7 +198,7 @@ helm = {
     "root": col([
         n("label", bind={"text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"}),
         row([
-            n("viewscreen", id="view", bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
+            n("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
             n("joystick", id="stick", props={"label": "HELM"},
               on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}}},
               layout={"weight": 1}),
@@ -211,38 +210,88 @@ pack = {
     "format": 1, "id": "fspace-std", "version": "1.0.0",
     "title": "Frontier Space standard consoles (reference screens)",
     "description": "The five reference screens plus helm. Built-in clients implement the same screens as std.*; this pack replaces them when the server sends it.",
-    "needs": {"proto": 1, "widgets": {"textport": 1, "label": 1, "bar": 1, "bar-list": 1, "table": 1, "button": 1, "slider": 1,
-                                       "contact-picker": 1, "group-picker": 1, "team-assigner": 1, "schematic": 1, "graph": 1}},
+    "needs": {"proto": 1},
     "tokens": {"color.bg": "#06080c", "color.panel": "#0e1218", "color.text": "#e8e0d0", "color.dim": "#7a8a9a",
                "color.accent": "#ff9900", "color.accent2": "#33ccff", "color.ok": "#66dd88", "color.warn": "#ffcc33", "color.alert": "#ff3030"},
     "screens": {"operations": operations, "sensors": sensors, "power": power, "tactical": tactical, "damage": damage, "helm": helm},
+    "scenes": {"main": {
+        "fov_deg": 60,
+        "backdrop": {"kind": "stars", "seed": 4711, "density": 0.35, "color": "@color.dim"},
+        "contacts": {"art": {"marauder": "marauder", "Marauder": "marauder"}, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
+        "planets": {"model": "planet-m", "params": {"lit": 0.7}},
+        "effects": {
+            "fire.phaser": {"effect": "beam", "color": "@color.warn", "duration_ms": 400, "width": 2},
+            "fire.torpedo": {"effect": "torpedo", "color": "@color.accent2", "duration_ms": 1500},
+            "hit.shield": {"effect": "shield_flash", "color": "@color.accent2", "duration_ms": 500},
+            "hit": {"effect": "flash", "color": "@color.alert", "duration_ms": 300},
+            "destroyed": {"effect": "explosion", "color": "@color.accent", "duration_ms": 2500, "size": 1.0}}}},
     "sprites": {},
 }
+def grad(y1, y2, c1, c2):
+    return {"type": "linear", "x1": 0, "y1": y1, "x2": 0, "y2": y2, "stops": [[0, c1], [1, c2]]}
+
+
+def dmg(sysname):
+    return "1 - @Space.Damage.Stat:systems.%s.cur / @Space.Damage.Stat:systems.%s.max" % (sysname, sysname)
+
+
+HULLDMG = "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max"
+ZONES = [
+    {"id": "hull", "color": "@color.alert", "tint": HULLDMG, "label": "Hull"},
+    {"id": "port_nacelle", "color": "@color.alert", "tint": dmg("Port_Nacelle"), "label": "Port nacelle"},
+    {"id": "starboard_nacelle", "color": "@color.alert", "tint": dmg("Starboard_Nacelle"), "label": "Starboard nacelle"},
+]
+POWER = "@Space.Power:groups.6.pct / 100"
 marauder = {
-    "format": 1, "id": "marauder", "kind": "ship", "viewBox": [200, 80],
-    "layers": [
-        {"id": "hull", "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z", "fill": "@color.panel", "stroke": {"color": "@color.accent2", "width": 1.5}},
-        {"id": "pylon", "d": "M 92 22 L 104 22 L 104 14 L 92 14 Z M 92 58 L 104 58 L 104 66 L 92 66 Z", "fill": "@color.panel", "stroke": {"color": "@color.dim", "width": 1}},
-        {"id": "nacelle_p", "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z", "fill": "@color.ok", "stroke": {"color": "@color.accent2", "width": 1.5}},
-        {"id": "nacelle_s", "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z", "fill": "@color.ok", "stroke": {"color": "@color.accent2", "width": 1.5}},
-        {"id": "bridge", "d": "M 150 34 L 164 38 L 164 42 L 150 46 Z", "fill": "@color.accent", "glow": {"color": "@color.accent", "radius": 3}},
-    ],
-    "zones": {
-        "hull": {"layers": ["hull", "pylon", "bridge"], "integrity": "@Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max", "label": "Hull"},
-        "port_nacelle": {"layers": ["nacelle_p"], "integrity": "@Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max", "label": "Port nacelle"},
-        "starboard_nacelle": {"layers": ["nacelle_s"], "integrity": "@Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max", "label": "Starboard nacelle"},
-    },
-    "anchors": {
-        "engine_p": {"pos": [66, 10], "glow": "@Space.Power:groups.6.pct / 100", "color": "@color.accent2"},
-        "engine_s": {"pos": [66, 70], "glow": "@Space.Power:groups.6.pct / 100", "color": "@color.accent2"},
-    },
+    "format": 1, "id": "marauder", "kind": "ship", "size_m": 120, "view": "side",
+    "views": {
+        "side": {
+            "viewBox": [0, 0, 200, 80], "preserveAspect": "xMidYMid meet",
+            "layers": [
+                {"id": "pylons", "shapes": [
+                    {"type": "polygon", "points": [92, 22, 104, 22, 104, 14, 92, 14], "fill": "@color.panel", "stroke": {"paint": "@color.dim", "width": 1}},
+                    {"type": "polygon", "points": [92, 58, 104, 58, 104, 66, 92, 66], "fill": "@color.panel", "stroke": {"paint": "@color.dim", "width": 1}}]},
+                {"id": "nacelles", "shapes": [
+                    {"type": "path", "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z", "zone": "port_nacelle", "fill": grad(6, 14, "#6a7a8c", "#2c3748"),
+                     "stroke": {"paint": "@color.accent2", "width": 1.5, "join": "round"}},
+                    {"type": "path", "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z", "zone": "starboard_nacelle", "fill": grad(66, 74, "#6a7a8c", "#2c3748"),
+                     "stroke": {"paint": "@color.accent2", "width": 1.5, "join": "round"}}]},
+                {"id": "hull", "shapes": [
+                    {"type": "path", "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z", "zone": "hull", "fill": grad(22, 58, "#8c9db2", "#34404f"),
+                     "stroke": {"paint": "@color.accent2", "width": 1.5, "join": "round"}},
+                    {"type": "ellipse", "cx": 100, "cy": 40, "rx": 34, "ry": 7, "fill": "none", "stroke": {"paint": "@color.dim", "width": 0.8}},
+                    {"type": "path", "d": "M 150 34 A 16 6 0 0 1 164 38 L 164 42 A 16 6 0 0 1 150 46 Z", "fill": "@color.accent"}]}],
+            "zones": ZONES,
+            "glows": [{"id": "engine_p", "x": 66, "y": 10, "r": 12, "color": "@color.accent2", "bind": POWER},
+                      {"id": "engine_s", "x": 66, "y": 70, "r": 12, "color": "@color.accent2", "bind": POWER}]},
+        "front": {
+            "viewBox": [0, 0, 80, 60], "preserveAspect": "xMidYMid meet",
+            "layers": [{"id": "all", "shapes": [
+                {"type": "rect", "x": 4, "y": 8, "w": 18, "h": 8, "rx": 3, "zone": "port_nacelle", "fill": "#4c5b70", "stroke": {"paint": "@color.accent2", "width": 1}},
+                {"type": "rect", "x": 58, "y": 8, "w": 18, "h": 8, "rx": 3, "zone": "starboard_nacelle", "fill": "#4c5b70", "stroke": {"paint": "@color.accent2", "width": 1}},
+                {"type": "ellipse", "cx": 40, "cy": 32, "rx": 22, "ry": 16, "zone": "hull", "fill": grad(16, 48, "#8c9db2", "#34404f"),
+                 "stroke": {"paint": "@color.accent2", "width": 1.2}},
+                {"type": "circle", "cx": 40, "cy": 28, "r": 4, "fill": "@color.accent"}]}],
+            "zones": ZONES,
+            "glows": [{"id": "engine_p", "x": 13, "y": 12, "r": 9, "color": "@color.accent2", "bind": POWER},
+                      {"id": "engine_s", "x": 67, "y": 12, "r": 9, "color": "@color.accent2", "bind": POWER}]},
+        "top": {
+            "viewBox": [0, 0, 200, 100], "preserveAspect": "xMidYMid meet",
+            "layers": [{"id": "all", "shapes": [
+                {"type": "path", "d": "M 66 8 L 132 8 L 142 16 L 66 16 Z", "zone": "port_nacelle", "fill": "#4c5b70", "stroke": {"paint": "@color.accent2", "width": 1.2}},
+                {"type": "path", "d": "M 66 84 L 132 84 L 142 92 L 66 92 Z", "zone": "starboard_nacelle", "fill": "#4c5b70", "stroke": {"paint": "@color.accent2", "width": 1.2}},
+                {"type": "path", "d": "M 20 50 L 60 28 L 150 34 L 178 50 L 150 66 L 60 72 Z", "zone": "hull", "fill": grad(28, 72, "#8c9db2", "#34404f"),
+                 "stroke": {"paint": "@color.accent2", "width": 1.5}},
+                {"type": "circle", "cx": 157, "cy": 50, "r": 5, "fill": "@color.accent"}]}],
+            "zones": ZONES,
+            "glows": [{"id": "engine_p", "x": 66, "y": 12, "r": 12, "color": "@color.accent2", "bind": POWER},
+                      {"id": "engine_s", "x": 66, "y": 88, "r": 12, "color": "@color.accent2", "bind": POWER}]}},
     "ansi": [
         "      \x1b[36m▄▄▄▄▄▄▄▄▄▄\x1b[0m",
         "  \x1b[36m▄▄▄\x1b[0m\x1b[37m▀▀▀▀▀▀▀▀▀▀▀▀\x1b[36m▄▄\x1b[0m",
         " \x1b[37m▐████████████████▌\x1b[33m■\x1b[0m",
         "  \x1b[36m▀▀▀\x1b[0m\x1b[37m▄▄▄▄▄▄▄▄▄▄▄▄\x1b[36m▀▀\x1b[0m",
-        "      \x1b[36m▀▀▀▀▀▀▀▀▀▀\x1b[0m",
-    ],
+        "      \x1b[36m▀▀▀▀▀▀▀▀▀▀\x1b[0m"],
 }
 pack["sprites"]["marauder"] = marauder
 pack_path = os.path.join(EX, "packs", "fspace-std", "pack.json")
@@ -446,25 +495,22 @@ msg("Cobra.Server", "evennia", {"proto": [1], "server": "Evennia", "game": "CMCP
 msg("Cobra.Server", "cobramush", {"proto": [1], "server": "CobraMUSH", "game": "Frontier Space", "build": "7.0.0", "max": 65536})
 msg("Cobra.Hello", "squatclient", {
     "proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144,
-    "render": {"kind": "webgl", "color": "truecolor", "fps": 60},
-    "widgets": {w: 1 for w in ("textport", "label", "bar", "bar-list", "list", "table", "gauge", "graph", "lights", "button", "toggle", "slider",
-                               "joystick", "radar", "scope", "schematic", "viewscreen", "contact-picker", "team-assigner", "group-picker")},
-    "screens": ["std.sensors", "std.power", "std.tactical", "std.damage", "std.operations", "std.helm"],
+    "render": {"kind": "gpu", "fps": 60},
+    "widgets": {"scope": 1, "lights": 1},
     "themes": ["tng", "soft", "romulan", "klingon", "tos", "ferengi", "ops"], "theme": "tng",
     "audio": {"play": True, "formats": ["ogg", "wav"], "recipes": True, "voices": 16},
     "packs": {"formats": [1], "inline": True, "https": True, "cache": [{"id": "fspace-std", "version": "0.9.0", "sha256": "0" * 64}]}})
 msg("Cobra.Hello", "gtf", {
     "proto": 1, "client": {"name": "gtf", "version": "0.0.2", "kind": "tty"}, "max": 65536,
-    "render": {"kind": "cell", "color": "truecolor"},
-    "widgets": {w: 1 for w in ("textport", "label", "bar", "bar-list", "list", "table", "gauge", "graph", "button", "slider", "radar", "contact-picker", "group-picker", "team-assigner", "schematic")},
-    "screens": ["std.sensors", "std.power", "std.damage", "std.operations"], "themes": ["plain"], "theme": "plain",
+    "render": {"kind": "cell"},
+    "themes": ["plain"], "theme": "plain",
     "audio": {"play": False}, "packs": {"formats": [1], "inline": True, "https": True}})
 msg("Cobra.Hello", "squatter", {
     "proto": 1, "client": {"name": "squatterd", "version": "0.4.0", "kind": "squatter"}, "max": 65536,
-    "widgets": {w: 1 for w in ("textport", "label", "bar", "table", "button", "contact-picker")},
+    "render": {"kind": "gpu"}, "widgets": {"scope": 1},
     "audio": {"play": True, "formats": ["ogg"]},
-    "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"textport": 1, "radar": 1, "schematic": 1}},
-              {"id": "dev-cd34", "kind": "tty", "role": "viewer", "widgets": {"textport": 1, "table": 1}}]})
+    "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"scope": 1}},
+              {"id": "dev-cd34", "kind": "tty", "role": "viewer"}]})
 
 COMMANDS = [
     {"name": "dmg.assign", "consoles": ["operations"], "mutating": True, "text": "dmg assign {team}={system}", "status": "live-verified",
@@ -567,6 +613,9 @@ msg("Cobra.Reply", "not-available", {"id": 21, "ok": False, "err": "not_availabl
 msg("Cobra.Reply", "ship-on-ai", {"id": 22, "ok": False, "err": "ship_on_ai", "hint": "This ship is under AI control. Take it back with: ai off", "hint_cmd": "ai off"})
 msg("Cobra.Reply", "stale-ship", {"id": 23, "ok": False, "err": "stale_ship", "hint": "You boarded another ship; the command was for the old one."})
 msg("Cobra.Event", "red-alert", {"type": "alert", "level": "red", "text": "Red alert!", "t": 1794674000000})
+msg("Cobra.Event", "fire-phaser", {"type": "fire", "data": {"kind": "phaser", "from": "self", "to": 17, "mount": "Fore_Phaser_1"}, "t": 1794674004000})
+msg("Cobra.Event", "hit-shield", {"type": "hit", "data": {"cid": "self", "shield": True, "facing": "port", "strength": 0.7}, "t": 1794674004100})
+msg("Cobra.Event", "destroyed", {"type": "destroyed", "data": {"cid": 17}, "t": 1794674009000})
 msg("Cobra.Pack.Get", "std", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA})
 msg("Cobra.Pack.Data", "part1", {"id": "fspace-std", "version": "1.0.0", "sha256": PACK_SHA, "part": 1, "parts": 3, "data": "eyJmb3JtYXQiOjEs"})
 msg("Cobra.Pack.Cancel", "std", {"id": "fspace-std", "sha256": PACK_SHA})
@@ -606,9 +655,10 @@ msg("Space.Tractor", "full", data(1, {"power_pct": 100, "integrity_pct": 100, "d
 msg("Space.Tractor", "delta", data(2, {"lock": {"cid": 17, "name": "UFP40EA1"}}, False))
 AU = 149597870700.0
 msg("Space.Contacts", "full", data(1, {"contacts": {
-    "3": {"cid": 3, "name": "Vulcan", "bearing": {"az": 333, "mark": 22}, "rel": {"az": 271, "mark": -27}, "distance_m": 394044000.0, "distance_text": "394044km", "facing": "lP:la"},
+    "3": {"cid": 3, "name": "Vulcan", "bearing": {"az": 333, "mark": 22}, "rel": {"az": 271, "mark": -27}, "distance_m": 394044000.0, "distance_text": "394044km", "facing": "lP:la", "type": "Planet", "class": "M"},
     "5": {"cid": 5, "name": "40 Eridani A", "bearing": {"az": 94, "mark": 33}, "rel": {"az": 166, "mark": -4}, "distance_m": 0.87 * AU, "distance_text": "0.87AU", "facing": "-A:LP"},
-    "17": {"cid": 17, "name": "UFP40EA1", "bearing": {"az": 108, "mark": 22}, "rel": {"az": 152, "mark": 3}, "distance_m": 1.09 * AU, "distance_text": "1.09AU", "facing": "-a:hP"},
+    "17": {"cid": 17, "name": "UFP40EA1", "bearing": {"az": 108, "mark": 22}, "rel": {"az": 152, "mark": 3}, "distance_m": 1.09 * AU, "distance_text": "1.09AU", "facing": "-a:hP",
+            "type": "Ship", "class": "Marauder", "iff": "friend", "size_m": 120, "heading": {"az": 20, "mark": 0, "roll": 0}},
     "15": {"cid": 15, "name": "UFPTRukh", "bearing": {"az": 337, "mark": 26}, "rel": {"az": 265, "mark": -28}, "distance_m": 775968000.0, "distance_text": "775968km", "facing": "lP:LA"},
     "11": {"cid": 11, "name": "AST5716", "bearing": {"az": 258, "mark": -89}, "rel": {"az": 0, "mark": 60}, "distance_m": 797.8, "distance_text": "797.8m", "facing": "AF:AS"}}}, True))
 msg("Space.Contacts", "delta", data(2, {"contacts": {"11": {"distance_m": 640.2, "distance_text": "640.2m"}, "15": None}}, False))

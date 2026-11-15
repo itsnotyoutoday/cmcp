@@ -5,6 +5,7 @@ reference helpers against them, so a disagreement means either the vector or the
     python3 tools/gen_conformance.py && python3 tools/validate.py
 """
 import json
+import math
 import os
 import sys
 
@@ -480,4 +481,50 @@ RS.append({"name": "odd-height-pads-transparent", "w": 2, "h": 3, "palette": ["#
 RS.append({"name": "bad-rle-too-few", "w": 2, "h": 2, "palette": ["#000000"], "rle": rle([(3, 0)]), "error": True})
 RS.append({"name": "bad-rle-too-many", "w": 2, "h": 2, "palette": ["#000000"], "rle": rle([(255, 0)]), "error": True})
 dump("raster.json", {"description": "Raster sprite decoding and half-block cell mapping (spec/07.4, 07.5). 'cells' is rows of [glyph, fg, bg] with null for the terminal's default colour.", "vectors": RS})
+dump("sprite-parity.json", {
+    "description": "Cross-renderer checks for the vector sprite examples/packs/fspace-std/sprites/marauder.json (spec/07.2). Every renderer (gtf's internal/raster, SquatClient's Canvas2D path) MUST draw each named view at width = 2 x viewBox width, height = 2 x viewBox height, after resolving @token colours with 'tokens', and meet the metrics: coverage within +-0.03 absolute, every bbox edge within +-6 px, tint_red_shift >= min (every zone tinted 1.0 makes the covered pixels clearly redder), glow_brighten >= min (every glow at 1.0 adds light). The numbers were measured with gtf's rasteriser (tools/sprite_metrics). Anti-aliasing and glow falloff may differ; these bounds are loose on purpose.",
+    "sprite": "examples/packs/fspace-std/sprites/marauder.json",
+    "tokens": {"color.bg": "#06080c", "color.panel": "#0e1218", "color.text": "#e8e0d0", "color.dim": "#7a8a9a", "color.accent": "#ff9900",
+               "color.accent2": "#33ccff", "color.ok": "#66dd88", "color.warn": "#ffcc33", "color.alert": "#ff3030"},
+    "views": [
+        {"view": "side", "w": 400, "h": 160, "coverage": 0.3536, "bbox": [39, 10, 356, 149], "tint_red_shift_min": 100, "glow_brighten_min": 2.0},
+        {"view": "front", "w": 160, "h": 120, "coverage": 0.3115, "bbox": [7, 15, 152, 96], "tint_red_shift_min": 100, "glow_brighten_min": 2.0},
+        {"view": "top", "w": 400, "h": 200, "coverage": 0.3153, "bbox": [38, 15, 357, 184], "tint_red_shift_min": 100, "glow_brighten_min": 2.0}]})
+ALL3 = ["front", "side", "rear"]
+VW = {
+    "description": "Viewscreen rules (spec/07.7): which view of a multi-view sprite to draw, optional cross-fade weights, apparent size, and forward projection. 'az' is the aspect azimuth: degrees clockwise from the target's bow to the observer (0 sees the front, 90 its starboard side, 180 its rear); 'el' is the observer's elevation above the target's plane. 'expect' for select is [view, mirror_horizontally].",
+    "select": [
+        {"name": "head-on", "available": ALL3, "az": 0, "el": 0, "expect": ["front", False]},
+        {"name": "starboard-side", "available": ALL3, "az": 90, "el": 0, "expect": ["side", False]},
+        {"name": "port-side-mirrors", "available": ALL3, "az": 270, "el": 0, "expect": ["side", True]},
+        {"name": "tail-on", "available": ALL3, "az": 180, "el": 0, "expect": ["rear", False]},
+        {"name": "tie-picks-smaller-angle", "available": ALL3, "az": 45, "el": 0, "expect": ["front", False]},
+        {"name": "slightly-past-tie", "available": ALL3, "az": 46, "el": 0, "expect": ["side", False]},
+        {"name": "quarter-view-used-when-present", "available": ALL3 + ["front-quarter", "rear-quarter"], "az": 45, "el": 0, "expect": ["front-quarter", False]},
+        {"name": "quarter-port-mirrors", "available": ALL3 + ["front-quarter", "rear-quarter"], "az": 315, "el": 0, "expect": ["front-quarter", True]},
+        {"name": "rear-quarter-port", "available": ALL3 + ["front-quarter", "rear-quarter"], "az": 225, "el": 0, "expect": ["rear-quarter", True]},
+        {"name": "from-above-uses-top", "available": ALL3 + ["top"], "az": 90, "el": 75, "expect": ["top", False]},
+        {"name": "top-threshold", "available": ALL3 + ["top"], "az": 90, "el": 60, "expect": ["top", False]},
+        {"name": "just-below-top-threshold", "available": ALL3 + ["top"], "az": 90, "el": 59, "expect": ["side", False]},
+        {"name": "from-below-without-bottom-falls-through", "available": ALL3 + ["top"], "az": 0, "el": -80, "expect": ["front", False]},
+        {"name": "single-view-always", "available": ["side"], "az": 180, "el": 0, "expect": ["side", False]}],
+    "blend": [
+        {"name": "exact-angle-no-blend", "available": ALL3, "az": 90, "expect": [["side", 1.0]]},
+        {"name": "midway", "available": ALL3, "az": 45, "expect": [["front", 0.5], ["side", 0.5]]},
+        {"name": "port-quarter-turn", "available": ALL3, "az": 300, "expect": [["side", 2 / 3], ["front", 1 / 3]]},
+        {"name": "single-view", "available": ["side"], "az": 10, "expect": [["side", 1.0]]}],
+    "apparent_fraction": [
+        {"name": "ordinary", "size_m": 120, "distance_m": 5000, "expect": (120 / 5000) / (2 * math.tan(math.radians(30)))},
+        {"name": "far-clamps-to-minimum", "size_m": 120, "distance_m": 1e7, "expect": 0.01},
+        {"name": "near-clamps-to-maximum", "size_m": 120, "distance_m": 50, "expect": 0.8},
+        {"name": "wide-fov-smaller", "size_m": 120, "distance_m": 5000, "fov_deg": 90, "expect": (120 / 5000) / (2 * math.tan(math.radians(45)))}],
+    "project": [
+        {"name": "dead-ahead", "rel_az": 0, "rel_mark": 0, "visible": True, "x": 0.5, "y": 0.5},
+        {"name": "right-15", "rel_az": 15, "rel_mark": 0, "visible": True, "x": 0.5 + math.tan(math.radians(15)) / (2 * math.tan(math.radians(30))), "y": 0.5},
+        {"name": "left-15", "rel_az": 345, "rel_mark": 0, "visible": True, "x": 0.5 - math.tan(math.radians(15)) / (2 * math.tan(math.radians(30))), "y": 0.5},
+        {"name": "up-10", "rel_az": 0, "rel_mark": 10, "visible": True, "x": 0.5, "y": 0.5 - math.tan(math.radians(10)) / (2 * math.tan(math.radians(30)) * 0.5625)},
+        {"name": "outside-fov", "rel_az": 40, "rel_mark": 0, "visible": False},
+        {"name": "behind", "rel_az": 180, "rel_mark": 0, "visible": False},
+        {"name": "above-vertical-fov", "rel_az": 0, "rel_mark": 30, "visible": False}]}
+dump("views.json", VW)
 print("conformance written")

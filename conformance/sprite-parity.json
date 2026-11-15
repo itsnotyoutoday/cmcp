@@ -1,0 +1,59 @@
+{
+ "description": "Cross-renderer checks for the vector sprite examples/packs/fspace-std/sprites/marauder.json (spec/07.2). Every renderer (gtf's internal/raster, SquatClient's Canvas2D path) MUST draw each named view at width = 2 x viewBox width, height = 2 x viewBox height, after resolving @token colours with 'tokens', and meet the metrics: coverage within +-0.03 absolute, every bbox edge within +-6 px, tint_red_shift >= min (every zone tinted 1.0 makes the covered pixels clearly redder), glow_brighten >= min (every glow at 1.0 adds light). The numbers were measured with gtf's rasteriser (tools/sprite_metrics). Anti-aliasing and glow falloff may differ; these bounds are loose on purpose.",
+ "sprite": "examples/packs/fspace-std/sprites/marauder.json",
+ "tokens": {
+  "color.bg": "#06080c",
+  "color.panel": "#0e1218",
+  "color.text": "#e8e0d0",
+  "color.dim": "#7a8a9a",
+  "color.accent": "#ff9900",
+  "color.accent2": "#33ccff",
+  "color.ok": "#66dd88",
+  "color.warn": "#ffcc33",
+  "color.alert": "#ff3030"
+ },
+ "views": [
+  {
+   "view": "side",
+   "w": 400,
+   "h": 160,
+   "coverage": 0.3536,
+   "bbox": [
+    39,
+    10,
+    356,
+    149
+   ],
+   "tint_red_shift_min": 100,
+   "glow_brighten_min": 2.0
+  },
+  {
+   "view": "front",
+   "w": 160,
+   "h": 120,
+   "coverage": 0.3115,
+   "bbox": [
+    7,
+    15,
+    152,
+    96
+   ],
+   "tint_red_shift_min": 100,
+   "glow_brighten_min": 2.0
+  },
+  {
+   "view": "top",
+   "w": 400,
+   "h": 200,
+   "coverage": 0.3153,
+   "bbox": [
+    38,
+    15,
+    357,
+    184
+   ],
+   "tint_red_shift_min": 100,
+   "glow_brighten_min": 2.0
+  }
+ ]
+}

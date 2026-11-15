@@ -42,17 +42,8 @@
       "properties": {
         "kind": {
           "enum": [
-            "webgl",
             "cell",
-            "none"
-          ]
-        },
-        "color": {
-          "enum": [
-            "truecolor",
-            "256",
-            "16",
-            "mono"
+            "gpu"
           ]
         },
         "fps": {
@@ -61,17 +52,18 @@
       },
       "required": [
         "kind"
-      ]
+      ],
+      "description": "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."
     },
     "widgets": {
-      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
-    },
-    "screens": {
-      "type": "array",
-      "items": {
-        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
       },
-      "description": "built-in screens the client implements without a pack (std.*)"
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      }
     },
     "themes": {
       "type": "array",

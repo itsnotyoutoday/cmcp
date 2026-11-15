@@ -8,13 +8,11 @@
       "kind": "squatter"
     },
     "max": 65536,
+    "render": {
+      "kind": "gpu"
+    },
     "widgets": {
-      "textport": 1,
-      "label": 1,
-      "bar": 1,
-      "table": 1,
-      "button": 1,
-      "contact-picker": 1
+      "scope": 1
     },
     "audio": {
       "play": true,
@@ -28,19 +26,13 @@
         "kind": "gui",
         "role": "operator",
         "widgets": {
-          "textport": 1,
-          "radar": 1,
-          "schematic": 1
+          "scope": 1
         }
       },
       {
         "id": "dev-cd34",
         "kind": "tty",
-        "role": "viewer",
-        "widgets": {
-          "textport": 1,
-          "table": 1
-        }
+        "role": "viewer"
       }
     ]
   }

@@ -1,12 +1,13 @@
 {
   "format": 1,
-  "description": "The v1 widget vocabulary. props: name -> {type, required, doc}; events: what on{} may bind; fallback: the chain a client uses when it lacks the widget.",
+  "description": "The v1 widget vocabulary. props: name -> {type, required, doc}; events: what on{} may bind; fallback: the chain a client uses when it lacks the widget. 'core': true widgets MUST be implemented by every CMCP v1 client that has a renderer; the others are optional and advertised in Cobra.Hello.widgets.",
   "widgets": {
     "textport": {
       "props": {},
       "events": [],
       "doc": "The player's real text pane. Exactly one per screen; never covered; the client always draws it.",
-      "fallback": []
+      "fallback": [],
+      "core": true
     },
     "label": {
       "props": {
@@ -19,7 +20,8 @@
         }
       },
       "events": [],
-      "fallback": []
+      "fallback": [],
+      "core": true
     },
     "bar": {
       "props": {
@@ -43,7 +45,8 @@
       "events": [],
       "fallback": [
         "label"
-      ]
+      ],
+      "core": true
     },
     "bar-list": {
       "props": {
@@ -65,7 +68,8 @@
       ],
       "fallback": [
         "list"
-      ]
+      ],
+      "core": true
     },
     "list": {
       "props": {
@@ -84,7 +88,8 @@
         "click",
         "select"
       ],
-      "fallback": []
+      "fallback": [],
+      "core": true
     },
     "table": {
       "props": {
@@ -109,7 +114,8 @@
       ],
       "fallback": [
         "list"
-      ]
+      ],
+      "core": true
     },
     "gauge": {
       "props": {
@@ -127,7 +133,8 @@
       "events": [],
       "fallback": [
         "bar"
-      ]
+      ],
+      "core": true
     },
     "graph": {
       "props": {
@@ -151,7 +158,8 @@
       "events": [],
       "fallback": [
         "bar"
-      ]
+      ],
+      "core": true
     },
     "lights": {
       "props": {
@@ -167,7 +175,8 @@
       },
       "events": [],
       "doc": "decorative status lights; clients MAY draw nothing",
-      "fallback": []
+      "fallback": [],
+      "core": false
     },
     "button": {
       "props": {
@@ -185,7 +194,8 @@
       "events": [
         "click"
       ],
-      "fallback": []
+      "fallback": [],
+      "core": true
     },
     "toggle": {
       "props": {
@@ -203,7 +213,8 @@
       ],
       "fallback": [
         "button"
-      ]
+      ],
+      "core": true
     },
     "slider": {
       "props": {
@@ -230,7 +241,8 @@
       "output": "$value is the new number",
       "fallback": [
         "button"
-      ]
+      ],
+      "core": true
     },
     "joystick": {
       "props": {
@@ -243,7 +255,8 @@
         "release"
       ],
       "output": "$value is {yaw,pitch,throttle} each -1..1 (throttle 0..1)",
-      "fallback": []
+      "fallback": [],
+      "core": true
     },
     "radar": {
       "props": {
@@ -265,7 +278,8 @@
       "fallback": [
         "contact-picker",
         "table"
-      ]
+      ],
+      "core": true
     },
     "scope": {
       "props": {
@@ -284,7 +298,8 @@
       "fallback": [
         "radar",
         "contact-picker"
-      ]
+      ],
+      "core": false
     },
     "schematic": {
       "props": {
@@ -303,24 +318,26 @@
       "fallback": [
         "bar-list"
       ],
-      "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone"
+      "doc": "draws a sprite (spec/07); zones bind to data; click gives the zone",
+      "core": true
     },
     "viewscreen": {
       "props": {
+        "scene": {
+          "type": "string",
+          "required": true,
+          "doc": "id of a scene in the pack's scenes map"
+        },
         "contacts": {
           "type": "object"
-        },
-        "backdrop": {
-          "type": "string"
         },
         "heading": {
           "type": "object"
         }
       },
       "events": [],
-      "fallback": [
-        "label"
-      ]
+      "fallback": [],
+      "core": true
     },
     "contact-picker": {
       "props": {
@@ -338,7 +355,8 @@
       "output": "$value is the contact cid",
       "fallback": [
         "table"
-      ]
+      ],
+      "core": true
     },
     "team-assigner": {
       "props": {
@@ -356,7 +374,8 @@
       "output": "$value is {team, system}",
       "fallback": [
         "table"
-      ]
+      ],
+      "core": true
     },
     "group-picker": {
       "props": {
@@ -374,7 +393,8 @@
       "output": "$value is the group id",
       "fallback": [
         "list"
-      ]
+      ],
+      "core": true
     }
   }
 }

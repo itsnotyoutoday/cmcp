@@ -153,6 +153,43 @@ def walk_node(n, label, cmds):
         walk_node(ch, label, cmds)
 
 
+def check_sprite(sp, label):
+    """Cross-checks the schema cannot express: expressions parse, zone tags refer to zones, views share zone/glow ids."""
+    bodies = dict(sp.get("views", {}))
+    if sp.get("layers"):
+        bodies["_default"] = sp
+    ids = None
+    for vname, b in bodies.items():
+        zids = {z["id"] for z in b.get("zones", [])}
+        gids = {g["id"] for g in b.get("glows", [])}
+        for z in b.get("zones", []):
+            if "tint" in z:
+                check_expr(z["tint"], "%s view %s zone %s" % (label, vname, z["id"]))
+        for g in b.get("glows", []):
+            if "bind" in g:
+                check_expr(g["bind"], "%s view %s glow %s" % (label, vname, g["id"]))
+
+        def tags(shape):
+            if shape.get("zone"):
+                yield shape["zone"]
+            for ch in shape.get("children", []):
+                for t in tags(ch):
+                    yield t
+
+        for ly in b.get("layers", []):
+            for sh in ly["shapes"]:
+                for t in tags(sh):
+                    if t not in zids:
+                        fail("%s view %s: shape tagged with unknown zone %s" % (label, vname, t))
+        ok()
+        if ids is None:
+            ids = (zids, gids)
+        elif (zids, gids) != ids:
+            fail("%s: views must share zone and glow ids (%s differs)" % (label, vname))
+    if sp.get("view") and sp["view"] not in sp.get("views", {}):
+        fail("%s: default view %s does not exist" % (label, sp["view"]))
+
+
 cmds = {c["name"] for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))}
 for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "pack.json"))):
     pk = load(p)
@@ -174,17 +211,33 @@ for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "pack.jso
             ok()
         walk_node(scr["root"], "%s %s" % (label, sid), cmds)
     for sid, sp in pk.get("sprites", {}).items():
-        for zname, z in sp.get("zones", {}).items():
-            if "integrity" in z:
-                check_expr(z["integrity"], "%s sprite %s zone %s" % (label, sid, zname))
-            for lid in z["layers"]:
-                if lid not in [l["id"] for l in sp.get("layers", [])]:
-                    fail("%s sprite %s zone %s: no layer %s" % (label, sid, zname, lid))
-        for aname, a in sp.get("anchors", {}).items():
-            if "glow" in a:
-                check_expr(a["glow"], "%s sprite %s anchor %s" % (label, sid, aname))
+        check_sprite(sp, "%s sprite %s" % (label, sid))
+    for scn_id, scn in pk.get("scenes", {}).items():
+        for tname, art in scn.get("contacts", {}).get("art", {}).items():
+            if art not in pk.get("sprites", {}):
+                fail("%s scene %s: contact art %s names sprite %s that the pack does not carry" % (label, scn_id, tname, art))
+            else:
+                ok()
+        for ek, eff in scn.get("effects", {}).items():
+            if eff.get("color", "#000000").startswith("@") and eff["color"][1:] not in pk.get("tokens", {}):
+                fail("%s scene %s effect %s: unknown token %s" % (label, scn_id, ek, eff["color"]))
+    def vs_nodes(n, out):
+        if n["widget"] == "viewscreen":
+            out.append(n)
+        for ch in n.get("children", []):
+            vs_nodes(ch, out)
+    for sid, scr in pk["screens"].items():
+        vs = []
+        vs_nodes(scr["root"], vs)
+        for n in vs:
+            sc_id = (n.get("props") or {}).get("scene")
+            if sc_id not in pk.get("scenes", {}):
+                fail("%s screen %s: viewscreen names scene %r that the pack does not define" % (label, sid, sc_id))
+            else:
+                ok()
 for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sprites", "*.json"))):
     check("sprite.json", load(p), os.path.relpath(p, ROOT))
+    check_sprite(load(p), os.path.relpath(p, ROOT))
 for p in sorted(glob.glob(os.path.join(ROOT, "examples", "recipes", "*.json"))):
     check("sound-recipe.json", load(p), os.path.relpath(p, ROOT))
 for p in sorted(glob.glob(os.path.join(ROOT, "examples", "packs", "*", "sound-pack.json")) + glob.glob(os.path.join(ROOT, "assets", "sounds", "sound-pack.json"))):
@@ -375,6 +428,41 @@ def run_conformance():
                 ok()
             else:
                 fail("%s: unexpected decode error" % label)
+    # sprite-parity.json: structure only (measuring needs a renderer); the sprite must define every named view
+    sp = load(os.path.join(cdir, "sprite-parity.json"))
+    spr = load(os.path.join(ROOT, sp["sprite"]))
+    for v in sp["views"]:
+        vb = spr["views"][v["view"]]["viewBox"]
+        if v["w"] != int(vb[2]) * 2 or v["h"] != int(vb[3]) * 2:
+            fail("sprite-parity:%s size is not 2 x viewBox" % v["view"])
+        else:
+            ok()
+    # views.json
+    vv = load(os.path.join(cdir, "views.json"))
+    for v in vv["select"]:
+        got = ref.select_view(v["available"], v["az"], v["el"])
+        if list(got) != v["expect"]:
+            fail("views:select:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    for v in vv["blend"]:
+        got = [(n, round(w, 6)) for n, w in ref.blend_views(v["available"], v["az"])]
+        if [list(x) for x in got] != [[n, round(w, 6)] for n, w in v["expect"]]:
+            fail("views:blend:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    for v in vv["apparent_fraction"]:
+        got = ref.apparent_fraction(v["size_m"], v["distance_m"], v.get("fov_deg", 60.0))
+        if abs(got - v["expect"]) > 1e-6:
+            fail("views:size:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    for v in vv["project"]:
+        x, y, vis = ref.project(v["rel_az"], v["rel_mark"], v.get("fov_deg", 60.0), v.get("aspect", 0.5625))
+        if vis != v["visible"] or (vis and (abs(x - v["x"]) > 1e-4 or abs(y - v["y"]) > 1e-4)):
+            fail("views:project:%s got %r expected %r" % (v["name"], (x, y, vis), v))
+        else:
+            ok()
     # malformed.json (frame level)
     for v in load(os.path.join(cdir, "malformed.json"))["vectors"]:
         got = ref.split_frames(bytes.fromhex(v["hex"].replace(" ", "")), max_len=v.get("max", ref.DEFAULT_MAX))
