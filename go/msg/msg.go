@@ -571,6 +571,8 @@ type ContextEntry struct {
 	MannedBy  string    `json:"manned_by,omitempty"`
 	TTLS      float64   `json:"ttl_s,omitempty"` // the client removes the context by itself after this many seconds
 	Theme     string    `json:"theme,omitempty"`
+	// Ambient false: the client does not show the ship-wide alert ambience (6.17.1) on this context's screen.
+	Ambient *bool `json:"ambient,omitempty"`
 }
 
 // DefaultPriority returns the priority of an entry: explicit, else by kind.

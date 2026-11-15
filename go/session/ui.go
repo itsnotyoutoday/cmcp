@@ -1,6 +1,7 @@
 package session
 
 import (
+	"github.com/itsnotyoutoday/cmcp/ambient"
 	"github.com/itsnotyoutoday/cmcp/notice"
 	"github.com/itsnotyoutoday/cmcp/pulse"
 	"time"
@@ -153,6 +154,10 @@ type UI struct {
 	// Pulse is the red-alert pulse as of the last Tick (see SetPulse). For a cell client Tick marks the UI dirty on
 	// every phase flip; a gpu client calls Client.Pulse(now) per frame.
 	Pulse pulse.State
+
+	// Ambient is the ship-wide alert ambience as of the last Tick (see SetAmbient): the frame edge, roles and hue to
+	// show on EVERY screen aboard (the active context may opt out with ambient false).
+	Ambient ambient.Look
 	// Pending counts commands sent and not yet answered.
 	Pending int
 }

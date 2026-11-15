@@ -2,11 +2,14 @@ package session
 
 import (
 	"testing"
+	"time"
 
+	"github.com/itsnotyoutoday/cmcp/ambient"
 	"github.com/itsnotyoutoday/cmcp/fetch"
 	"github.com/itsnotyoutoday/cmcp/msg"
 	"github.com/itsnotyoutoday/cmcp/notice"
 	"github.com/itsnotyoutoday/cmcp/pulse"
+	"github.com/itsnotyoutoday/cmcp/shake"
 )
 
 func TestNoticeLifecycle(t *testing.T) {
@@ -53,5 +56,42 @@ func TestPulseRestartsOnAlertChange(t *testing.T) {
 	c.Tick(t0.Add(1100e6))
 	if c.UI().Rev == r {
 		t.Fatal("phase flip must dirty the UI")
+	}
+}
+
+func TestHitShakeAndAmbient(t *testing.T) {
+	c := NewClient(Config{Name: "t", Version: "1", Kind: "tui"})
+	c.SetShake(&ShakeConfig{Class: "cell", Tuning: shake.Default()})
+	c.SetAmbient(&AmbientConfig{Tuning: ambient.Default(), RecolourMode: "edge", ThemeEdge: "#ff7a3a"})
+	c.alert, c.alertSince = "red", t0
+	if l := c.Ambient(t0); l.Edge != "#ff7a3a" {
+		t.Fatal(l)
+	}
+	f := false
+	c.m.OnContext(&msg.Context{Rev: 1, Ship: msg.ContextShip{ID: "s", Epoch: 1}, Op: "push", Context: &msg.ContextEntry{Key: "room:x", Kind: "room", ID: "x", Screen: "std.command", Ambient: &f}}, t0)
+	if l := c.Ambient(t0); l.Edge != "" {
+		t.Fatal("context opted out", l)
+	}
+	hit := func(now time.Time, data map[string]any) {
+		c.mu.Lock()
+		c.onHit(now, &msg.Event{Type: "hit", Data: data})
+		c.mu.Unlock()
+	}
+	hit(t0, map[string]any{"cid": "other", "strength": 1.0})
+	if c.Shake(t0).Active {
+		t.Fatal("not our ship")
+	}
+	hit(t0, map[string]any{"cid": "self", "strength": 1.0, "facing": "port"})
+	if st := c.Shake(t0.Add(150e6)); !st.Active || st.Step != [2]int{-1, 0} || st.Index != 1 {
+		t.Fatal(st)
+	}
+	r := c.UI().Rev
+	c.Tick(t0.Add(50e6))
+	c.Tick(t0.Add(150e6))
+	if c.UI().Rev == r {
+		t.Fatal("cell step must dirty the UI")
+	}
+	if c.Shake(t0.Add(time.Second)).Active {
+		t.Fatal("shake over")
 	}
 }

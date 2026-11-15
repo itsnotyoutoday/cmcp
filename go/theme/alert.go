@@ -3,7 +3,9 @@ package theme
 import (
 	"encoding/json"
 
+	"github.com/itsnotyoutoday/cmcp/ambient"
 	"github.com/itsnotyoutoday/cmcp/pulse"
+	"github.com/itsnotyoutoday/cmcp/shake"
 )
 
 // Pulse is a theme's alert_pulse tuning (19.3) with defaults applied; see package pulse.
@@ -129,4 +131,21 @@ func AlertPlan(alert, mode string, calm, reduced bool, alertMS int, pulseOn bool
 		set = "yellow"
 	}
 	return AlertPlanResult{Set: set, Roles: EdgeRoles, EaseMS: ease, Pulse: run}
+}
+
+// Ambient is a theme's alert_ambient tuning and HitShake its hit_shake tuning, defaults applied.
+type (
+	Ambient  = ambient.Tuning
+	HitShake = shake.Tuning
+)
+
+func parseInto[T interface{ Validate() error }](def T, raw any) (T, error) {
+	if raw == nil {
+		return def, nil
+	}
+	b, _ := json.Marshal(raw)
+	if err := json.Unmarshal(b, &def); err != nil {
+		return def, err
+	}
+	return def, def.Validate()
 }

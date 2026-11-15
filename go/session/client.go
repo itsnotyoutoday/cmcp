@@ -164,6 +164,7 @@ type Client struct {
 	alertSince  time.Time
 	pulseCfg    *PulseConfig
 	shownPulse  pulse.State
+	fx          fxState
 	shownNotice *notice.Notice
 
 	snap  *UI
@@ -594,6 +595,7 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 			c.events = c.events[len(c.events)-MaxEvents:]
 		}
 		ev := *m
+		c.onHit(now, m)
 		c.note(Note{Kind: NoteEvent, Event: &ev})
 		c.dirty()
 	case *msg.ScanReport:
@@ -770,6 +772,9 @@ func (c *Client) Tick(now time.Time) {
 		c.dirty()
 	}
 	if c.tickPulse(now) {
+		c.dirty()
+	}
+	if c.tickFx(now) {
 		c.dirty()
 	}
 	if c.state != StateReady {
@@ -1065,6 +1070,7 @@ func (c *Client) UI() *UI {
 		Scans:   copyScans(c.scans),
 		Notice:  c.shownNotice,
 		Pulse:   c.shownPulse,
+		Ambient: c.fx.shownLook,
 	}
 	for _, p := range c.m.Store().Packages() {
 		if info, ok := c.m.Store().Info(p); ok && info.HaveLast {

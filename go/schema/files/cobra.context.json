@@ -107,6 +107,11 @@
         "manned_by": {
           "type": "string"
         },
+        "ambient": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: the client does not show the ship-wide alert ambience (6.17) on this context's screen (for example an away scene on a planet where the ship's alert is not relevant)"
+        },
         "ttl_s": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -193,6 +198,11 @@
           },
           "manned_by": {
             "type": "string"
+          },
+          "ambient": {
+            "type": "boolean",
+            "default": true,
+            "description": "false: the client does not show the ship-wide alert ambience (6.17) on this context's screen (for example an away scene on a planet where the ship's alert is not relevant)"
           },
           "ttl_s": {
             "type": "number",

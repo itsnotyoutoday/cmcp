@@ -7,6 +7,8 @@ package theme
 
 import (
 	"fmt"
+	"github.com/itsnotyoutoday/cmcp/ambient"
+	"github.com/itsnotyoutoday/cmcp/shake"
 	"math"
 	"regexp"
 	"sort"
@@ -119,6 +121,9 @@ type Pack struct {
 	// tuning with defaults (red alert pulses by default).
 	AlertRecolour string
 	AlertPulse    Pulse
+	// AlertAmbient is alert_ambient (ship-wide ambience, 6.17.1) and HitShake hit_shake (6.18), defaults applied.
+	AlertAmbient Ambient
+	HitShake     HitShake
 	// AlertMS is motion.alert_ms (default 800); Calm is motion.calm (default 0.4).
 	AlertMS int
 	Calm    float64
@@ -257,6 +262,13 @@ func Parse(raw []byte) (*Pack, error) {
 			return nil, &Error{KindSchema, []string{err.Error()}}
 		}
 		p.AlertPulse = pp
+	}
+	var perr error
+	if p.AlertAmbient, perr = parseInto(ambient.Default(), doc["alert_ambient"]); perr != nil {
+		return nil, &Error{KindSchema, []string{perr.Error()}}
+	}
+	if p.HitShake, perr = parseInto(shake.Default(), doc["hit_shake"]); perr != nil {
+		return nil, &Error{KindSchema, []string{perr.Error()}}
 	}
 	p.AlertMS, p.Calm = 800, 0.4
 	if m, ok := doc["motion"].(map[string]any); ok {
