@@ -1,7 +1,10 @@
 package pack
 
 import (
+	"bytes"
+
 	"encoding/json"
+	"github.com/itsnotyoutoday/cmcp/internal/stdpack"
 	"math"
 	"os"
 	"path/filepath"
@@ -287,5 +290,23 @@ func TestSpriteParityBuiltinFiles(t *testing.T) {
 		if _, err := parseSprite("x", raw, Tokens{}); err != nil {
 			t.Errorf("%s: %v", f, err)
 		}
+	}
+}
+
+func TestBuiltinIsGeneratedFromReferencePacks(t *testing.T) {
+	want, err := stdpack.Build("../../examples/packs/fspace-std/pack.json", "../../examples/packs/fspace-crew/pack.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(want, stdPackJSON) {
+		t.Fatal("pack/builtin/std.json is stale: run `go run ./cmd/genstd` in go/ and commit")
+	}
+	for _, id := range stdpack.Required {
+		if Builtin("std."+id) == nil {
+			t.Errorf("missing built-in screen std.%s", id)
+		}
+	}
+	if len(BuiltinScreenIDs()) != 14 {
+		t.Errorf("%d built-in screens, want 14: %v", len(BuiltinScreenIDs()), BuiltinScreenIDs())
 	}
 }
