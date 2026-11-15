@@ -1,9 +1,6 @@
 __pycache__/
 *.pyc
 .venv/
-# Player-supplied third-party audio never belongs in this repository (spec/09 section 9.8):
+# Player-supplied third-party audio never belongs in this repository (spec/09, bring-your-own sounds):
 sounds-local/
 local-sounds/
-*.wav
-*.mp3
-*.flac
