@@ -1,6 +1,7 @@
 package session
 
 import (
+	"github.com/itsnotyoutoday/cmcp/notice"
 	"time"
 
 	"github.com/itsnotyoutoday/cmcp/msg"
@@ -143,6 +144,10 @@ type UI struct {
 	Sounds []SoundRequest
 	// Scans holds the latest Space.Scan.Report per mode and contact (key "passive/17", see ScanKey); cleared on a ship hop.
 	Scans map[string]msg.ScanReport
+
+	// Notice is the one-line notice to show (pack downloads, accepted packs, warnings); nil when none. It follows
+	// the last Tick/Notify time; Client.Notice(now) is exact.
+	Notice *notice.Notice
 	// Pending counts commands sent and not yet answered.
 	Pending int
 }

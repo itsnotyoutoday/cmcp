@@ -12,6 +12,7 @@ import (
 	"github.com/itsnotyoutoday/cmcp/data"
 	"github.com/itsnotyoutoday/cmcp/frame"
 	"github.com/itsnotyoutoday/cmcp/msg"
+	"github.com/itsnotyoutoday/cmcp/notice"
 )
 
 // TelnetEvent is a change of the state of telnet option 201 (GMCP).
@@ -69,7 +70,9 @@ type Config struct {
 	// ThemeClasses lists the render classes to fetch theme files for (a peer set such as a squatter bridge
 	// serves several); empty means the class of Render.Kind.
 	ThemeClasses []string
-	PrefetchAll  bool
+	// PackConsent is the pack_consent setting: always (default) | ask | never (fetch.Consent*).
+	PackConsent string
+	PrefetchAll bool
 	// NoContext: do not announce the context stack in Hello (the client implements it; set only to test the
 	// server's console-only path).
 	NoContext bool
@@ -150,12 +153,14 @@ type Client struct {
 	lastCmd map[string]time.Time
 	cmdWin  []time.Time
 
-	events  []msg.Event
-	alert   string
-	cache   map[string]bool // sha256 of packs held or announced as usable
-	avail   map[string]bool // pack ids whose screens are loaded
-	wanted  map[string]bool // sha256 already reported as wanted
-	lastNow time.Time
+	events      []msg.Event
+	alert       string
+	cache       map[string]bool // sha256 of packs held or announced as usable
+	avail       map[string]bool // pack ids whose screens are loaded
+	wanted      map[string]bool // sha256 already reported as wanted
+	lastNow     time.Time
+	notices     notice.Queue
+	shownNotice *notice.Notice
 
 	snap  *UI
 	scans map[string]msg.ScanReport
@@ -755,6 +760,9 @@ func (c *Client) Tick(now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.lastNow = now
+	if c.tickNotices(now) {
+		c.dirty()
+	}
 	if c.state != StateReady {
 		return
 	}
@@ -1046,6 +1054,7 @@ func (c *Client) UI() *UI {
 		Sounds:  append([]SoundRequest(nil), c.out.Sounds...),
 		Pending: len(c.pend),
 		Scans:   copyScans(c.scans),
+		Notice:  c.shownNotice,
 	}
 	for _, p := range c.m.Store().Packages() {
 		if info, ok := c.m.Store().Info(p); ok && info.HaveLast {

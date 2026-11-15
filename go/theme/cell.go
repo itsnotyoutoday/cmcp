@@ -155,7 +155,11 @@ func parseCell(v any) (*Cell, error) {
 	return &c, nil
 }
 
-// ContentArea is the rectangle [x, y, w, h] in cells left after the margins, the nav column and the input line.
+// NoticeRows is the height of the notice line at the top of the cell screen (6.16); the content area starts below it.
+const NoticeRows = 1
+
+// ContentArea is the rectangle [x, y, w, h] in cells left after the notice line, the margins, the nav column and
+// the input line.
 func (c *Cell) ContentArea(cols, rows int) [4]int {
 	navw := 0
 	if c.Nav != nil && len(c.Nav.Items) > 0 {
@@ -168,7 +172,8 @@ func (c *Cell) ContentArea(cols, rows int) [4]int {
 		}
 	}
 	x := c.Margin.Left + navw
-	return [4]int{x, c.Margin.Top, cols - x - c.Margin.Right, rows - 1 - c.Margin.Top - c.Margin.Bottom}
+	y := NoticeRows + c.Margin.Top
+	return [4]int{x, y, cols - x - c.Margin.Right, rows - 1 - y - c.Margin.Bottom}
 }
 
 // MaxCols is the width cap of the side textport in cells: cell.port.max_cols, else the given gpu port.max_cols.
