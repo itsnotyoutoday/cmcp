@@ -8,6 +8,7 @@ from common import zone_list
 import screens as S
 import planets
 import fed, klingon, romulan, ferengi
+import layouts
 
 OUT = os.path.abspath(os.path.join(HERE, ".."))
 SIZE = {"cruiser": 300, "frigate": 150, "scout": 70, "warbird": 280, "freighter": 220, "marauder": 120, "station": 2000}
@@ -42,7 +43,7 @@ EMPIRES = {
         id="fspace-klingon", title="Frontier Space: Karath Hegemony consoles (Klingon-like)", theme="klingon", mod=klingon,
         classes=["cruiser", "frigate", "scout", "station"],
         labels=[("Battlecruiser", "cruiser"), ("Cruiser", "cruiser"), ("Frigate", "frigate"), ("Scout", "scout"), ("Station", "station")],
-        flagship="cruiser", sound=("fspace-klingon-sounds", "1.0.0"), era="klingon", flip=True,
+        flagship="cruiser", sound=("fspace-klingon-sounds", "1.0.0"), era="klingon",
         tokens=tokens(**{"color.bg": "#050102", "color.panel": "#240709", "color.text": "#e8dcc0", "color.dim": "#8a8d93", "color.accent": "#c9a84c", "color.accent2": "#e63946",
                          "color.ok": "#9bc36a", "color.warn": "#ffd24a", "color.alert": "#ff2a2a", "font.body": "Teko", "font.title": "Teko", "radius": 0, "stroke": 2,
                          "color.engine": "#ff6a2a", "color.impulse": "#ffb03a"}),
@@ -84,7 +85,7 @@ EMPIRES = {
         t=dict(operations="Operations Ledger", power="Power Accounts", damage="Damage Assessment", sensors="Market Sensors", tactical="Armament Ledger", helm="Helm", transporter="Transport Pads",
                hatch="HATCH", to_transporter="OPEN TRANSPORT PADS", main100="MAIN 100%", aux100="AUX 100%", teams="REPAIR CREWS", stats="Cost of damage",
                weapons="Armament", shields="Shield facings", fire="FIRE PULSE CANNONS", torp_short="SLUG", helm_label="HELM", pads="Transport pads", destinations="Counterparties",
-               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="CLOSE THE DEAL", progress="Transfer progress"),
+               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="TRANSFER", progress="Transfer progress"),
         ops_extra=[S.sect("CARGO AND FUEL"), S.N("bar-list", id="fuel", props={"label": "Tanks"}, bind={"rows": "@Space.Fuel:tanks"}, layout={"weight": 1})]),
 }
 
@@ -214,6 +215,7 @@ def make_pack(key, e):
     for cls in e["classes"]:
         parts, zones, glows = e["mod"].make(cls)
         pack["sprites"][cls] = build(cls, "station" if cls == "station" else "ship", SIZE[cls], parts, zone_list(zones), glows, default="side")
+    layouts.apply(pack, key)
     pack["sprites"].update(planets.all_planets(e["atmo"]))
     pack["sprites"]["transporter-pad"] = pad_sprite(e["pad"])
     return pack
