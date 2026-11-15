@@ -328,7 +328,7 @@ func (b *builder) node(m map[string]any, depth int, path string) (*Node, error) 
 	if on, ok := m["on"].(map[string]any); ok {
 		n.On = map[string][]Action{}
 		for ev, av := range on {
-			if known && !hasEvent(def, ev) {
+			if known && !hasEvent(def, ev) && !fallbackHasEvent(n.Fallback, ev) {
 				return nil, bad("widget %s has no event %q", n.Widget, ev)
 			}
 			var list []any
@@ -448,4 +448,15 @@ func checkScene(id string, sc map[string]any, p *Pack, tk Tokens) error {
 		}
 	}
 	return nil
+}
+
+// fallbackHasEvent reports whether any fallback widget of a node declares ev: a node may carry the
+// events of the widget that replaces it (a joystick node mapping helm-controls events, spec 6.5).
+func fallbackHasEvent(fallback []string, ev string) bool {
+	for _, f := range fallback {
+		if d, ok := catalog[f]; ok && hasEvent(d, ev) {
+			return true
+		}
+	}
+	return false
 }

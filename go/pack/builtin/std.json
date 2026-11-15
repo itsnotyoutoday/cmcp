@@ -2553,6 +2553,16 @@
         "widget": "viewscreen"
        },
        {
+        "bind": {
+         "bearing": "@Space.Nav:bearing",
+         "contacts": "@Space.Contacts:contacts",
+         "selected": "$ui.cid",
+         "speed_mps": "@Space.Nav:speed_mps",
+         "warp": "@Space.Nav:warp"
+        },
+        "fallback": [
+         "helm-controls"
+        ],
         "id": "stick",
         "layout": {
          "weight": 1
@@ -2565,6 +2575,51 @@
            "yaw": "=$value.yaw"
           },
           "cmd": "helm.stick"
+         },
+         "course": [
+          {
+           "args": {
+            "cid": "=$value"
+           },
+           "cmd": "nav.plot_to"
+          }
+         ],
+         "dock": {
+          "args": {
+           "cid": "=$value"
+          },
+          "cmd": "helm.dock"
+         },
+         "engage": {
+          "args": {
+           "mode": "=$value"
+          },
+          "cmd": "nav.engage"
+         },
+         "heading": {
+          "args": {
+           "az": "=$value.az",
+           "mark": "=$value.mark"
+          },
+          "cmd": "helm.heading"
+         },
+         "speed": {
+          "args": {
+           "pct": "=$value"
+          },
+          "cmd": "helm.speed"
+         },
+         "stop": {
+          "cmd": "helm.stop"
+         },
+         "undock": {
+          "cmd": "helm.undock"
+         },
+         "warp": {
+          "args": {
+           "factor": "=$value"
+          },
+          "cmd": "helm.warp"
          }
         },
         "props": {
