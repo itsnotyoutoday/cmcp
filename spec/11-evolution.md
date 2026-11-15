@@ -48,3 +48,7 @@ A deprecated field, package, command or widget keeps working for at least two re
 ## 11.6 Change log
 
 - **Draft 1 (2026-11-14)**: first edition: framing, handshake, planes, commands, catalogue, packs, art, delivery, audio (events, staging, recipes, era maps), security, ships.
+
+## 11.x Reserved extension: scripted themes (jailed remote Lua)
+
+Theme packs (chapter 19) are data. Anything a data theme cannot express (procedural art, per-frame logic, bespoke widgets) is reserved for a **future** tier: a **jailed remote Lua** script bound to the scene and widget API, delivered, hashed and consented separately, under the limits of chapter 10. It is **not part of this edition**; v1 clients do not run remote code (chapter 10), and a theme pack never embeds code. When it arrives it will be a separate pack kind, so a data theme keeps working unchanged.

@@ -25,6 +25,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `screens` | map screen id → screen (6.2). |
 | `sprites` | inline sprites (chapter 7). |
 | `scenes` | viewscreen scene definitions (7.8): backdrop, contact art, view blending, effects |
+| `theme` | `{id, version?}`: the theme pack this layout pack was designed for; a hint with the standing of `suggest_theme` (19.9). |
 | `sound_pack` | which sound pack this ship/empire uses; also see 9.4 for an inline `sounds` map. |
 
 ## 6.2 Screens
@@ -104,6 +105,7 @@ Fallbacks apply only to **optional** widgets (`joystick`, `scope`, `lights`) and
   2. if the player's setting **"use the ship's theme"** is on: `Console.theme`, then `Console.ship.theme`, then the screen's `suggest_theme`;
   3. the client's default theme.
   The setting defaults to **off** (the player's own choice wins); a client MUST NOT change the theme because of a suggestion unless the setting is on.
+- A theme may also be **deployed over the protocol** as a theme pack (`kind: "theme"`, chapter 19): data only, hashed, cached and consented like any pack, with the fallback chain pack → built-in of the same id → `plain`.
 - Sounds follow the same rule for the **era** (9.8): the era is chosen like the theme.
 
 ## 6.7 Tokens

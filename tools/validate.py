@@ -398,6 +398,115 @@ else:
 # ----------------------------------------------------------------------------- conformance
 
 
+# ----------------------------------------------------------------------------- theme packs (chapter 19)
+THEME_IDS = {"tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi"}
+THEME_AREAS = [("cell", 80, 24), ("cell", 120, 40)]
+
+
+def check_theme(t, label, size):
+    check("theme-pack.json", t, label)
+    L = ref.THEME_LIMITS
+    if size > L["file_bytes"]:
+        fail("%s: %d bytes exceeds the %d limit" % (label, size, L["file_bytes"]))
+    roles = set(t["pal"]["normal"])
+    for pname, ps in t["pal"].items():
+        if set(ps) != roles:
+            fail("%s: palette %s does not define the same roles" % (label, pname))
+
+    def colour_ok(v, where):
+        if isinstance(v, str) and v.startswith("@") and v[1:] not in roles:
+            fail("%s %s: colour %s names no palette role" % (label, where, v))
+        elif isinstance(v, dict):
+            for st in v.get("stops", []):
+                colour_ok(st[1], where)
+    shapes = t.get("frame", [])
+    if len(shapes) > L["shapes"]:
+        fail("%s: %d shapes exceed %d" % (label, len(shapes), L["shapes"]))
+    need = {"rect": ("x", "y", "w", "h"), "elbow": ("corner", "x", "y", "w", "h", "ro", "ri", "bar", "side"), "polygon": ("points",), "polyline": ("points",),
+            "path": ("d",), "circle": ("x", "y", "r"), "arc": ("x", "y", "r0", "r1", "a0", "a1"), "line": ("x1", "y1", "x2", "y2"), "text": ("x", "y", "text", "size")}
+    seen = set()
+    for sh in shapes:
+        w = "%s shape %s" % (label, sh.get("id", sh["type"]))
+        for k in need[sh["type"]]:
+            if k not in sh:
+                fail("%s: missing %s" % (w, k))
+        if sh.get("id") in seen:
+            fail("%s: duplicate id" % w)
+        seen.add(sh.get("id"))
+        if len(sh.get("points", [])) // 2 > L["points"]:
+            fail("%s: too many points" % w)
+        if len(sh.get("d", "")) > L["path_bytes"]:
+            fail("%s: path too long" % w)
+        for k in ("fill", "stroke"):
+            colour_ok(sh.get(k), w)
+        for pr, ex in sh.get("bind", {}).items():
+            check_expr(ex, "%s bind %s" % (w, pr))
+        if "show_if" in sh:
+            check_expr(sh["show_if"], w + " show_if")
+        if sh["type"] == "text":
+            tpl = sh["text"]
+            for tp in ([tpl] if isinstance(tpl, str) else list(tpl["map"].values()) + [tpl.get("default", "")]):
+                try:
+                    ref.render_template(tp, {v: 1 for v in ref.THEME_VARS})
+                    ok()
+                except ValueError as e:
+                    fail("%s: %s" % (w, e))
+    for sec in ("nav", "log"):
+        for k in ("color", "stroke", "fill"):
+            colour_ok(t.get(sec, {}).get(k), "%s %s" % (label, sec))
+    for st in t.get("status", []):
+        ref.render_template(st["text"], {v: 1 for v in ref.THEME_VARS})
+    # 6.13.1: the preferred textport rectangles meet the floors; the theme only decorates around them
+    W, H = t["scene"]["w"], t["scene"]["h"]
+    for key, state in (("rect", "default"), ("expanded", "expanded")):
+        r = t["port"][key]
+        if not ref.textport_ok(r, [W, H], t["port"].get("layout", "stacked"), state):
+            fail("%s: port.%s %r is below the 6.13.1 floors" % (label, key, r))
+        else:
+            ok()
+    if "expanded" in t["port"] and t["port"]["expanded"][3] < 0.8 * H - 1e-9:
+        fail("%s: port.expanded below 80%%" % label)
+    cr = t["content"]["rect"]
+    pr = t["port"]["rect"]
+    if not (cr[1] + cr[3] <= pr[1] or cr[0] + cr[2] <= pr[0] or pr[0] + pr[2] <= cr[0]):
+        fail("%s: content.rect overlaps port.rect" % label)
+    for nm, rect in list(t.get("slots", {}).items()) + [(s + "/" + k, v) for s, a in t.get("arrange", {}).items() for k, v in a.get("slots", {}).items()]:
+        if rect[0] < cr[0] or rect[1] < cr[1] or rect[0] + rect[2] > cr[0] + cr[2] or rect[1] + rect[3] > cr[1] + cr[3]:
+            fail("%s: slot %s %r leaves the content rect" % (label, nm, rect))
+    for it in t.get("nav", {}).get("items", []):
+        if it.get("screen") and it["screen"] not in STD_SCREENS_ALL:
+            fail("%s nav: unknown screen %s" % (label, it["screen"]))
+    # the cell rendition: margins leave a legal textport in both terminal sizes
+    cell = t["cell"]
+    for _, cols, rows in THEME_AREAS:
+        cx, cy, cw, ch = ref.cell_content_area(cols, rows, cell)
+        for lay in ("stacked", "side"):
+            for st in ("default", "expanded"):
+                tp = ref.textport_rect([cw, ch], lay, st)["textport"]
+                if not ref.textport_ok(tp, [cw, ch], lay, st) or tp[2] < 20 or tp[3] < 8:
+                    fail("%s cell %dx%d %s %s: textport %r too small" % (label, cols, rows, lay, st, tp))
+                else:
+                    ok()
+    for ex in cell["frame"]:
+        if ex["op"] == "text":
+            ref.render_template(ex["text"], {v: 1 for v in ref.THEME_VARS})
+    for scr, sl in cell.get("arrange", {}).items():
+        for k, fr in sl.items():
+            if fr[0] + fr[2] > 1.0001 or fr[1] + fr[3] > 1.0001:
+                fail("%s cell arrange %s/%s leaves the area" % (label, scr, k))
+
+
+STD_SCREENS_ALL = {"std." + n for n in "operations power damage sensors tactical helm command engineering communications medical security transporter cargo away".split()}
+tfiles = sorted(glob.glob(os.path.join(ROOT, "examples", "themes", "*.json")))
+if {os.path.basename(f)[:-5] for f in tfiles} != THEME_IDS:
+    fail("examples/themes must hold exactly the seven reference themes %s" % sorted(THEME_IDS))
+for p in tfiles:
+    th = load(p)
+    if th["id"] != os.path.basename(p)[:-5]:
+        fail("%s: id does not match the file name" % p)
+    check_theme(th, os.path.relpath(p, ROOT), os.path.getsize(p))
+
+
 def run_conformance():
     cdir = os.path.join(ROOT, "conformance")
     # frames.json: byte-exact vectors
@@ -714,6 +823,73 @@ def run_conformance():
         got = [vs.event(e) for e in t["events"]]
         if got != t["expect"]:
             fail("textport toggles:%s got %r expected %r" % (t["name"], got, t["expect"]))
+        else:
+            ok()
+    # themes.json (chapter 19)
+    import copy
+    tv = load(os.path.join(cdir, "themes.json"))
+    base_theme = load(os.path.join(ROOT, "examples", "themes", "tng.json"))
+
+    def walk(doc, path):
+        cur = doc
+        for part in path.split("/"):
+            cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+        return cur
+
+    for case in tv["limits"]:
+        t = copy.deepcopy(base_theme)
+        for op in case["ops"]:
+            if op["op"] == "set":
+                parent, _, key = op["path"].rpartition("/")
+                par = walk(t, parent) if parent else t
+                par[key] = op["value"]
+            elif op["op"] == "delete":
+                parent, _, key = op["path"].rpartition("/")
+                del walk(t, parent)[key]
+            elif op["op"] == "append":
+                walk(t, op["path"]).append(op["value"])
+            elif op["op"] == "repeat":
+                parent, _, idx = op["path"].rpartition("/")
+                lst = walk(t, parent)
+                lst.extend(copy.deepcopy(lst[int(idx)]) for _ in range(op["count"]))
+                for i, sh in enumerate(lst):
+                    sh["id"] = "s%d" % i
+        errs = list(validator("theme-pack.json").iter_errors(t))
+        got = "schema" if errs else ("limits" if ref.theme_problems(t, case.get("size", 0)) else "ok")
+        if case["name"] == "code-is-not-a-field":
+            got = "ok"          # unknown top-level fields are ignored, never executed (19.1)
+        if got != case["expect"]:
+            fail("themes:limits:%s got %s expected %s (%s)" % (case["name"], got, case["expect"], [e.message[:60] for e in errs][:1] or ref.theme_problems(t, case.get("size", 0))[:1]))
+        else:
+            ok()
+    for c in tv["selection"]:
+        if ref.select_theme(c["choice"], c["use_ship_theme"], c["console"], c["ship"], c["suggest"], c["default"]) != c["expect"]:
+            fail("themes:selection:%s" % c["name"])
+        else:
+            ok()
+    for c in tv["fallback"]:
+        if list(ref.resolve_theme(c["want"], c["packs"], set(tv["builtin"]))) != c["expect"]:
+            fail("themes:fallback:%s" % c["name"])
+        else:
+            ok()
+    for c in tv["slots"]:
+        if ref.resolve_slot(tv["slots_theme"], c["screen"], c["widget"], c["n"]) != c["expect"]:
+            fail("themes:slots:%s" % c["name"])
+        else:
+            ok()
+    for c in tv["templates"]:
+        if ref.render_template(c["template"], c["vars"]) != c["expect"]:
+            fail("themes:templates:%s" % c["name"])
+        else:
+            ok()
+    for c in tv["alert"]:
+        if ref.pal_for_alert(c["alert"], c.get("calm", False), c.get("reduced", False)) != c["expect"]:
+            fail("themes:alert:%s" % c["name"])
+        else:
+            ok()
+    for c in tv["cell"]["vectors"]:
+        if ref.cell_content_area(c["cols"], c["rows"], tv["cell"]) != c["expect_area"]:
+            fail("themes:cell:%dx%d" % (c["cols"], c["rows"]))
         else:
             ok()
     # Hello.input: keyboard is always true

@@ -94,6 +94,21 @@
         "id"
       ]
     },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "the theme pack this layout pack looks best in (19.9): a suggestion with the same standing as a screen's suggest_theme"
+    },
     "scenes": {
       "type": "object",
       "additionalProperties": {

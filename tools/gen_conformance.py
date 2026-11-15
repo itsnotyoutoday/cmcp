@@ -894,6 +894,71 @@ dump("textport.json", {
         {"name": "expanded-survives-console-switch-and-screen-off", "start_collapsed": False, "events": ["log_toggle", "console_switch", "screen_toggle", "screen_toggle"], "expect": ["expanded", "expanded", "off", "expanded"]},
         {"name": "start-collapsed-begins-off", "start_collapsed": True, "events": ["data", "context_push", "screen_toggle"], "expect": ["off", "off", "default"]},
         {"name": "theme-change-keeps-state", "start_collapsed": False, "events": ["log_toggle", "theme_change", "context_pop"], "expect": ["expanded", "expanded", "expanded"]}]})
+
+# ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
+_big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
+THEMES = {
+    "description": "Theme packs (chapter 19). `limits`: each case mutates examples/themes/tng.json (ops: set `path` to `value`, append to a list, or repeat an element) and expects `ok`, `schema` (rejected by theme-pack.json) or `limits` (schema-valid but rejected by the client's checks). `selection`: 6.6 precedence. `fallback`: pack status per theme id and the theme the client ends up with (never an error: the built-in of the same id, then plain). `slots`: slot resolution (arrange slot, generic slot of that class, first-of-kind). `templates`: text templates and by-maps. `alert`: palette set and easing. `cell`: the content area the cell renderer leaves inside the theme's margins and nav column, and the minimum textport at 80x24 and 120x40.",
+    "limits": [
+        {"name": "base-is-valid", "ops": [], "expect": "ok"},
+        {"name": "257-shapes", "ops": [{"op": "repeat", "path": "frame/0", "count": 260}], "expect": "schema"},
+        {"name": "513-points", "ops": [{"op": "append", "path": "frame", "value": _big_poly}], "expect": "schema"},
+        {"name": "path-over-8-kib", "ops": [{"op": "append", "path": "frame", "value": {"type": "path", "d": "M 0 0 " + "L 1 1 " * 1400, "stroke": "@p"}}], "expect": "schema"},
+        {"name": "file-over-256-kib", "size": 262145, "ops": [], "expect": "limits"},
+        {"name": "port-default-below-45-percent", "ops": [{"op": "set", "path": "port/rect", "value": [240, 600, 1340, 300]}], "expect": "limits"},
+        {"name": "port-expanded-below-80-percent", "ops": [{"op": "set", "path": "port/expanded", "value": [240, 300, 1340, 600]}], "expect": "limits"},
+        {"name": "unknown-palette-role", "ops": [{"op": "set", "path": "frame/0/fill", "value": "@z"}], "expect": "limits"},
+        {"name": "role-missing-from-red-set", "ops": [{"op": "delete", "path": "pal/red/k"}], "expect": "schema"},
+        {"name": "bad-bind-expression", "ops": [{"op": "append", "path": "frame", "value": {"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "bind": {"w": "1 +"}}}], "expect": "limits"},
+        {"name": "rect-without-width", "ops": [{"op": "append", "path": "frame", "value": {"type": "rect", "x": 0, "y": 0, "h": 1}}], "expect": "limits"},
+        {"name": "motion-outside-the-closed-set", "ops": [{"op": "append", "path": "frame", "value": {"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "motion": {"kind": "spin", "dur": 1}}}], "expect": "schema"},
+        {"name": "effect-outside-the-closed-set", "ops": [{"op": "set", "path": "effects", "value": {"lensflare": 1}}], "expect": "schema"},
+        {"name": "code-is-not-a-field", "ops": [{"op": "set", "path": "script", "value": "return 1"}], "expect": "ok"}],
+    "selection": [
+        {"name": "explicit-choice-wins", "choice": "tos", "use_ship_theme": True, "console": "klingon", "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "tos"},
+        {"name": "ship-theme-off-ignores-suggestions", "choice": None, "use_ship_theme": False, "console": "klingon", "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "tng"},
+        {"name": "console-then-ship-then-screen", "choice": None, "use_ship_theme": True, "console": None, "ship": "romulan", "suggest": "soft", "default": "tng", "expect": "romulan"},
+        {"name": "screen-suggestion-last", "choice": None, "use_ship_theme": True, "console": None, "ship": None, "suggest": "soft", "default": "tng", "expect": "soft"},
+        {"name": "nothing-suggested-uses-default", "choice": None, "use_ship_theme": True, "console": None, "ship": None, "suggest": None, "default": "tng", "expect": "tng"}],
+    "builtin": ["tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi", "plain"],
+    "fallback": [
+        {"name": "valid-pack-is-used", "want": "klingon", "packs": {"klingon": "ok"}, "expect": ["klingon", "pack"]},
+        {"name": "invalid-pack-falls-back-to-builtin", "want": "klingon", "packs": {"klingon": "invalid"}, "expect": ["klingon", "builtin"]},
+        {"name": "hash-mismatch-counts-as-invalid", "want": "tos", "packs": {"tos": "invalid"}, "expect": ["tos", "builtin"]},
+        {"name": "refused-consent-falls-back", "want": "ferengi", "packs": {"ferengi": "refused"}, "expect": ["ferengi", "builtin"]},
+        {"name": "unknown-theme-without-pack-is-plain", "want": "andorian", "packs": {}, "expect": ["plain", "plain"]},
+        {"name": "unavailable-unknown-theme-is-plain", "want": "andorian", "packs": {"andorian": "unavailable"}, "expect": ["plain", "plain"]},
+        {"name": "a-pack-may-replace-a-builtin", "want": "tng", "packs": {"tng": "ok"}, "expect": ["tng", "pack"]}],
+    "slots_theme": {
+        "slots": {"picture#0": [1, 1, 1, 1], "plot#0": [2, 2, 2, 2], "data#0": [3, 3, 3, 3], "data#1": [4, 4, 4, 4], "controls#0": [5, 5, 5, 5]},
+        "arrange": {"std.sensors": {"slots": {"viewscreen#0": [9, 9, 9, 9], "table#0": [8, 8, 8, 8]}}}},
+    "slots": [
+        {"name": "arrange-slot-wins", "screen": "std.sensors", "widget": "viewscreen", "n": 0, "expect": [9, 9, 9, 9]},
+        {"name": "generic-slot-of-the-class", "screen": "std.damage", "widget": "viewscreen", "n": 0, "expect": [1, 1, 1, 1]},
+        {"name": "radar-is-plot", "screen": "std.damage", "widget": "radar", "n": 0, "expect": [2, 2, 2, 2]},
+        {"name": "second-data-widget", "screen": "std.damage", "widget": "bar-list", "n": 1, "expect": [4, 4, 4, 4]},
+        {"name": "table-on-sensors-uses-arrange", "screen": "std.sensors", "widget": "table", "n": 0, "expect": [8, 8, 8, 8]},
+        {"name": "button-is-controls", "screen": "std.power", "widget": "button", "n": 0, "expect": [5, 5, 5, 5]},
+        {"name": "no-slot-means-flow", "screen": "std.power", "widget": "button", "n": 3, "expect": None},
+        {"name": "textport-is-never-slotted", "screen": "std.power", "widget": "textport", "n": 0, "expect": None}],
+    "templates": [
+        {"name": "filters", "template": "HULL {hull|%d}% SD {sd|%.1f} {mode|upper}", "vars": {"hull": 99.5, "sd": 41153.74, "mode": "sensors"}, "expect": "HULL 100% SD 41153.7 SENSORS"},
+        {"name": "missing-value-is-a-dash", "template": "LOCK {lock}", "vars": {}, "expect": "LOCK -"},
+        {"name": "by-map", "template": {"by": "alert", "map": {"red": "BATTLE STATIONS"}, "default": "READY"}, "vars": {"alert": "red"}, "expect": "BATTLE STATIONS"},
+        {"name": "by-map-default", "template": {"by": "alert", "map": {"red": "BATTLE STATIONS"}, "default": "READY"}, "vars": {"alert": "green"}, "expect": "READY"},
+        {"name": "by-map-templates-nest", "template": {"by": "mode", "map": {"power": "PWR {core|%d}"}, "default": "-"}, "vars": {"mode": "power", "core": 87.4}, "expect": "PWR 87"},
+        {"name": "half-up-rounding", "template": "{core|%d}", "vars": {"core": 2.5}, "expect": "3"}],
+    "alert": [
+        {"name": "green-uses-normal", "alert": "green", "expect": {"set": "normal", "ease_ms": 800}},
+        {"name": "red-eases", "alert": "red", "expect": {"set": "red", "ease_ms": 800}},
+        {"name": "calm-is-slower", "alert": "red", "calm": True, "expect": {"set": "red", "ease_ms": 2000}},
+        {"name": "reduced-motion-is-instant", "alert": "red", "reduced": True, "expect": {"set": "red", "ease_ms": 0}},
+        {"name": "yellow", "alert": "yellow", "expect": {"set": "yellow", "ease_ms": 800}}],
+    "cell": {"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0}, "nav": {"items": [{"label": "A", "role": "p"}], "width": 12, "min_cols": 100},
+             "vectors": [
+                 {"cols": 80, "rows": 24, "expect_area": [0, 1, 80, 21]},
+                 {"cols": 120, "rows": 40, "expect_area": [12, 1, 108, 37]}]}}
+dump("themes.json", THEMES)
 ORIGIN = []
 
 

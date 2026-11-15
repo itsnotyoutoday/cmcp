@@ -127,7 +127,7 @@ common_defs = {
                     "args": {"type": "object"}}, ["pkg"]),
     "signature": obj({"alg": enum("ed25519"), "key": {"$ref": "#/$defs/base64"}, "sig": {"$ref": "#/$defs/base64"}}, ["alg", "key", "sig"]),
     "packref": obj({
-        "id": {"$ref": "#/$defs/id"}, "kind": enum("layout", "sounds", "art"), "version": {"$ref": "#/$defs/semver"},
+        "id": {"$ref": "#/$defs/id"}, "kind": enum("layout", "sounds", "art", "theme"), "version": {"$ref": "#/$defs/semver"},
         "sha256": {"$ref": "#/$defs/sha256"}, "size": {"type": "integer", "minimum": 1},
         "inline": B, "url": {"type": "string", "format": "uri"}, "sig": {"$ref": "#/$defs/signature"},
         "needs": obj({"proto": I})}, ["id", "kind", "version", "sha256", "size"]),
@@ -653,6 +653,7 @@ add("layout-pack", obj({
     "sprites": mp({"$ref": BASE + "sprite.json"}, r"^[a-z][a-z0-9_.-]{0,47}$"),
     "sounds": {"$ref": BASE + "sound-map.json"},
     "sound_pack": obj({"id": c("id"), "version": c("semver")}, ["id"]),
+    "theme": obj({"id": c("id"), "version": c("semver")}, ["id"], desc="the theme pack this layout pack looks best in (19.9): a suggestion with the same standing as a screen's suggest_theme"),
     "scenes": mp(SCENE, r"^[a-z][a-z0-9_.-]{0,47}$"),
     "created": c("ts")}, ["format", "id", "version", "needs", "screens"],
     extra={"$defs": node_defs}), "CMCP layout pack (format 1)")
@@ -709,6 +710,95 @@ files["sprite.json"] = {"$schema": DRAFT, "$id": BASE + "sprite.json", "title": 
                             extra={"anyOf": [{"required": ["layers"]}, {"required": ["views"]}, {"required": ["model"]}, {"required": ["raster"]}, {"required": ["ansi"]}],
                                    "$defs": sprite_defs})}
 index["documents"]["sprite"] = "sprite.json"
+
+# ----------------------------------------------------------------------------- theme pack (chapter 19)
+ROLE = {"type": "string", "pattern": r"^[pstqxrkb]$|^bg$"}
+PALSET = obj({r: SCOLOR for r in ("p", "s", "t", "q", "x", "r", "k", "bg")}, ["p", "s", "t", "q", "x", "r", "k", "bg"],
+             desc="palette roles: p primary, s secondary, t tertiary/dim, q quaternary, x highlight, r warning, k key/text accent, bg background")
+RECT = arr(N, minItems=4, maxItems=4, description="[x, y, w, h]")
+EXPR = {"type": "string", "maxLength": 512, "description": "expression (6.8) over the closed theme locals $t.*"}
+TEMPLATE = {"type": "string", "maxLength": 256}
+TEXT = {"oneOf": [TEMPLATE, obj({"by": enum("mode", "alert", "lock"), "map": mp(TEMPLATE, r"^[a-z0-9_]{1,24}$"), "default": TEMPLATE}, ["by", "map"])]}
+MOTION = obj({"kind": enum("sweep", "pulse", "blink", "scan", "shimmer", "flicker"), "dur": {"type": "number", "minimum": 0.1, "maximum": 60},
+              "delay": {"type": "number", "minimum": 0, "maximum": 60}, "amount": c("unit"), "steps": {"type": "integer", "minimum": 1, "maximum": 16}}, ["kind", "dur"])
+TSHAPE = obj({
+    "type": enum("rect", "elbow", "polygon", "polyline", "path", "circle", "arc", "line", "text"), "id": c("id"),
+    "x": N, "y": N, "w": N, "h": N, "x1": N, "y1": N, "x2": N, "y2": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]},
+    "r0": N, "r1": N, "a0": N, "a1": N,
+    "corner": enum("tl", "tr", "bl", "br"), "ro": N, "ri": N, "bar": N, "side": N,
+    "points": arr(N, maxItems=1024), "d": {"type": "string", "maxLength": 8192, "pattern": r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- \n\t\r]*$"},
+    "fill": PAINT, "stroke": PAINT, "width": {"type": "number", "minimum": 0, "maximum": 64}, "opacity": c("unit"), "glow": c("unit"),
+    "z": {"type": "integer", "minimum": -10, "maximum": 50}, "skewX": N, "skewY": N, "rotation": N,
+    "text": TEXT, "size": {"type": "number", "minimum": 6, "maximum": 200}, "align": enum("left", "center", "right"), "weight": S,
+    "bind": mp(EXPR, r"^(x|y|w|h|a1|rotation|opacity)$"), "show_if": EXPR, "motion": MOTION}, ["type"])
+CELLOP = obj({
+    "op": enum("strip", "corner", "rule", "rivets", "text"), "edge": enum("top", "bottom", "left", "right"),
+    "corner": enum("tl", "tr", "bl", "br"), "size": {"type": "integer", "minimum": 1, "maximum": 4}, "chars": {"type": "string", "maxLength": 16},
+    "role": ROLE, "gradient": arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=2, maxItems=8),
+    "style": enum("square", "round", "chamfer", "double", "heavy"), "align": enum("left", "center", "right"),
+    "every": {"type": "integer", "minimum": 2, "maximum": 40}, "text": TEXT, "from": c("unit"), "to": c("unit")}, ["op"])
+NAVITEM = obj({"label": {"type": "string", "maxLength": 24}, "role": ROLE, "screen": {"type": "string", "pattern": r"^std\.[a-z]+$"}}, ["label", "role"])
+FRACRECT = arr(c("unit"), minItems=4, maxItems=4, description="[x, y, w, h] as fractions of the area")
+CELL = obj({
+    "margin": obj({"top": {"type": "integer", "minimum": 0, "maximum": 4}, "bottom": {"type": "integer", "minimum": 0, "maximum": 4},
+                   "left": {"type": "integer", "minimum": 0, "maximum": 16}, "right": {"type": "integer", "minimum": 0, "maximum": 16}},
+                  desc="cells reserved for decoration; the renderer computes the content area inside them"),
+    "frame": arr(CELLOP, maxItems=64),
+    "nav": obj({"items": arr(NAVITEM, maxItems=12), "width": {"type": "integer", "minimum": 8, "maximum": 20}, "style": enum("plain", "bracket", "box", "slant"),
+                "marker": {"type": "string", "maxLength": 2}, "min_cols": {"type": "integer", "minimum": 60, "maximum": 400}}),
+    "log": obj({"shrink": {"type": "string", "maxLength": 24}, "expand": {"type": "string", "maxLength": 24}, "role": ROLE}),
+    "port": obj({"border": enum("none", "single", "double", "round", "heavy", "block"), "role": ROLE},
+                desc="the textport border: drawn OUTSIDE the rectangle the renderer computes"),
+    "widgets": obj({
+        "bar": obj({"full": {"type": "string", "maxLength": 2}, "empty": {"type": "string", "maxLength": 2}, "parts": {"type": "string", "maxLength": 8},
+                    "gradient": arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=2, maxItems=8)}),
+        "button": obj({"left": {"type": "string", "maxLength": 2}, "right": {"type": "string", "maxLength": 2}, "role": ROLE}),
+        "panel": obj({"kind": enum("none", "single", "double", "round", "heavy"), "role": ROLE}),
+        "table": obj({"rule": {"type": "string", "maxLength": 2}, "role": ROLE})}),
+    "arrange": mp(mp(FRACRECT, r"^[a-z][a-z-]*(#[0-9]{1,2})?$"), r"^(std\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$")},
+    desc="the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour")
+WSKIN = {
+    "bar": obj({"h": N, "r": N, "track": SCOLOR, "fill": SCOLOR, "glow": c("unit")}),
+    "button": obj({"h": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]}, "color": SCOLOR, "font": S, "skewX": N}),
+    "panel": obj({"kind": enum("plain", "box", "chamfer", "double"), "title": B, "role": ROLE}),
+    "table": obj({"row_h": N, "stripe": SCOLOR, "rule": SCOLOR, "head": ROLE}),
+    "radar": obj({"kind": enum("dish", "hex", "wing"), "rings": {"type": "integer", "minimum": 1, "maximum": 12}, "sweep": B, "color": SCOLOR}),
+    "viewscreen": obj({"frame": enum("none", "rect", "round", "ornate"), "r": N, "width": N, "role": ROLE, "glow": c("unit")})}
+add("theme-pack", obj({
+    "format": {"const": 1}, "kind": {"const": "theme"}, "id": c("id"), "version": c("semver"), "title": S, "description": S,
+    "needs": obj({"proto": I, "widgets": c("widgetmap")}, ["proto"]),
+    "name": {"type": "string", "maxLength": 32},
+    "scene": obj({"w": {"const": 1600}, "h": {"const": 900}, "fit": {"const": "contain"}}, desc="the gpu scene space; the client scales it to fit"),
+    "font": obj({"family": {"type": "string", "maxLength": 64}, "weight": S,
+                 "files": arr(obj({"family": S, "path": S, "weight": S}, ["family"]), maxItems=8,
+                              description="hints for clients that bundle the font; a theme pack never ships font data"),
+                 "tscale": {"type": "number", "minimum": 0.5, "maximum": 1.5}, "ctscale": {"type": "number", "minimum": 0.5, "maximum": 1.5}}, ["family"]),
+    "type": obj({r: {"type": "number", "minimum": 8, "maximum": 96} for r in ("title", "heading", "body", "small", "tiny")}, desc="the typography scale in scene px"),
+    "density": {"type": "number", "minimum": 0.75, "maximum": 1.25, "description": "padding multiplier (1 = normal)"},
+    "sharp": B, "bloom": c("unit"),
+    "pal": obj({"normal": PALSET, "red": PALSET, "yellow": PALSET}, ["normal", "red"]),
+    "alert_edge": obj({"color": SCOLOR, "width": {"type": "number", "minimum": 0, "maximum": 32}, "r": N}),
+    "frame": arr(TSHAPE, maxItems=256),
+    "nav": obj({"items": arr(NAVITEM, maxItems=12), "x": N, "y": N, "w": N, "h": N, "dx": N, "dy": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]},
+                "size": N, "align": enum("left", "center", "right"), "skewX": N, "color": SCOLOR,
+                "stroke": SCOLOR, "marker": obj({"w": N, "h": N, "x": N, "y": N, "fill": SCOLOR}), "fill": SCOLOR},
+               desc="the console-switch column: decoration only, never a command and never focusable"),
+    "log": obj({"x": N, "y": N, "w": N, "h": N, "r": N, "role": ROLE, "size": N, "align": enum("left", "center", "right"), "skewX": N,
+                "color": SCOLOR, "label": obj({"shrink": {"type": "string", "maxLength": 24}, "expand": {"type": "string", "maxLength": 24}})},
+               desc="the LOG toggle's look and place (6.13.1)"),
+    "port": obj({"layout": enum("stacked", "side"), "rect": RECT, "expanded": RECT, "frame": obj({"role": ROLE, "r": N, "width": N, "glow": c("unit"), "inset": N})},
+                desc="the textport: layout says whether the panels are stacked above it or beside it; rect and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"),
+    "status": arr(obj({"x": N, "y": N, "text": TEXT, "size": N, "align": enum("left", "center", "right"), "role": ROLE}, ["text"]), maxItems=16),
+    "content": obj({"rect": RECT}),
+    "slots": mp(RECT, r"^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"),
+    "widgets": obj(WSKIN),
+    "arrange": mp(obj({"slots": mp(RECT, r"^[a-z][a-z-]*#[0-9]{1,2}$"), "order": arr({"type": "string", "pattern": r"^[a-z][a-z-]*(#[0-9]{1,2})?$"}, maxItems=32)}),
+                  r"^std\.[a-z]+$"),
+    "motion": obj({"calm": {"type": "number", "minimum": 0, "maximum": 1, "description": "speed factor in calm mode"}, "alert_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
+    "effects": mp(c("unit"), r"^(bloom|crt|cloak_shimmer|vignette|grain)$"),
+    "cell": CELL, "created": c("ts")},
+    ["format", "kind", "id", "version", "needs", "pal", "port", "cell"]), "CMCP theme pack (format 1): a look as data")
+index["documents"]["theme-pack"] = "theme-pack.json"
 
 adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])
 curve = obj({"start": c("value"), "end": c("value"), "curve": enum("lin", "exp"), "time": N}, ["start"])

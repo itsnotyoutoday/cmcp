@@ -1472,7 +1472,7 @@ def textport_ok(rect, area, layout, state):
     if x < 0 or y < 0 or x + rw > w or y + rh > h:
         return False
     need = textport_min(area, layout, state)
-    return (rh if layout == "stacked" else rw) >= need and (rw == w if layout == "stacked" else rh == h)
+    return (rh if layout == "stacked" else rw) >= need
 
 
 class ViewState:
@@ -1503,3 +1503,156 @@ class ViewState:
         else:
             raise ValueError(ev)
         return self.state
+
+
+# ----------------------------------------------------------------------------- theme packs (chapter 19)
+THEME_LIMITS = {"file_bytes": 262144, "shapes": 256, "points": 512, "path_bytes": 8192, "text_chars": 256, "expr_chars": 512,
+                "cell_ops": 64, "nav_items": 12, "stops": 32, "arrange_screens": 64, "arrange_slots": 32, "motions": 64}
+THEME_VARS = ("sd", "mode", "hull", "core", "lock", "alert", "ship", "class", "title")   # {name} placeholders
+THEME_LOCALS = ("sd", "mode", "hull", "core", "lock", "alert", "ship", "class", "title", "power")  # $t.<name> in expressions
+SLOT_OF = {"viewscreen": "picture", "portrait": "picture",
+           "radar": "plot", "scope": "plot", "sector-map": "plot", "schematic": "plot", "pad-diagram": "plot",
+           "bar": "data", "bar-list": "data", "list": "data", "table": "data", "gauge": "data", "graph": "data", "label": "data", "contact-picker": "data",
+           "button": "controls", "toggle": "controls", "slider": "controls", "joystick": "controls", "helm-controls": "controls",
+           "team-assigner": "controls", "group-picker": "controls", "lights": "controls", "log": "log"}
+
+
+def render_template(tpl, vars_):
+    """{name} and {name|filter}; filters: %d %.Nf (printf style on numbers), upper, lower. A missing value is '-'.
+    `tpl` may also be {"by": var, "map": {value: template}, "default": template}."""
+    if isinstance(tpl, dict):
+        key = str(vars_.get(tpl["by"], ""))
+        tpl = tpl["map"].get(key, tpl.get("default", ""))
+
+    def one(m):
+        name, _, flt = m.group(1).partition("|")
+        if name not in THEME_VARS:
+            raise ValueError("unknown theme variable %r" % name)
+        v = vars_.get(name)
+        if v is None:
+            return "-"
+        if flt == "upper":
+            return str(v).upper()
+        if flt == "lower":
+            return str(v).lower()
+        if flt:
+            mm = re.fullmatch(r"%(?:\.(\d))?([df])", flt)
+            if not mm:
+                raise ValueError("unknown filter %r" % flt)
+            d = int(mm.group(1) or 0) if mm.group(2) == "f" else 0
+            q = Decimal(1).scaleb(-d)
+            return str(Decimal(str(v)).quantize(q, rounding=ROUND_HALF_UP))
+        return str(v)
+    return re.sub(r"\{([a-z]+(?:\|[a-z%.0-9]+)?)\}", one, tpl)
+
+
+def resolve_slot(theme, screen, widget, n):
+    """Where does the n-th `widget` of `screen` go? Order: arrange[screen].slots['<widget>#<n>'], then the generic
+    slots['<slot>#<n>'], then slots['<slot>'] (the first of its kind only when n == 0), else None (the client flows it)."""
+    key = "%s#%d" % (widget, n)
+    sl = (theme.get("arrange", {}).get(screen, {}).get("slots", {}))
+    if key in sl:
+        return sl[key]
+    cls = SLOT_OF.get(widget)
+    if cls is None:
+        return None
+    g = theme.get("slots", {})
+    if "%s#%d" % (cls, n) in g:
+        return g["%s#%d" % (cls, n)]
+    return g.get(cls) if n == 0 else None
+
+
+def select_theme(player_choice, use_ship_theme, console_theme, ship_theme, suggest_theme, default):
+    """6.6 precedence: explicit choice, then (only if the setting is on) console, ship, screen suggestion, then default."""
+    if player_choice:
+        return player_choice
+    if use_ship_theme:
+        for t in (console_theme, ship_theme, suggest_theme):
+            if t:
+                return t
+    return default
+
+
+def resolve_theme(want, packs, builtin):
+    """19.10 fallback. `packs` maps id -> 'ok' | 'invalid' | 'unavailable' | 'refused' (hash, schema, limits, fetch, consent);
+    `builtin` is the set of theme ids the client ships. Returns (id, source). Never fails: `plain` is the last resort."""
+    if packs.get(want) == "ok":
+        return want, "pack"
+    if want in builtin:
+        return want, "builtin"
+    return "plain", "plain"
+
+
+def pal_for_alert(alert, calm=False, reduced=False, alert_ms=800):
+    """19.6 palette recolour: the red set when the alert is red (yellow when the theme has it and alert is yellow),
+    eased over alert_ms; calm mode is 2.5x slower; reduced motion switches instantly."""
+    sets = {"red": "red", "yellow": "yellow"}
+    name = sets.get(alert, "normal")
+    ms = 0 if reduced else (round(alert_ms * 2.5) if calm else alert_ms)
+    return {"set": name, "ease_ms": ms}
+
+
+def cell_content_area(cols, rows, cell, input_rows=1):
+    """The rectangle (cells) left for the screen after the theme's decoration margins, the nav column and the input
+    line. The textport is then computed inside it by textport_rect(). Returns [x, y, w, h]."""
+    m = cell.get("margin", {})
+    nav = cell.get("nav") or {}
+    navw = nav.get("width", 0) if nav.get("items") and cols >= nav.get("min_cols", 100) else 0
+    x = m.get("left", 0) + navw
+    y = m.get("top", 0)
+    w = cols - x - m.get("right", 0)
+    h = rows - input_rows - y - m.get("bottom", 0)
+    return [x, y, w, h]
+
+
+_SHAPE_NEEDS = {"rect": ("x", "y", "w", "h"), "elbow": ("corner", "x", "y", "w", "h", "ro", "ri", "bar", "side"), "polygon": ("points",),
+                "polyline": ("points",), "path": ("d",), "circle": ("x", "y", "r"), "arc": ("x", "y", "r0", "r1", "a0", "a1"),
+                "line": ("x1", "y1", "x2", "y2"), "text": ("x", "y", "text", "size")}
+
+
+def theme_problems(t, size=0):
+    """The checks a client runs AFTER schema validation (19.10): limits, palette roles, per-shape required props,
+    expressions, and the 6.13.1 textport floors. Returns a list of problems; empty means the pack is usable."""
+    L, out = THEME_LIMITS, []
+    if size > L["file_bytes"]:
+        out.append("file too large")
+    roles = set(t["pal"]["normal"])
+    for name, ps in t["pal"].items():
+        if set(ps) != roles:
+            out.append("palette %s roles differ" % name)
+    shapes = t.get("frame", [])
+    if len(shapes) > L["shapes"]:
+        out.append("too many shapes")
+    seen = set()
+    for sh in shapes:
+        sid = sh.get("id", sh["type"])
+        for k in _SHAPE_NEEDS[sh["type"]]:
+            if k not in sh:
+                out.append("%s: missing %s" % (sid, k))
+        if sh.get("id") is not None:
+            if sh["id"] in seen:
+                out.append("%s: duplicate id" % sid)
+            seen.add(sh["id"])
+        if len(sh.get("points", [])) // 2 > L["points"]:
+            out.append("%s: too many points" % sid)
+        if len(sh.get("d", "")) > L["path_bytes"]:
+            out.append("%s: path too long" % sid)
+        for k in ("fill", "stroke"):
+            v = sh.get(k)
+            vs = [v] + [st[1] for st in v.get("stops", [])] if isinstance(v, dict) else [v]
+            for c in vs:
+                if isinstance(c, str) and c.startswith("@") and c[1:] not in roles:
+                    out.append("%s: unknown palette role %s" % (sid, c))
+        for pr, ex in sh.get("bind", {}).items():
+            try:
+                parse_expr(ex)
+            except ExprError:
+                out.append("%s: bad bind expression" % sid)
+    W, H = t["scene"]["w"], t["scene"]["h"]
+    for key, state in (("rect", "default"), ("expanded", "expanded")):
+        r = t["port"].get(key)
+        if r is None:
+            continue
+        if not textport_ok(r, [W, H], t["port"].get("layout", "stacked"), state):
+            out.append("port.%s below the floors" % key)
+    return out

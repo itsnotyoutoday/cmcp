@@ -13,7 +13,7 @@ A **pack** is any content-addressed bundle the server tells the client about: a 
 ```
 
 - **Identity** is `(id, version, sha256)`; the file is the exact bytes whose SHA-256 is `sha256` (lower-case hex). `size` is its byte length. A different hash is a different pack, whatever the version says.
-- `kind`: `layout`, `sounds` (a sound pack manifest), `art`.
+- `kind`: `layout`, `sounds` (a sound pack manifest), `art`, `theme` (a theme pack, chapter 19: fetched only when the theme is selected; cap 256 KiB).
 - `inline: true` means the server will send it over CMCP if asked (8.3). `url` (optional) is where to fetch it over HTTPS (8.4). At least one of the two MUST be present.
 - A client compares each entry with its cache **by sha256** (8.7). If it has the exact hash it does nothing; otherwise it fetches **when it needs it**. The client's `Hello.packs.cache` tells the server what it has.
 - **Lazy fetching.** `Welcome.packs` lists **all** the packs the game offers (every empire, every ship), but the client decides **when** to fetch. A client SHOULD fetch only the layout packs its **current ship and screen name** (the pack of `Cobra.Console.ship.pack`, the pack of the screen it is about to show, the packs of the contexts on its stack) and **defer the others** until a ship change or screen needs them. This avoids downloading, say, eight 300 KB packs on connect. Sound packs and files are likewise fetched on first use (9.4). The built-in `std.*` screens cover the time before a pack arrives (16.6).

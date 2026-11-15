@@ -1,0 +1,1629 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.cmcp.invalid/theme-pack.json",
+  "title": "CMCP theme pack (format 1): a look as data",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "kind": {
+      "const": "theme"
+    },
+    "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "proto": {
+          "type": "integer"
+        },
+        "widgets": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+        }
+      },
+      "required": [
+        "proto"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "const": 1600
+        },
+        "h": {
+          "const": 900
+        },
+        "fit": {
+          "const": "contain"
+        }
+      },
+      "description": "the gpu scene space; the client scales it to fit"
+    },
+    "font": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "weight": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "weight": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "maxItems": 8,
+          "description": "hints for clients that bundle the font; a theme pack never ships font data"
+        },
+        "tscale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5
+        },
+        "ctscale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5
+        }
+      },
+      "required": [
+        "family"
+      ]
+    },
+    "type": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
+        },
+        "heading": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
+        },
+        "body": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
+        },
+        "small": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
+        },
+        "tiny": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
+        }
+      },
+      "description": "the typography scale in scene px"
+    },
+    "density": {
+      "type": "number",
+      "minimum": 0.75,
+      "maximum": 1.25,
+      "description": "padding multiplier (1 = normal)"
+    },
+    "sharp": {
+      "type": "boolean"
+    },
+    "bloom": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+    },
+    "pal": {
+      "type": "object",
+      "properties": {
+        "normal": {
+          "type": "object",
+          "properties": {
+            "p": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "s": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "t": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "q": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "r": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "k": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "bg": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            }
+          },
+          "required": [
+            "p",
+            "s",
+            "t",
+            "q",
+            "x",
+            "r",
+            "k",
+            "bg"
+          ],
+          "description": "palette roles: p primary, s secondary, t tertiary/dim, q quaternary, x highlight, r warning, k key/text accent, bg background"
+        },
+        "red": {
+          "type": "object",
+          "properties": {
+            "p": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "s": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "t": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "q": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "r": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "k": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "bg": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            }
+          },
+          "required": [
+            "p",
+            "s",
+            "t",
+            "q",
+            "x",
+            "r",
+            "k",
+            "bg"
+          ],
+          "description": "palette roles: p primary, s secondary, t tertiary/dim, q quaternary, x highlight, r warning, k key/text accent, bg background"
+        },
+        "yellow": {
+          "type": "object",
+          "properties": {
+            "p": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "s": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "t": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "q": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "r": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "k": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "bg": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            }
+          },
+          "required": [
+            "p",
+            "s",
+            "t",
+            "q",
+            "x",
+            "r",
+            "k",
+            "bg"
+          ],
+          "description": "palette roles: p primary, s secondary, t tertiary/dim, q quaternary, x highlight, r warning, k key/text accent, bg background"
+        }
+      },
+      "required": [
+        "normal",
+        "red"
+      ]
+    },
+    "alert_edge": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "r": {
+          "type": "number"
+        }
+      }
+    },
+    "frame": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "rect",
+              "elbow",
+              "polygon",
+              "polyline",
+              "path",
+              "circle",
+              "arc",
+              "line",
+              "text"
+            ]
+          },
+          "id": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "w": {
+            "type": "number"
+          },
+          "h": {
+            "type": "number"
+          },
+          "x1": {
+            "type": "number"
+          },
+          "y1": {
+            "type": "number"
+          },
+          "x2": {
+            "type": "number"
+          },
+          "y2": {
+            "type": "number"
+          },
+          "r": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            ]
+          },
+          "r0": {
+            "type": "number"
+          },
+          "r1": {
+            "type": "number"
+          },
+          "a0": {
+            "type": "number"
+          },
+          "a1": {
+            "type": "number"
+          },
+          "corner": {
+            "enum": [
+              "tl",
+              "tr",
+              "bl",
+              "br"
+            ]
+          },
+          "ro": {
+            "type": "number"
+          },
+          "ri": {
+            "type": "number"
+          },
+          "bar": {
+            "type": "number"
+          },
+          "side": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 1024
+          },
+          "d": {
+            "type": "string",
+            "maxLength": 8192,
+            "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\\- \\n\\t\\r]*$"
+          },
+          "fill": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+                "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "linear",
+                      "radial"
+                    ]
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  },
+                  "cx": {
+                    "type": "number"
+                  },
+                  "cy": {
+                    "type": "number"
+                  },
+                  "r": {
+                    "type": "number"
+                  },
+                  "stops": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "number",
+                          "string"
+                        ]
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 1,
+                    "maxItems": 32
+                  },
+                  "spread": {
+                    "enum": [
+                      "pad",
+                      "reflect",
+                      "repeat"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "stops"
+                ]
+              }
+            ]
+          },
+          "stroke": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+                "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "linear",
+                      "radial"
+                    ]
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  },
+                  "cx": {
+                    "type": "number"
+                  },
+                  "cy": {
+                    "type": "number"
+                  },
+                  "r": {
+                    "type": "number"
+                  },
+                  "stops": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "number",
+                          "string"
+                        ]
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 1,
+                    "maxItems": 32
+                  },
+                  "spread": {
+                    "enum": [
+                      "pad",
+                      "reflect",
+                      "repeat"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "stops"
+                ]
+              }
+            ]
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "opacity": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+          },
+          "glow": {
+            "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+          },
+          "z": {
+            "type": "integer",
+            "minimum": -10,
+            "maximum": 50
+          },
+          "skewX": {
+            "type": "number"
+          },
+          "skewY": {
+            "type": "number"
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "text": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "enum": [
+                      "mode",
+                      "alert",
+                      "lock"
+                    ]
+                  },
+                  "map": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 256
+                    },
+                    "propertyNames": {
+                      "pattern": "^[a-z0-9_]{1,24}$"
+                    }
+                  },
+                  "default": {
+                    "type": "string",
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "by",
+                  "map"
+                ]
+              }
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 6,
+            "maximum": 200
+          },
+          "align": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "weight": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "expression (6.8) over the closed theme locals $t.*"
+            },
+            "propertyNames": {
+              "pattern": "^(x|y|w|h|a1|rotation|opacity)$"
+            }
+          },
+          "show_if": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "expression (6.8) over the closed theme locals $t.*"
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sweep",
+                  "pulse",
+                  "blink",
+                  "scan",
+                  "shimmer",
+                  "flicker"
+                ]
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 60
+              },
+              "delay": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "amount": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "steps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16
+              }
+            },
+            "required": [
+              "kind",
+              "dur"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "maxItems": 256
+    },
+    "nav": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "role": {
+                "type": "string",
+                "pattern": "^[pstqxrkb]$|^bg$"
+              },
+              "screen": {
+                "type": "string",
+                "pattern": "^std\\.[a-z]+$"
+              }
+            },
+            "required": [
+              "label",
+              "role"
+            ]
+          },
+          "maxItems": 12
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "r": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          ]
+        },
+        "size": {
+          "type": "number"
+        },
+        "align": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "skewX": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        },
+        "stroke": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        },
+        "marker": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "type": "number"
+            },
+            "h": {
+              "type": "number"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            }
+          }
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        }
+      },
+      "description": "the console-switch column: decoration only, never a command and never focusable"
+    },
+    "log": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "r": {
+          "type": "number"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[pstqxrkb]$|^bg$"
+        },
+        "size": {
+          "type": "number"
+        },
+        "align": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "skewX": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        },
+        "label": {
+          "type": "object",
+          "properties": {
+            "shrink": {
+              "type": "string",
+              "maxLength": 24
+            },
+            "expand": {
+              "type": "string",
+              "maxLength": 24
+            }
+          }
+        }
+      },
+      "description": "the LOG toggle's look and place (6.13.1)"
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "enum": [
+            "stacked",
+            "side"
+          ]
+        },
+        "rect": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x, y, w, h]"
+        },
+        "expanded": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x, y, w, h]"
+        },
+        "frame": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            },
+            "r": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "glow": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+            },
+            "inset": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "description": "the textport: layout says whether the panels are stacked above it or beside it; rect and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"
+    },
+    "status": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "text": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "enum": [
+                      "mode",
+                      "alert",
+                      "lock"
+                    ]
+                  },
+                  "map": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 256
+                    },
+                    "propertyNames": {
+                      "pattern": "^[a-z0-9_]{1,24}$"
+                    }
+                  },
+                  "default": {
+                    "type": "string",
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "by",
+                  "map"
+                ]
+              }
+            ]
+          },
+          "size": {
+            "type": "number"
+          },
+          "align": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[pstqxrkb]$|^bg$"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "maxItems": 16
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "rect": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x, y, w, h]"
+        }
+      }
+    },
+    "slots": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "[x, y, w, h]"
+      },
+      "propertyNames": {
+        "pattern": "^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"
+      }
+    },
+    "widgets": {
+      "type": "object",
+      "properties": {
+        "bar": {
+          "type": "object",
+          "properties": {
+            "h": {
+              "type": "number"
+            },
+            "r": {
+              "type": "number"
+            },
+            "track": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "glow": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+            }
+          }
+        },
+        "button": {
+          "type": "object",
+          "properties": {
+            "h": {
+              "type": "number"
+            },
+            "r": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "font": {
+              "type": "string"
+            },
+            "skewX": {
+              "type": "number"
+            }
+          }
+        },
+        "panel": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "plain",
+                "box",
+                "chamfer",
+                "double"
+              ]
+            },
+            "title": {
+              "type": "boolean"
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            }
+          }
+        },
+        "table": {
+          "type": "object",
+          "properties": {
+            "row_h": {
+              "type": "number"
+            },
+            "stripe": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "rule": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            }
+          }
+        },
+        "radar": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "dish",
+                "hex",
+                "wing"
+              ]
+            },
+            "rings": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "sweep": {
+              "type": "boolean"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+              "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+            }
+          }
+        },
+        "viewscreen": {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "enum": [
+                "none",
+                "rect",
+                "round",
+                "ornate"
+              ]
+            },
+            "r": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            },
+            "glow": {
+              "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+            }
+          }
+        }
+      }
+    },
+    "arrange": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h]"
+            },
+            "propertyNames": {
+              "pattern": "^[a-z][a-z-]*#[0-9]{1,2}$"
+            }
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z-]*(#[0-9]{1,2})?$"
+            },
+            "maxItems": 32
+          }
+        }
+      },
+      "propertyNames": {
+        "pattern": "^std\\.[a-z]+$"
+      }
+    },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "calm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "speed factor in calm mode"
+        },
+        "alert_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+      },
+      "propertyNames": {
+        "pattern": "^(bloom|crt|cloak_shimmer|vignette|grain)$"
+      }
+    },
+    "cell": {
+      "type": "object",
+      "properties": {
+        "margin": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "bottom": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "left": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "right": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            }
+          },
+          "description": "cells reserved for decoration; the renderer computes the content area inside them"
+        },
+        "frame": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "enum": [
+                  "strip",
+                  "corner",
+                  "rule",
+                  "rivets",
+                  "text"
+                ]
+              },
+              "edge": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ]
+              },
+              "corner": {
+                "enum": [
+                  "tl",
+                  "tr",
+                  "bl",
+                  "br"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "chars": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "role": {
+                "type": "string",
+                "pattern": "^[pstqxrkb]$|^bg$"
+              },
+              "gradient": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 8
+              },
+              "style": {
+                "enum": [
+                  "square",
+                  "round",
+                  "chamfer",
+                  "double",
+                  "heavy"
+                ]
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "every": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 40
+              },
+              "text": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "mode",
+                          "alert",
+                          "lock"
+                        ]
+                      },
+                      "map": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 256
+                        },
+                        "propertyNames": {
+                          "pattern": "^[a-z0-9_]{1,24}$"
+                        }
+                      },
+                      "default": {
+                        "type": "string",
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "map"
+                    ]
+                  }
+                ]
+              },
+              "from": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "to": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "maxItems": 64
+        },
+        "nav": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 24
+                  },
+                  "role": {
+                    "type": "string",
+                    "pattern": "^[pstqxrkb]$|^bg$"
+                  },
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^std\\.[a-z]+$"
+                  }
+                },
+                "required": [
+                  "label",
+                  "role"
+                ]
+              },
+              "maxItems": 12
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 20
+            },
+            "style": {
+              "enum": [
+                "plain",
+                "bracket",
+                "box",
+                "slant"
+              ]
+            },
+            "marker": {
+              "type": "string",
+              "maxLength": 2
+            },
+            "min_cols": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 400
+            }
+          }
+        },
+        "log": {
+          "type": "object",
+          "properties": {
+            "shrink": {
+              "type": "string",
+              "maxLength": 24
+            },
+            "expand": {
+              "type": "string",
+              "maxLength": 24
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            }
+          }
+        },
+        "port": {
+          "type": "object",
+          "properties": {
+            "border": {
+              "enum": [
+                "none",
+                "single",
+                "double",
+                "round",
+                "heavy",
+                "block"
+              ]
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[pstqxrkb]$|^bg$"
+            }
+          },
+          "description": "the textport border: drawn OUTSIDE the rectangle the renderer computes"
+        },
+        "widgets": {
+          "type": "object",
+          "properties": {
+            "bar": {
+              "type": "object",
+              "properties": {
+                "full": {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                "empty": {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                "parts": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "gradient": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 2,
+                  "maxItems": 8
+                }
+              }
+            },
+            "button": {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                "right": {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[pstqxrkb]$|^bg$"
+                }
+              }
+            },
+            "panel": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "none",
+                    "single",
+                    "double",
+                    "round",
+                    "heavy"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[pstqxrkb]$|^bg$"
+                }
+              }
+            },
+            "table": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[pstqxrkb]$|^bg$"
+                }
+              }
+            }
+          }
+        },
+        "arrange": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h] as fractions of the area"
+            },
+            "propertyNames": {
+              "pattern": "^[a-z][a-z-]*(#[0-9]{1,2})?$"
+            }
+          },
+          "propertyNames": {
+            "pattern": "^(std\\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$"
+          }
+        }
+      },
+      "description": "the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour"
+    },
+    "created": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+    }
+  },
+  "required": [
+    "format",
+    "kind",
+    "id",
+    "version",
+    "needs",
+    "pal",
+    "port",
+    "cell"
+  ]
+}

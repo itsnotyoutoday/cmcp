@@ -1,0 +1,112 @@
+# 19. Theme packs: a look, as data
+
+A **theme pack** carries a complete look (colours, fonts, frame art, widget skins, arrangement of the built-in screens, motion, effects, and a character-cell rendition) as **plain JSON**, with **no code**. A server can therefore deploy a theme to any client over the protocol: the seven themes SquatClient ships (`tng`, `soft`, `ops`, `klingon`, `romulan`, `tos`, `ferengi`) exist as reference packs in `examples/themes/`, and gtf draws the same packs through their `cell` rendition.
+
+Schema: `schemas/theme-pack.json`. Vectors: `conformance/themes.json` (and `textport.json`, 6.13.1). Generator for the reference packs: `tools/gen_themes.py`.
+
+## 19.1 Packaging, delivery and trust
+
+- A theme pack is a pack of `kind: "theme"` in `Cobra.Welcome.packs` (`packref.kind` gains `theme`), JSON, ≤ **256 KiB**, addressed by SHA-256 of its exact bytes, fetched lazily and cached exactly like a layout pack (chapter 8). It is fetched **only when it is selected** (19.9): announcing a theme costs nothing.
+- **Consent** is the same as for any pack (the player allowed this game's origin). A theme never needs an extra permission because it can do nothing a pack cannot: draw, animate and arrange.
+- A theme pack is **data only**. Unknown top-level fields are ignored, never executed; there is no expression that does I/O, no font data (fonts are named, 19.3), no image data (frames are vector shapes). `format` is `1`; a client refuses a higher `format`.
+- **Future extension (reserved, NOT in this edition):** anything the data format cannot express would be carried by the **jailed remote Lua tier** (chapter 10 and 11): a sandboxed script bound to the same scene and widget API, delivered and consented separately. It is not specified here and v1 clients do not implement it. A theme pack never embeds code, now or later; a future scripted theme would be a different pack kind.
+
+## 19.2 Top level
+
+```json
+{"format":1,"kind":"theme","id":"tng","version":"1.0.0","title":"TNG bridge","needs":{"proto":1},
+ "name":"tng","scene":{"w":1600,"h":900,"fit":"contain"},
+ "font":{"family":"Antonio","weight":"500","tscale":1,"ctscale":1},"type":{"title":30,"body":20},"density":1,
+ "sharp":false,"bloom":0.1,"pal":{"normal":{…},"red":{…}},"alert_edge":{…},
+ "frame":[…],"nav":{…},"log":{…},"port":{…},"status":[…],"content":{"rect":[240,100,1340,304]},
+ "slots":{…},"widgets":{…},"arrange":{…},"motion":{…},"effects":{…},"cell":{…}}
+```
+
+The field names are those of SquatClient's skin model (`name`, `font`, `sharp`, `bloom`, `pal`, `frame`, `nav`, `log`, `port`, `status`, `content`, `widgets`, `arrange`), so that model is a **subset** of this format; the additions are `kind`, `type`, `density`, `slots`, `motion`, `effects`, `alert_edge`, `cell`. Required: `format`, `kind`, `id`, `version`, `needs`, `pal`, `port`, `cell`. A pack without a `cell` rendition would leave gtf with nothing to draw, so it is required.
+
+**Scene space.** The gpu class draws in a **1600 × 900** scene with `fit: contain` (letterboxed, never cropped). All `rect`-valued fields are `[x, y, w, h]` in scene units.
+
+## 19.3 Palette, tokens, fonts, typography
+
+- `pal.normal` and `pal.red` (optional `pal.yellow`) each define the eight **roles** `p s t q x r k bg`: primary, secondary, tertiary (dim), quaternary, highlight, warning, key (text accent), background. Every set defines the same roles.
+- A colour anywhere is `#rgb[a]` / `#rrggbb[aa]`, `none`, or **`@role`** (resolved against the **current** set, so shapes recolour for free when the set changes). A gradient is `{type: linear|radial, angle, stops:[[0..1, colour]…]}`.
+- **Token mapping** (6.7): `color.accent = p`, `color.accent2 = k`, `color.text = s`, `color.dim = t`, `color.bg = bg`, `color.ok = x`, `color.warn = r`, `color.alert` = `r` of the red set. A layout pack's `@color.*` colours therefore follow the theme.
+- **Alert recolour.** When `Space.Ship.Status.alert` changes, the client eases to the matching set (`red`; `yellow` if the theme has it and the alert is yellow; else `normal`) over `motion.alert_ms` (default 800 ms). **Calm mode** makes it 2.5× slower; **reduced motion** switches instantly (`conformance/themes.json: alert`). `alert_edge` draws the border flash colour.
+- `font.family` is a **name**; the client uses it if it has (or bundles) the font, else its default sans. `font.files` are hints for clients that bundle the font; a pack never ships font data. `font.tscale` scales text on the gpu class, `ctscale` condensed text. `type` is the scale in scene px (`title heading body small tiny`); `density` (0.75–1.25) multiplies padding.
+- `sharp` asks for hard edges (no rounding of the client's own shapes); `bloom` (0–1) is the base glow strength.
+
+## 19.4 Frames: shapes and anchoring
+
+`frame` is an ordered list of shapes drawn **behind** widgets, in the sprite format's style (chapter 7) plus a few primitives:
+
+| `type` | required | notes |
+|---|---|---|
+| `rect` | `x y w h` | `r` (radius, or `[tl,tr,br,bl]`) |
+| `elbow` | `corner x y w h ro ri bar side` | the LCARS elbow: outer/inner radius, bar thickness, side width; `corner` ∈ `tl tr bl br` |
+| `polygon`, `polyline` | `points` (flat `[x,y,…]`) | ≤ 512 points |
+| `path` | `d` (SVG path data, 7.3 grammar) | ≤ 8 KiB |
+| `circle` | `x y r` | |
+| `arc` | `x y r0 r1 a0 a1` | ring segment, degrees |
+| `line` | `x1 y1 x2 y2` | |
+| `text` | `x y text size` | `align`, `weight`; `text` is a template (19.5) |
+
+Common: `id` (unique), `fill`, `stroke` (+ `width`), `opacity`, `glow`, `z` (−10..50), `skewX`, `skewY`, `rotation`, `bind`, `show_if`, `motion`. **`bind`** maps `x y w h a1 rotation opacity` to an expression (6.8) over the **closed theme locals** `$t.sd $t.mode $t.hull $t.core $t.lock $t.alert $t.ship $t.class $t.title` and `$t.power.<system>` (`warp impulse shields weapons sensors life`, 0–100), plus `time()`; it reads nothing else, so a theme can show a meter without learning any package layout. Generated art (a zig-zag edge, a band of script-like glyphs, a lamp row, rivets) is **expanded to plain shapes by whoever builds the pack**; there is no generator shape.
+
+**Anchoring.** A frame fits any size by two rules: (1) the scene is a fixed 1600 × 900 space letterboxed with `contain`, so shape coordinates never change; (2) everything that must follow the live window (the text view, the content area) is **not** a frame shape: those rectangles come from `port` and `content` (19.7), which the renderer fits. A frame never claims space: it is decoration around them. For the `cell` class, anchoring is **edge-based** (19.8): ops name an edge and a thickness in cells, never absolute coordinates.
+
+## 19.5 Text templates
+
+`text` values and `status[].text` are templates: `{name}` or `{name|filter}`, `name` ∈ `sd mode hull core lock alert ship class title` (the closed set; an unknown name makes the pack invalid), filters `%d`, `%.Nf` (half-up), `upper`, `lower`. A missing value renders `-`. A text may instead be a **by-map** `{"by":"mode"|"alert"|"lock","map":{value: template},"default": template}`, for a heading that changes with the console or the alert. `mode` is the short id of the built-in screen: `sensors power tactical damage operations` (others by the id after `std.`). Rendering vectors: `themes.json: templates`.
+
+## 19.6 Motion and effects (closed sets)
+
+- `motion` on a shape: `{kind, dur, delay?, amount?, steps?}` with `kind` ∈ **`sweep pulse blink scan shimmer flicker`**. The client implements each kind itself (a sweep translates or rotates, pulse breathes opacity, blink steps between on/off, scan moves a line, shimmer drifts a gradient, flicker jumps opacity in `steps`); the pack supplies timing only. Unknown kinds are rejected by the schema. **Calm mode** multiplies all durations by `1 / motion.calm` (default 0.4), **reduced motion** stops all motion at the rest state. Motion never moves the textport and never delays input.
+- `effects`: named, **client-owned**, each a strength 0–1: `bloom crt cloak_shimmer vignette grain`. A client that does not implement an effect **ignores it**; a pack never carries shader code.
+
+## 19.7 Console chrome, textport, content, slots, widget skins
+
+- **`nav`**: the console-switch column, `{items:[{label, role, screen}], x y w h dx dy r size align skewX color stroke marker fill}`; item *i* sits at `x + i·dx, y + i·dy`. It is **decoration**: items are not focusable, are not commands, and a player switches console with the real command (`+console`, chapter 4) or the client's own switcher. `screen` (a `std.*` id) is only a label hint.
+- **`log`**: the LOG toggle's look and place (6.13.1); both labels (`shrink`, `expand`).
+- **`port`**: **`layout`** (`stacked` or `side`), **`rect`** (the preferred default textport rectangle), **`expanded`** (the preferred expanded rectangle) and **`frame`** `{role, r, width, glow, inset}`. The renderer computes the real rectangle (6.13.1): a pack's `rect` and `expanded` **MUST meet the floors** (≥ 45 % of 900 high stacked, or ≥ 60 % of 1600 wide side; expanded ≥ 80 %), and a renderer that finds them wanting enlarges them. `frame` is drawn **outside** the rectangle (`inset` px beyond it) and can neither shrink it nor claim its area; this is the only thing a theme says about the textport.
+- **`status`**: extra text items (templates) such as the bottom strip.
+- **`content.rect`**: the area for the screen's widgets above the textport. It must not overlap `port.rect`.
+- **`slots`** and **`arrange`** (below). **`widgets`** holds the skins per core widget: `bar {h r track fill glow}`, `button {h r color font skewX}`, `panel {kind plain|box|chamfer|double, title, role}`, `table {row_h stripe rule head}`, `radar {kind dish|hex|wing, rings, sweep, color}`, `viewscreen {frame none|rect|round|ornate, r, width, role, glow}`. A widget without a skin uses the client's default.
+
+### Arrangement of the built-in `std.*` screens
+
+Widgets are classified into the **slots** `picture` (viewscreen, portrait), `plot` (radar, scope, sector-map, schematic, pad-diagram), `data` (bar, bar-list, list, table, gauge, graph, label, contact-picker), `controls` (button, toggle, slider, joystick, helm-controls, team-assigner, group-picker, lights) and `log` (log). The textport is never slotted. The *n*-th widget of a kind on a screen resolves, in order:
+
+1. `arrange["<screen>"].slots["<widget>#<n>"]` (a per-screen rect for that exact widget);
+2. `slots["<slot>#<n>"]` (the theme's generic rect for that slot, *n*-th);
+3. `slots["<slot>"]` when *n* = 0;
+4. otherwise **flow**: the client's own layout places it in the remaining `content` area.
+
+`arrange[...].order` optionally lists the flow order. All rects must lie inside `content.rect` (validator). Vectors: `themes.json: slots`.
+
+## 19.8 The `cell` rendition (gtf)
+
+The same theme, drawn in a terminal with 24-bit colour and Unicode block, box and quadrant characters. Colours are **roles** (`p`…`bg`) of the current palette set, so the alert recolour applies unchanged.
+
+- **`margin`** `{top bottom left right}` (cells; top/bottom ≤ 4, left/right ≤ 16): space reserved for decoration. The renderer subtracts the margins, the nav column (if shown) and the input line from the terminal to get the **content area** (`cell_content_area`, vectors `themes.json: cell`), then **computes the textport inside it** by 6.13.1. The validator replays every theme at 80×24 and 120×40: the textport floors hold in both layouts and both states.
+- **`frame`**: edge-anchored ops, drawn in the margins only, ordered: `strip {edge, size 1..4, chars, role | gradient}` (a row or column of characters, optionally colour-graded left-to-right/top-to-bottom by `[[0..1, role]…]` stops), `corner {corner, style square|round|chamfer|double|heavy, role}`, `rule {edge, chars, role}`, `rivets {edge, every, chars, role}`, `text {edge, align, text, role}` (a template).
+- **`nav`** `{items, width 8..20, style plain|bracket|box|slant, marker, min_cols}`: a decoration column shown only when the terminal has `min_cols` or more columns (default 100); in a narrower terminal it is hidden.
+- **`log`**, **`port`** `{border none|single|double|round|heavy|block, role}` (the border of the textport, drawn **outside** its computed rectangle in the margin or the gap), **`widgets`** `{bar {full, empty, parts, gradient}, button {left, right, role}, panel {kind}, table {rule}}` (the characters a bar or button is built from; `parts` are the eighth-block partials `▏▎▍▌▋▊▉`).
+- **`arrange`**: per `std.*` screen, `"<widget>#<n>"` → `[x, y, w, h]` **fractions** of the area **above the textport**.
+
+A client in the `cell` class MUST draw a theme only through this rendition; a gpu client ignores it, and a cell client ignores everything else except `pal`, `status` text templates and `motion` (which it may render as colour pulses or ignore).
+
+## 19.9 Selection and how layout packs reference a theme
+
+- The theme a client uses is chosen by **6.6**: the player's explicit choice; then, **only if the setting "use the ship's theme" is on**, `Console.theme`, `Console.ship.theme`, the screen's `suggest_theme`; then the client's default. A theme id names either a built-in theme or an announced theme pack (`Welcome.packs`, `kind: "theme"`, same `id`). The setting defaults to off, and a client MUST NOT change theme or fetch a theme pack because of a suggestion unless it is on or the player chose it.
+- A **layout pack** MAY carry `theme: {id, version?}`: the theme it was designed for. It has the **same standing as `suggest_theme`** (a hint, subject to the rules above), and gives the server a way to say "this theme pack goes with this layout pack". It never forces anything.
+- A pack that replaces a built-in id (`tng`) is allowed: when selected and valid it is used instead of the built-in; when not, the built-in stands.
+
+## 19.10 Fallback and limits
+
+- **Fallback chain** (`resolve_theme`): the pack when it is announced, fetched, hash-verified, schema-valid and within the limits and the player has consented; otherwise the client's **built-in theme of the same id**; otherwise **`plain`**. Selection never fails and a bad theme never breaks a session or hides the textport. Reasons a pack is skipped: `unavailable` (fetch failed), `invalid` (hash, schema, limits), `refused` (consent). Vectors `themes.json: fallback`.
+- **Limits** (`THEME_LIMITS`): file ≤ 256 KiB; ≤ 256 frame shapes; ≤ 512 points per polygon/polyline; `d` ≤ 8 KiB; text templates ≤ 256 chars; expressions ≤ 512 chars (6.8 limits apply, and `bind` runs under the screen's evaluation budget); ≤ 64 cell ops; ≤ 12 nav items; gradients ≤ 32 stops; ≤ 64 arranged screens; port rectangles meet the 6.13.1 floors; every `@role` names a role every palette defines. Violations are `limits` (post-schema) or `schema` rejections (vectors `themes.json: limits`).
+- **Safety**: a theme cannot cover or take focus from the textport or input line (chapter 10, rule 7), cannot hide the LOG or screen-off controls (the client always provides the keys, 6.13.1), and its motion obeys calm mode and reduced motion.
+
+## 19.11 Conformance and acceptance
+
+`conformance/themes.json` (parse and limits, selection, fallback, slot resolution, templates, alert recolour, cell content area) and `conformance/textport.json` (6.13.1). `tools/validate.py` additionally validates every `examples/themes/*.json` against the schema, the limits, the palette roles, every `bind` expression, every template, slot containment in `content`, the textport floors in the gpu `port` rectangles, and the cell margins at 80×24 and 120×40. **E15** (chapter 14) runs every theme, including the seven reference packs, on all screens in both classes: same data, same commands, the textport floors, the LOG toggle and screen-off toggle, and the fallback when a pack is withheld.
