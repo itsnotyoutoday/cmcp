@@ -65,6 +65,9 @@ type Env struct {
 	// Exhausted is set (spec 10.3: 4096 node evaluations per frame per screen).
 	Budget    *int
 	Exhausted bool
+	// CanSend, when non-nil, tells Bind whether a verb may be sent now (session.UI.CanSend), so
+	// BoundNode.Enabled can show buttons disabled (spec 6.9). nil: everything is enabled.
+	CanSend func(cmd string) bool
 }
 
 // NewBudget returns a pointer to a fresh DefaultBudget counter.

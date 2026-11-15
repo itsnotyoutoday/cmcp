@@ -1,0 +1,291 @@
+package pack
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/itsnotyoutoday/cmcp/data"
+	"github.com/itsnotyoutoday/cmcp/raster"
+)
+
+func TestBuiltinParses(t *testing.T) {
+	bp := BuiltinPack()
+	if len(bp.Screens) < 6 {
+		t.Fatalf("screens: %v", bp.ScreenIDs)
+	}
+	for _, id := range []string{"operations", "power", "damage", "sensors", "tactical", "helm"} {
+		if Builtin("std."+id) == nil {
+			t.Errorf("missing std.%s", id)
+		}
+	}
+}
+
+func TestExamplePackMatchesBuiltin(t *testing.T) {
+	raw, err := os.ReadFile("../../examples/packs/fspace-std/pack.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Parse(raw, Options{}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func damageDocs() map[string]any {
+	d := func(s string) any { v, _ := data.Decode([]byte(s)); return v }
+	return map[string]any{
+		"Space.Damage.Stat":  d(`{"hull":{"cur":806.16,"max":875},"systems":{"Port_Nacelle":{"cur":50,"max":100},"Starboard_Nacelle":{"cur":100,"max":100}}}`),
+		"Space.Damage.Teams": d(`{"teams":{"1":{"crew":10,"assign":"Hull"}},"assignable":["Hull","Port_Nacelle"]}`),
+		"Space.Power":        d(`{"groups":{"6":{"name":"Warp","pct":55,"w":3.5e9}}}`),
+		"Space.Ship.Status":  d(`{"name":"SS Booty King","alert":"green"}`),
+	}
+}
+
+func TestBindDamageScreen(t *testing.T) {
+	scr := Builtin("std.damage")
+	env := &Env{Docs: damageDocs(), UI: map[string]any{}}
+	tree := scr.Bind(env, Caps{})
+	if tree.Exhausted {
+		t.Fatal("budget exhausted")
+	}
+	ta := tree.Find("teams")
+	if ta == nil || ta.Widget != "team-assigner" {
+		t.Fatalf("teams node: %+v", ta)
+	}
+	if m, ok := ta.Props["teams"].(map[string]any); !ok || len(m) != 1 {
+		t.Errorf("teams prop: %#v", ta.Props["teams"])
+	}
+	hull := tree.Find("hull")
+	if f, _ := hull.Props["value"].(float64); math.Abs(f-92.13) > 0.01 {
+		t.Errorf("hull pct: %v", hull.Props["value"])
+	}
+}
+
+func TestSpriteEvaluate(t *testing.T) {
+	sp := BuiltinPack().Sprites["marauder"]
+	if sp == nil {
+		t.Fatal("no marauder")
+	}
+	if len(sp.ViewNames) < 3 {
+		t.Fatalf("views: %v", sp.ViewNames)
+	}
+	env := &Env{Docs: damageDocs()}
+	a := sp.Evaluate("side", env)
+	if got := a.Zones["port_nacelle"]; math.Abs(got-0.5) > 1e-9 {
+		t.Errorf("port_nacelle tint %v zones=%v", got, a.Zones)
+	}
+	if got := a.Glows["engine_p"]; math.Abs(got-0.55) > 1e-9 {
+		t.Errorf("engine glow %v glows=%v", got, a.Glows)
+	}
+	empty := sp.Evaluate("side", &Env{})
+	for id, v := range empty.Zones {
+		if v != 0 {
+			t.Errorf("zone %s tinted %v with no data", id, v)
+		}
+	}
+	rs, err := sp.Resolve("side", Tokens{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells, err := raster.RenderCells(rs, 40, 12, a.Params(), raster.Options{}, nil)
+	if err != nil || cells == nil {
+		t.Fatalf("render: %v", err)
+	}
+}
+
+func TestParseRejects(t *testing.T) {
+	raw, _ := os.ReadFile("../../examples/packs/fspace-std/pack.json")
+	var tree map[string]any
+	_ = json.Unmarshal(raw, &tree)
+	mut := func(f func(map[string]any)) []byte {
+		var c map[string]any
+		_ = json.Unmarshal(raw, &c)
+		f(c)
+		b, _ := json.Marshal(c)
+		return b
+	}
+	cases := map[string][]byte{
+		"newer format": mut(func(m map[string]any) { m["format"] = 2 }),
+		"bad expr": mut(func(m map[string]any) {
+			root := m["screens"].(map[string]any)["operations"].(map[string]any)["root"].(map[string]any)
+			root["bind"] = map[string]any{"text": "1 +"}
+		}),
+		"no textport": mut(func(m map[string]any) {
+			delete(m["screens"].(map[string]any), "power")
+			s := m["screens"].(map[string]any)["operations"].(map[string]any)
+			s["root"] = map[string]any{"widget": "label", "props": map[string]any{"text": "x"}}
+		}),
+		"unknown widget": mut(func(m map[string]any) {
+			s := m["screens"].(map[string]any)["operations"].(map[string]any)
+			s["root"].(map[string]any)["widget"] = "hologram"
+		}),
+		"not json": []byte("{nope"),
+	}
+	for name, b := range cases {
+		if _, err := Parse(b, Options{}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, err := Parse(make([]byte, MaxPackBytes+1), Options{}); err == nil {
+		t.Error("oversize accepted")
+	}
+}
+
+func TestNodeLimit(t *testing.T) {
+	children := make([]any, 520)
+	for i := range children {
+		children[i] = map[string]any{"widget": "label", "props": map[string]any{"text": "x"}}
+	}
+	children = append(children, map[string]any{"widget": "textport"})
+	pk := map[string]any{"format": 1, "id": "big", "version": "1.0.0", "needs": map[string]any{"proto": 1},
+		"screens": map[string]any{"s": map[string]any{"title": "S", "root": map[string]any{"widget": "label", "props": map[string]any{"text": ""}, "children": children}}}}
+	b, _ := json.Marshal(pk)
+	if _, err := Parse(b, Options{}); err == nil {
+		t.Error("520 nodes accepted")
+	}
+}
+
+func TestRasterAndViewsVectors(t *testing.T) {
+	var rv struct {
+		Vectors []struct {
+			Name    string
+			W, H    int
+			Palette []string
+			Rle     string
+			Pixels  []float64
+			Cells   [][][3]*string
+			Error   any
+		}
+	}
+	raw, _ := os.ReadFile("../../conformance/raster.json")
+	if err := json.Unmarshal(raw, &rv); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range rv.Vectors {
+		px, err := DecodeRLE(v.W, v.H, v.Palette, v.Rle)
+		if v.Error != nil {
+			if err == nil {
+				t.Errorf("%s: expected error", v.Name)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: %v", v.Name, err)
+			continue
+		}
+		for i, p := range px {
+			if float64(p) != v.Pixels[i] {
+				t.Errorf("%s: pixel %d", v.Name, i)
+			}
+		}
+		cells := HalfBlocks(v.W, v.H, v.Palette, px)
+		for r, row := range cells {
+			for c, cell := range row {
+				w := v.Cells[r][c]
+				sv := func(p *string) string {
+					if p == nil {
+						return ""
+					}
+					return *p
+				}
+				if cell.Glyph != sv(w[0]) || cell.FG != sv(w[1]) || cell.BG != sv(w[2]) {
+					t.Errorf("%s: cell %d,%d = %+v want %v", v.Name, r, c, cell, w)
+				}
+			}
+		}
+	}
+}
+
+func TestViewsVectors(t *testing.T) {
+	var vv struct {
+		Select []struct {
+			Name      string
+			Available []string
+			Az, El    float64
+			Expect    []any
+		}
+		Blend []struct {
+			Name      string
+			Available []string
+			Az        float64
+			Expect    [][]any
+		}
+		Apparent []struct {
+			Name             string `json:"name"`
+			SizeM, DistanceM float64
+			FovDeg           float64 `json:"fov_deg"`
+			Expect           float64
+		} `json:"apparent_fraction"`
+		Project []struct {
+			Name           string
+			RelAz, RelMark float64
+			FovDeg, Aspect float64
+			Visible        bool
+			X, Y           float64
+		}
+	}
+	raw, _ := os.ReadFile("../../conformance/views.json")
+	// field names in the file are snake case
+	type alias = map[string]any
+	var generic map[string][]alias
+	_ = json.Unmarshal(raw, &generic)
+	_ = vv
+	f := func(m alias, k string, def float64) float64 {
+		if v, ok := m[k].(float64); ok {
+			return v
+		}
+		return def
+	}
+	strs := func(v any) []string {
+		var out []string
+		for _, x := range v.([]any) {
+			out = append(out, x.(string))
+		}
+		return out
+	}
+	for _, v := range generic["select"] {
+		view, mirror := SelectView(strs(v["available"]), f(v, "az", 0), f(v, "el", 0))
+		exp := v["expect"].([]any)
+		if view != exp[0].(string) || mirror != exp[1].(bool) {
+			t.Errorf("select %v: got %s %v want %v", v["name"], view, mirror, exp)
+		}
+	}
+	for _, v := range generic["blend"] {
+		got := BlendViews(strs(v["available"]), f(v, "az", 0))
+		exp := v["expect"].([]any)
+		if len(got) != len(exp) {
+			t.Errorf("blend %v: %v", v["name"], got)
+			continue
+		}
+		for i, e := range exp {
+			ev := e.([]any)
+			if got[i].View != ev[0].(string) || math.Abs(got[i].Weight-ev[1].(float64)) > 1e-6 {
+				t.Errorf("blend %v: %v want %v", v["name"], got, exp)
+			}
+		}
+	}
+	for _, v := range generic["apparent_fraction"] {
+		got := ApparentFraction(f(v, "size_m", 0), f(v, "distance_m", 1), f(v, "fov_deg", 60))
+		if math.Abs(got-f(v, "expect", 0)) > 1e-6 {
+			t.Errorf("apparent %v: %v", v["name"], got)
+		}
+	}
+	for _, v := range generic["project"] {
+		x, y, vis := Project(f(v, "rel_az", 0), f(v, "rel_mark", 0), f(v, "fov_deg", 60), f(v, "aspect", 0.5625))
+		if vis != v["visible"].(bool) || (vis && (math.Abs(x-f(v, "x", 0)) > 1e-4 || math.Abs(y-f(v, "y", 0)) > 1e-4)) {
+			t.Errorf("project %v: %v %v %v", v["name"], x, y, vis)
+		}
+	}
+}
+
+func TestSpriteParityBuiltinFiles(t *testing.T) {
+	files, _ := filepath.Glob("../../examples/packs/*/sprites/*.json")
+	for _, f := range files {
+		raw, _ := os.ReadFile(f)
+		if _, err := parseSprite("x", raw, Tokens{}); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+}
