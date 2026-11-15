@@ -19,6 +19,7 @@ const (
 	KindSizeMismatch Kind = "size_mismatch" // more (or fewer) bytes than announced
 	KindWrongHash    Kind = "wrong_hash"
 	KindWrongOrigin  Kind = "wrong_origin" // announce or redirect to another origin, or not https
+	KindHTTPOrigin   Kind = "http_origin"  // a plain http:// origin that is not an allowed loopback
 	KindExpired      Kind = "expired_url"  // 403 on a signed URL
 	KindHTTP5xx      Kind = "http_5xx"
 	KindNotFound     Kind = "http_404"
@@ -36,7 +37,8 @@ type Error struct {
 	Kind     Kind
 	Detail   string
 	Err      error
-	Redirect bool // KindWrongOrigin caused by a redirect (a cached copy may exist, unlike a refused announcement)
+	Reason   string // for KindWrongOrigin from CheckOrigin: which rule refused (Reason* constants)
+	Redirect bool   // KindWrongOrigin caused by a redirect (a cached copy may exist, unlike a refused announcement)
 }
 
 // ClientMust returns the actions the client must take after this failure.
@@ -85,7 +87,7 @@ func ClientMust(k Kind) []string {
 		return []string{DropDownload, KeepCached, KeepPlaying, FallbackBuiltin}
 	case KindWrongHash, KindBadPack, KindInlineHash:
 		return []string{DropDownload, KeepCached, KeepPlaying, NoConsentPrompt}
-	case KindWrongOrigin:
+	case KindWrongOrigin, KindHTTPOrigin:
 		return []string{DropDownload, KeepPlaying, FallbackBuiltin}
 	case KindExpired:
 		return []string{DropDownload, KeepCached, KeepPlaying, LogOnly}

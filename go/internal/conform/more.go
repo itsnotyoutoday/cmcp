@@ -427,6 +427,8 @@ func runFaults(root string, raw []byte, rep *Report) {
 			} else {
 				got, err = fetchFault(handler("wrong_origin_redirect"), true, good, goodHash, 0)
 			}
+		case "http_origin":
+			_, err = fetch.Policy{GameHost: "assets.example"}.CheckOrigin(fetch.Origin{Origin: "http://assets.example"})
 		case "too_large":
 			srv := httptest.NewTLSServer(handler(""))
 			u, _ := url.Parse(srv.URL)

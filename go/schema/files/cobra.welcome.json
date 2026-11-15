@@ -103,7 +103,8 @@
       "properties": {
         "origin": {
           "type": "string",
-          "pattern": "^https://[^/?#]+$"
+          "pattern": "^https?://[^/?#]+$",
+          "description": "https:// normally. An http:// origin is accepted by a client only under the developer flag dev_allow_loopback_http and only for a loopback host (spec/08.4)"
         },
         "base": {
           "type": "string",

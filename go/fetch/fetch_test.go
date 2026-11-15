@@ -228,7 +228,7 @@ func TestInvalidTLSAndOrigin(t *testing.T) {
 	// wrong-origin-announce
 	for _, o := range []string{"https://evil.example", "http://" + u.Host, "https://" + u.Host + "/path", "ftp://x"} {
 		_, err := f.Fetch(context.Background(), Blob{Origin: Origin{Origin: o}, SHA256: hashOf(data), Size: 1, Kind: KindLayout})
-		if kindOf(t, err) != KindWrongOrigin {
+		if k := kindOf(t, err); k != KindWrongOrigin && k != KindHTTPOrigin {
 			t.Errorf("origin %s: %v", o, err)
 		}
 	}
@@ -348,7 +348,7 @@ func TestLoopbackHTTPDevFlag(t *testing.T) {
 	b := Blob{Origin: Origin{Origin: srv.URL}, SHA256: hashOf(data), Size: len(data), Kind: KindLayout}
 	// default: http is refused
 	f := NewFetcher(Policy{GameHost: u.Hostname()})
-	if _, err := f.Fetch(context.Background(), b); kindOf(t, err) != KindWrongOrigin {
+	if _, err := f.Fetch(context.Background(), b); kindOf(t, err) != KindHTTPOrigin {
 		t.Errorf("http without the flag: %v", err)
 	}
 	// flag on, loopback, announced origin: accepted, with every other check intact
@@ -379,8 +379,9 @@ func TestLoopbackHTTPDevFlag(t *testing.T) {
 			t.Errorf("%s accepted", o)
 		}
 	}
-	for _, o := range []string{"http://127.0.0.1:8080", "http://localhost:3000", "http://[::1]:80"} {
-		if _, err := (Policy{GameHost: strings.Split(strings.TrimPrefix(o, "http://"), ":")[0], DevAllowLoopbackHTTP: true}).CheckOrigin(Origin{Origin: o}); err != nil && !strings.Contains(o, "[::1]") {
+	for _, o := range []string{"http://127.0.0.1:8080", "http://localhost:3000"} {
+		h := strings.Split(strings.TrimPrefix(o, "http://"), ":")[0]
+		if _, err := (Policy{GameHost: h, DevAllowLoopbackHTTP: true, Announced: o}).CheckOrigin(Origin{Origin: o}); err != nil {
 			t.Errorf("%s refused: %v", o, err)
 		}
 	}

@@ -62,27 +62,98 @@ type Policy struct {
 	// Welcome; "" disables the equality check only for the caller's own tests). Any other http://
 	// origin is refused exactly as before. Hash, size, timeout, redirect and consent rules are unchanged.
 	DevAllowLoopbackHTTP bool
-	Announced            string
+	// Announced is the assets origin of THIS connection's Cobra.Welcome; the loopback-http exception
+	// applies only to exactly this origin.
+	Announced string
+	// Resolve returns the addresses of a host name (tests inject one; nil uses the system resolver).
+	// A name is loopback only when every address is.
+	Resolve func(host string) []string
 }
 
-// CheckOrigin applies the origin rule to an announced origin and returns the parsed URL.
+// Refusal reasons of CheckOrigin (conformance/origin.json).
+const (
+	ReasonWrongHost           = "wrong_host"
+	ReasonHTTPRefused         = "http_refused"
+	ReasonHTTPNotLoopback     = "http_not_loopback"
+	ReasonHTTPGameNotLoopback = "http_game_not_loopback"
+	ReasonNotAnnounced        = "not_the_announced_origin"
+)
+
+func (p Policy) hostIsLoopback(host string) bool {
+	if isLoopback(host) {
+		return true
+	}
+	if net.ParseIP(host) != nil {
+		return false
+	}
+	var addrs []string
+	if p.Resolve != nil {
+		addrs = p.Resolve(host)
+	} else if ips, err := net.LookupHost(host); err == nil {
+		addrs = ips
+	}
+	if len(addrs) == 0 {
+		return false
+	}
+	for _, a := range addrs { // a name counts only when EVERY address is loopback
+		if ip := net.ParseIP(a); ip == nil || !ip.IsLoopback() {
+			return false
+		}
+	}
+	return true
+}
+
+func refuse(reason, format string, a ...any) *Error {
+	kind := KindHTTPOrigin
+	if reason == ReasonWrongHost {
+		kind = KindWrongOrigin
+	}
+	e := fail(kind, format, a...)
+	e.Reason = reason
+	return e
+}
+
+// CheckOrigin applies the origin rule of spec 8.4 and 10.2 to an announced origin and returns the
+// parsed URL. https: the game host or an origin the player allowed. http: refused, unless the
+// developer flag is on AND the origin host is loopback (every resolved address, for a name) AND the
+// game connection's own host is loopback AND the origin is exactly Policy.Announced. The error's
+// Reason says which rule refused.
 func (p Policy) CheckOrigin(o Origin) (*url.URL, error) {
 	u, err := url.Parse(o.Origin)
 	if err != nil || u.Host == "" {
 		return nil, fail(KindWrongOrigin, "unparseable origin %q", o.Origin)
 	}
-	if u.Scheme != "https" {
-		if !(u.Scheme == "http" && p.DevAllowLoopbackHTTP && isLoopback(u.Hostname()) && (p.Announced == "" || strings.EqualFold(p.Announced, o.Origin))) {
-			return nil, fail(KindWrongOrigin, "origin %q is not https", o.Origin)
-		}
-	}
 	if u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.User != nil {
 		return nil, fail(KindWrongOrigin, "origin %q must be scheme://host[:port]", o.Origin)
 	}
-	if strings.EqualFold(u.Hostname(), p.GameHost) || p.AllowedOrigins[strings.ToLower(u.Scheme+"://"+u.Host)] {
+	switch u.Scheme {
+	case "https":
+		if strings.EqualFold(u.Hostname(), p.GameHost) || p.AllowedOrigins[strings.ToLower(u.Scheme+"://"+u.Host)] {
+			return u, nil
+		}
+		return nil, refuse(ReasonWrongHost, "origin %q is neither the game host nor allowed", o.Origin)
+	case "http":
+		switch {
+		case !p.DevAllowLoopbackHTTP:
+			return nil, refuse(ReasonHTTPRefused, "origin %q is not https", o.Origin)
+		case !p.hostIsLoopback(u.Hostname()):
+			return nil, refuse(ReasonHTTPNotLoopback, "origin %q is not a loopback host", o.Origin)
+		case !p.hostIsLoopback(p.GameHost):
+			return nil, refuse(ReasonHTTPGameNotLoopback, "the game host %q is not loopback", p.GameHost)
+		case !strings.EqualFold(p.Announced, o.Origin) || p.Announced == "":
+			return nil, refuse(ReasonNotAnnounced, "origin %q is not the one announced in this connection's Welcome", o.Origin)
+		}
 		return u, nil
 	}
-	return nil, fail(KindWrongOrigin, "origin %q is neither the game host nor allowed", o.Origin)
+	return nil, refuse(ReasonHTTPRefused, "origin %q is not https", o.Origin)
+}
+
+// AllowRedirect reports whether a redirect Location may be followed from origin: the same scheme,
+// host and port only (a scheme downgrade or another port is another origin).
+func AllowRedirect(origin, location string) bool {
+	o, err1 := url.Parse(origin)
+	l, err2 := url.Parse(location)
+	return err1 == nil && err2 == nil && l.Scheme == o.Scheme && strings.EqualFold(l.Host, o.Host)
 }
 
 // Fetcher downloads content-addressed blobs. Zero value is not usable; use NewFetcher.
@@ -147,7 +218,7 @@ func (f *Fetcher) client(host string, origin *url.URL) *http.Client {
 			if len(via) > MaxRedirects {
 				return redirectFail("more than %d redirects", MaxRedirects)
 			}
-			if req.URL.Scheme != origin.Scheme || !strings.EqualFold(req.URL.Host, origin.Host) {
+			if !AllowRedirect(origin.Scheme+"://"+origin.Host, req.URL.String()) {
 				return redirectFail("redirect to another origin %s", req.URL.Host)
 			}
 			return nil
