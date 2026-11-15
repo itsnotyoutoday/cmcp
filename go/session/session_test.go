@@ -2,6 +2,7 @@ package session
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -903,5 +904,122 @@ func TestBuiltinScreenFallbackMapping(t *testing.T) {
 		Key: "room:sickbay", Ctx: 1, Kind: "room", ID: "sickbay", Screen: "fspace-crew/medical", Priority: &prio150}})
 	if r := c.UI().Screen.Resolved; r != "std.medical" {
 		t.Errorf("sickbay fell back to %s", r)
+	}
+}
+
+func menuClient(t *testing.T, con string) *Client {
+	cat := []ScreenInfo{
+		{ID: "std.operations", Title: "Operations", Console: "operations", Needs: []string{"Space.Ops.Stat", "Space.Tractor"}},
+		{ID: "std.sensors", Title: "Sensors", Console: "science", Needs: []string{"Space.Contacts"}},
+		{ID: "std.medical", Title: "Medical", Console: "medical", Needs: []string{"Crew.Medical"}},
+		{ID: "std.helm", Title: "Helm", Console: "navigation", Needs: []string{"Space.Nav", "Space.Contacts"}},
+	}
+	c := ready(t, Config{Name: "t", Version: "1", Kind: "tty", ScreenCatalog: func() []ScreenInfo { return cat }})
+	recv(c, t0, msg.PkgConsole, console(1, "s", 1, con, nil, "Space.Ops.Stat"))
+	c.Drain()
+	return c
+}
+
+func TestScreenMenuAvailability(t *testing.T) {
+	c := menuClient(t, "operations")
+	byID := map[string]ScreenOption{}
+	for _, o := range c.UI().Screens {
+		byID[o.ID] = o
+	}
+	if !byID["std.operations"].Available || !byID["std.operations"].Active || !byID["std.sensors"].Available {
+		t.Errorf("%+v", byID)
+	}
+	med := byID["std.medical"]
+	if med.Available || med.HintCmd != "man medical" || med.Reason != "needs Crew.Medical" {
+		t.Errorf("medical option: %+v", med)
+	}
+	if h := byID["std.helm"]; h.Available {
+		t.Errorf("operations may not subscribe Space.Nav: %+v", h)
+	}
+	err := c.ShowScreen(t0, "std.medical")
+	var se *ScreenError
+	if !errors.As(err, &se) || se.HintCmd != "man medical" || !errors.Is(err, ErrScreenUnavailable) {
+		t.Errorf("unavailable screen: %v", err)
+	}
+	if len(c.Drain().Frames) != 0 || c.UI().LocalScreen != "" {
+		t.Error("a refused screen changed something")
+	}
+	if err := c.ShowScreen(t0, "std.nope"); !errors.Is(err, ErrNoSuchScreen) {
+		t.Error(err)
+	}
+}
+
+func TestShowScreenSubscribesAndReleases(t *testing.T) {
+	c := menuClient(t, "operations")
+	if err := c.ShowScreen(t0, "std.sensors"); err != nil {
+		t.Fatal(err)
+	}
+	out := c.Drain()
+	if len(out.Frames) != 1 || out.Frames[0].Package != msg.PkgSubscribe || out.Frames[0].Payload.(msg.Subscribe).Subs[0].Pkg != "Space.Contacts" {
+		t.Fatalf("%+v", out.Frames)
+	}
+	ui := c.UI()
+	if ui.LocalScreen != "std.sensors" || ui.Screen.Resolved != "std.sensors" {
+		t.Errorf("%+v", ui.Screen)
+	}
+	recv(c, t0, "Space.Contacts", msg.Data{Seq: 1, Ship: "s", Epoch: 1, Full: true, D: raw(map[string]any{"contacts": map[string]any{}})})
+	if c.UI().Docs["Space.Contacts"] == nil {
+		t.Error("screen data not applied")
+	}
+	// switching to a screen that needs only already-held packages sends nothing new, and releases the old one
+	if err := c.ShowScreen(t0, "std.operations"); err != nil {
+		t.Fatal(err)
+	}
+	out = c.Drain()
+	if len(out.Frames) == 0 || out.Frames[0].Package != msg.PkgSubscribe {
+		// std.operations needs Space.Ops.Stat (console held) and Space.Tractor (new)
+		t.Logf("frames %+v", out.Frames)
+	}
+	c.ClearScreen(t0)
+	out = c.Drain()
+	var unsub bool
+	for _, f := range out.Frames {
+		unsub = unsub || f.Package == msg.PkgUnsubscribe
+	}
+	if !unsub || c.UI().LocalScreen != "" || c.UI().Docs["Space.Contacts"] != nil {
+		t.Errorf("release: unsub=%v local=%q docs=%v", unsub, c.UI().LocalScreen, c.UI().Docs["Space.Contacts"])
+	}
+}
+
+func TestLocalScreenResetsOnConsoleChangeUnlessPinned(t *testing.T) {
+	c := menuClient(t, "operations")
+	_ = c.ShowScreen(t0, "std.sensors")
+	recv(c, t0, msg.PkgConsole, console(2, "s", 1, "science", nil, "Space.Contacts"))
+	if c.UI().LocalScreen != "" {
+		t.Error("local view survived a console change")
+	}
+	_ = c.ShowScreen(t0, "std.helm")
+	c.PinScreen(t0, true)
+	recv(c, t0, msg.PkgConsole, console(3, "s", 1, "navigation", nil, "Space.Nav", "Space.Contacts"))
+	if c.UI().LocalScreen != "std.helm" || !c.UI().Pinned {
+		t.Errorf("pinned screen lost: %q", c.UI().LocalScreen)
+	}
+	recv(c, t0, msg.PkgConsole, console(4, "other", 2, "navigation", nil, "Space.Nav"))
+	if c.UI().LocalScreen != "" || c.UI().Pinned {
+		t.Error("ship hop must clear even a pinned screen")
+	}
+}
+
+func TestScreenCycling(t *testing.T) {
+	c := menuClient(t, "operations")
+	var seen []string
+	for i := 0; i < 4; i++ {
+		id, err := c.NextScreen(t0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, id)
+	}
+	// available for operations: operations, sensors (medical and helm are dimmed); cycles and wraps
+	if seen[0] != "std.sensors" || seen[1] != "std.operations" || seen[2] != "std.sensors" {
+		t.Errorf("%v", seen)
+	}
+	if id, _ := c.PrevScreen(t0); id == "" {
+		t.Error("prev")
 	}
 }

@@ -34,10 +34,16 @@ type Model struct {
 	arrival int64
 	shown   string // effective active screen id announced last ("" = none)
 
-	explicit map[string]msg.SubSpec   // client subscriptions
-	granted  map[string]msg.SubStatus // last Cobra.Subscribed (informational)
-	shipInfo msg.ShipInfo
-	reason   string
+	explicit map[string]msg.SubSpec // client subscriptions
+	// local screen override (the screen menu): its id, whether it survives console changes, the packages
+	// it holds and the ones it subscribed on the wire
+	local      string
+	pinned     bool
+	screenHold map[string]bool
+	screenSent map[string]bool
+	granted    map[string]msg.SubStatus // last Cobra.Subscribed (informational)
+	shipInfo   msg.ShipInfo
+	reason     string
 
 	store *data.Store
 }
@@ -51,7 +57,7 @@ type ctxItem struct {
 
 // NewModel returns an empty model.
 func NewModel() *Model {
-	return &Model{store: data.NewStore("", 0), explicit: map[string]msg.SubSpec{}, granted: map[string]msg.SubStatus{}}
+	return &Model{store: data.NewStore("", 0), explicit: map[string]msg.SubSpec{}, granted: map[string]msg.SubStatus{}, screenHold: map[string]bool{}, screenSent: map[string]bool{}}
 }
 
 // Store exposes the data store (read-mostly).
@@ -139,6 +145,9 @@ func (m *Model) Refcounts() map[string]int {
 	for p := range m.explicit {
 		r[p]++
 	}
+	for p := range m.screenHold {
+		r[p]++
+	}
 	return r
 }
 
@@ -199,6 +208,8 @@ func (m *Model) resetShip(id string, epoch int) {
 	m.stack = nil
 	m.ai = false
 	m.shown = ""
+	m.local, m.pinned = "", false
+	m.screenHold, m.screenSent = map[string]bool{}, map[string]bool{}
 	m.ship, m.epoch = id, epoch
 }
 
@@ -407,6 +418,11 @@ func (m *Model) SetGranted(subs []msg.SubStatus) []string {
 				delete(m.explicit, s.Pkg)
 				failed = append(failed, s.Pkg)
 			}
+			if m.screenHold[s.Pkg] {
+				delete(m.screenHold, s.Pkg)
+				delete(m.screenSent, s.Pkg)
+				failed = append(failed, s.Pkg)
+			}
 		}
 	}
 	return m.dropOrphans(failed)
@@ -415,6 +431,22 @@ func (m *Model) SetGranted(subs []msg.SubStatus) []string {
 // ResolveScreen applies spec 16.6: a pack screen whose pack is unavailable shows the built-in
 // screen of the same console (or room) meanwhile: "std.<id>".
 func (m *Model) ResolveScreen(packAvailable func(packID string) bool) ScreenRef {
+	if m.local != "" {
+		ref := ScreenRef{ID: m.local, Resolved: m.local}
+		if i := strings.IndexByte(m.local, '/'); i > 0 {
+			ref.PackID = m.local[:i]
+			if packAvailable == nil || !packAvailable(ref.PackID) {
+				ref.Fallback = true
+				name := m.local[i+1:]
+				if s, ok := consoleScreen[name]; ok {
+					ref.Resolved = s
+				} else {
+					ref.Resolved = "std." + name
+				}
+			}
+		}
+		return ref
+	}
 	a := m.active()
 	if a == nil {
 		return ScreenRef{}

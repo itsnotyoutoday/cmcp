@@ -113,8 +113,14 @@ type UI struct {
 	// Title and ConsoleTheme come from the active entry; Subs is the union of the held packages.
 	Stack []StackEntry
 
-	Screen   ScreenRef
-	Commands []string // verbs allowed now (empty when Readonly)
+	Screen ScreenRef
+	// Screens is the screen menu: what the player may switch the locally displayed screen to, with
+	// the unavailable ones dimmed (Available false, Reason, HintCmd "man <console>"). LocalScreen is the
+	// override in effect ("" = the context's own screen) and Pinned says it survives console changes.
+	Screens     []ScreenOption
+	LocalScreen string
+	Pinned      bool
+	Commands    []string // verbs allowed now (empty when Readonly)
 	// CatalogueComplete is false while parts of a multi-part command catalogue are missing
 	// (Welcome.commands_parts); no command is offered until it is complete (spec 4.8).
 	CatalogueComplete bool

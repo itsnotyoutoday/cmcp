@@ -59,6 +59,11 @@ type Config struct {
 	// LayerSendsGate: the telnet layer already sends Core.Hello and Core.Supports.Set ["Cobra 1"]
 	// when GMCP turns on (SquatClient's engine does); the Client then does not send them again.
 	LayerSendsGate bool
+	// ScreenCatalog lists the screens the client can show, with the packages each needs (the screen menu,
+	// UI.Screens). package pack provides one for the built-in screens: pack.SessionCatalog().
+	ScreenCatalog func() []ScreenInfo
+	// CanSubscribe overrides the default per-console subscription table (schemas/index.json).
+	CanSubscribe func(console, pkg string) bool
 	// PrefetchAll announces every pack of Welcome.packs as wanted (default false: only the packs the
 	// active ship, screen or context names, plus sound packs when audio is on; others via WantPack).
 	PrefetchAll bool
@@ -518,7 +523,9 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 	case *msg.Console:
 		c.onConsole(now, m)
 	case *msg.Context:
+		before := c.currentConsole()
 		c.applyActions(c.m.OnContext(m, now))
+		c.consoleChanged(before)
 		c.refreshWanted()
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
@@ -576,11 +583,13 @@ func (c *Client) onSoundPlay(now time.Time, m *msg.SoundPlay) {
 }
 
 func (c *Client) onConsole(now time.Time, m *msg.Console) {
+	before := c.currentConsole()
 	acts := c.m.OnConsole(m, now)
 	if len(acts) == 1 && acts[0] == ActIgnoreOldConsole {
 		return
 	}
 	c.applyActions(acts)
+	c.consoleChanged(before)
 	if m.Ship.Pack != nil {
 		c.wantShipPack(m)
 	}
@@ -1003,6 +1012,8 @@ func (c *Client) UI() *UI {
 		}
 	}
 	u.Subs = c.subs()
+	u.LocalScreen, u.Pinned = c.m.local, c.m.pinned
+	u.Screens = c.screenOptions(u.Screen.ID)
 	if len(u.Sounds) == 0 {
 		c.snap = u
 	}

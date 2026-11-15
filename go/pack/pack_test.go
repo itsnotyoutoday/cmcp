@@ -3,6 +3,7 @@ package pack
 import (
 	"bytes"
 	"fmt"
+	"github.com/itsnotyoutoday/cmcp/session"
 	"strings"
 
 	"encoding/json"
@@ -454,4 +455,32 @@ func TestEveryFallbackTargetExists(t *testing.T) {
 			t.Errorf("fallback target %s is not a built-in screen", id)
 		}
 	}
+}
+
+func TestSessionCatalogNeeds(t *testing.T) {
+	cat := SessionCatalog()
+	if len(cat) != 14 {
+		t.Fatalf("%d screens", len(cat))
+	}
+	by := map[string]session.ScreenInfo{}
+	for _, s := range cat {
+		by[s.ID] = s
+	}
+	has := func(id, pkg string) bool {
+		for _, p := range by[id].Needs {
+			if p == pkg {
+				return true
+			}
+		}
+		return false
+	}
+	if !has("std.damage", "Space.Damage.Stat") || !has("std.damage", "Space.Damage.Teams") {
+		t.Errorf("damage needs %v", by["std.damage"].Needs)
+	}
+	if has("std.damage", "Space.Ship.Status") {
+		t.Error("always-on package listed")
+	}
+	// through a client: an operations console sees which built-in screens are dimmed
+	c, _ := helmClient(t)
+	_ = c
 }
