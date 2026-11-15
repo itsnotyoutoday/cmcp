@@ -5,6 +5,33 @@
     "parts": 3,
     "commands": [
       {
+        "name": "viewscreen.set",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "viewscreen {mode} {cid}",
+        "status": "designed",
+        "args": {
+          "mode": {
+            "type": "enum",
+            "values": [
+              "forward",
+              "target",
+              "tactical",
+              "sector",
+              "hail",
+              "ship"
+            ]
+          },
+          "cid": {
+            "type": "cid",
+            "required": false
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
         "name": "target.designate",
         "consoles": [
           "command",

@@ -1290,11 +1290,16 @@
       "room:transporter"
     ],
     "mutating": true,
-    "text": "transporter lock",
+    "text": "transporter lock {cid}",
     "status": "designed",
-    "args": {},
+    "args": {
+      "cid": {
+        "type": "cid",
+        "required": false
+      }
+    },
     "rate_per_s": 1,
-    "doc": "acquire or refresh the pattern lock at the selected destination"
+    "doc": "acquire or refresh the pattern lock; with cid it selects that destination first"
   },
   {
     "name": "transporter.tune",
@@ -1330,7 +1335,7 @@
       "room:transporter"
     ],
     "mutating": true,
-    "text": "transporter energize {direction}",
+    "text": "transporter energize {direction} {cid}",
     "status": "designed",
     "args": {
       "direction": {
@@ -1340,6 +1345,10 @@
           "up",
           "swap"
         ]
+      },
+      "cid": {
+        "type": "cid",
+        "required": false
       }
     },
     "rate_per_s": 1,
@@ -1488,7 +1497,7 @@
   {
     "name": "order.cancel",
     "consoles": [
-      "command"
+      "*"
     ],
     "mutating": true,
     "text": "order cancel {id}",
@@ -1499,7 +1508,8 @@
         "min": 1
       }
     },
-    "rate_per_s": 2
+    "rate_per_s": 2,
+    "doc": "the issuer of an order, or the sender of a request, withdraws it (anyone else: not_permitted)"
   },
   {
     "name": "stance.set",

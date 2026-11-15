@@ -30,6 +30,7 @@ Scope: the **server** (the Evennia proof of concept, later CobraMUSH) and two cl
 | [15 Open questions](spec/15-open-questions.md) | what is undecided and what could not be verified |
 | [16 Ships, boarding, AI mode](spec/16-ships-boarding-ai.md) | epochs, per-ship packs, AI takeover |
 | [17 Voice (planned)](spec/17-voice-reserved.md) | reserved |
+| [18 A role-based cooperative starship game](spec/18-role-based-game.md) | roles, consoles, ~100 verbs, crew packages, rooms and contexts, the Transporter Room, AI crew |
 
 ## Machine-readable parts
 - `schemas/` — JSON Schema 2020-12 for every message, data document, pack, sprite, recipe, sound pack, era map, hosting index; `index.json` maps package → schema; `widgets.catalogue.json` is the widget vocabulary (with the `core` flag).
@@ -43,6 +44,7 @@ pip install jsonschema referencing          # once
 python3 tools/validate.py                   # validates schemas, examples, packs, expressions, every conformance file
 python3 tools/build_schemas.py              # regenerates schemas/ (committed)
 python3 tools/gen_examples.py && python3 tools/gen_conformance.py     # regenerate examples/ and conformance/
+python3 tools/gen_ch18.py                    # regenerates spec/18-role-based-game.md from tools/crew_game.py and tools/crew_screens.py
 python3 tools/build_sound_pack.py           # assets/sounds/manifest.json -> sound-pack.json
 ```
 `tools/cmcp_ref.py` is a small reference of the tricky rules (framing, merge patch, sequence tracking, expression language, recipe values, sound resolution, view selection). It is **not** an implementation: where it and the specification disagree, the specification wins.

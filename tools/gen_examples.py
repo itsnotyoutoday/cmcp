@@ -219,7 +219,7 @@ pack = {
     "scenes": {"main": {
         "fov_deg": 60,
         "backdrop": {"kind": "stars", "seed": 4711, "density": 0.35, "color": "@color.dim"},
-        "contacts": {"art": {"marauder": "marauder", "Marauder": "marauder"}, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
+        "contacts": {"art": {"marauder": "marauder"}, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
         "planets": {"model": "planet-m", "params": {"lit": 0.7}},
         "effects": {
             "fire.phaser": {"effect": "beam", "color": "@color.warn", "duration_ms": 400, "width": 2},
@@ -239,9 +239,9 @@ def dmg(sysname):
 
 HULLDMG = "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max"
 ZONES = [
-    {"id": "hull", "color": "@color.alert", "tint": HULLDMG, "label": "Hull"},
-    {"id": "port_nacelle", "color": "@color.alert", "tint": dmg("Port_Nacelle"), "label": "Port nacelle"},
-    {"id": "starboard_nacelle", "color": "@color.alert", "tint": dmg("Starboard_Nacelle"), "label": "Starboard nacelle"},
+    {"id": "hull", "color": "@color.alert", "tint": HULLDMG, "contact_tint": "1 - coalesce($contact.integrity.hull, 1)", "label": "Hull"},
+    {"id": "port_nacelle", "color": "@color.alert", "tint": dmg("Port_Nacelle"), "contact_tint": "1 - coalesce($contact.integrity.port_nacelle, 1)", "label": "Port nacelle"},
+    {"id": "starboard_nacelle", "color": "@color.alert", "tint": dmg("Starboard_Nacelle"), "contact_tint": "1 - coalesce($contact.integrity.starboard_nacelle, 1)", "label": "Starboard nacelle"},
 ]
 POWER = "@Space.Power:groups.6.pct / 100"
 marauder = {
@@ -264,8 +264,8 @@ marauder = {
                     {"type": "ellipse", "cx": 100, "cy": 40, "rx": 34, "ry": 7, "fill": "none", "stroke": {"paint": "@color.dim", "width": 0.8}},
                     {"type": "path", "d": "M 150 34 A 16 6 0 0 1 164 38 L 164 42 A 16 6 0 0 1 150 46 Z", "fill": "@color.accent"}]}],
             "zones": ZONES,
-            "glows": [{"id": "engine_p", "x": 66, "y": 10, "r": 12, "color": "@color.accent2", "bind": POWER},
-                      {"id": "engine_s", "x": 66, "y": 70, "r": 12, "color": "@color.accent2", "bind": POWER}]},
+            "glows": [{"id": "engine_p", "x": 66, "y": 10, "r": 12, "color": "@color.accent2", "bind": POWER, "contact_bind": "0.6"},
+                      {"id": "engine_s", "x": 66, "y": 70, "r": 12, "color": "@color.accent2", "bind": POWER, "contact_bind": "0.6"}]},
         "front": {
             "viewBox": [0, 0, 80, 60], "preserveAspect": "xMidYMid meet",
             "layers": [{"id": "all", "shapes": [
@@ -540,19 +540,19 @@ msg("Cobra.Server", "evennia", {"proto": [1], "server": "Evennia", "game": "CMCP
 msg("Cobra.Server", "cobramush", {"proto": [1], "server": "CobraMUSH", "game": "Frontier Space", "build": "7.0.0", "max": 65536})
 msg("Cobra.Hello", "squatclient", {
     "proto": 1, "client": {"name": "SquatClient", "version": "0.0.3", "kind": "gui"}, "max": 262144,
-    "render": {"kind": "gpu", "fps": 60},
+    "render": {"kind": "gpu", "fps": 60}, "context": True,
     "widgets": {"scope": 1, "lights": 1},
     "themes": ["tng", "soft", "romulan", "klingon", "tos", "ferengi", "ops"], "theme": "tng",
     "audio": {"play": True, "formats": ["ogg", "wav"], "recipes": True, "voices": 16},
     "packs": {"formats": [1], "inline": True, "https": True, "cache": [{"id": "fspace-std", "version": "0.9.0", "sha256": "0" * 64}]}})
 msg("Cobra.Hello", "gtf", {
     "proto": 1, "client": {"name": "gtf", "version": "0.0.2", "kind": "tty"}, "max": 65536,
-    "render": {"kind": "cell"},
+    "render": {"kind": "cell"}, "context": True,
     "themes": ["plain"], "theme": "plain",
     "audio": {"play": False}, "packs": {"formats": [1], "inline": True, "https": True}})
 msg("Cobra.Hello", "squatter", {
     "proto": 1, "client": {"name": "squatterd", "version": "0.4.0", "kind": "squatter"}, "max": 65536,
-    "render": {"kind": "gpu"}, "widgets": {"scope": 1},
+    "render": {"kind": "gpu"}, "context": True, "widgets": {"scope": 1},
     "audio": {"play": True, "formats": ["ogg"]},
     "peers": [{"id": "dev-ab12", "kind": "gui", "role": "operator", "widgets": {"scope": 1}},
               {"id": "dev-cd34", "kind": "tty", "role": "viewer"}]})
@@ -579,7 +579,8 @@ PACKAGES = ["Space.Ship.Status", "Space.Damage.Stat", "Space.Damage.Teams", "Spa
             "Space.Contacts", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Scan.Report", "Space.Map", "Space.Analysis",
             "Space.Transporter", "Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Ship.Cargo", "Crew.Roster", "Crew.Medical", "Crew.Security",
             "Crew.Away", "Comms.Hails", "Comms.Treaties", "Mission.Objectives"]
-CONSOLES = [{"id": c_, "name": nm, "role": r_, "screens": ["fspace-crew/" + {"navigation": "navigation"}.get(c_, c_)]} for r_, c_, nm, _ in G.ROLES]
+CONSOLES = [{"id": c_, "name": nm, "role": r_, "screens": [G.CONSOLE_SCREENS[c_]["pack"], G.CONSOLE_SCREENS[c_]["std"]] + G.CONSOLE_SCREENS[c_]["alternates"]}
+            for r_, c_, nm, _ in G.ROLES]
 msg("Cobra.Welcome", "std", {
     "proto": 1, "session": "s-7f3a91", "server": {"name": "Evennia", "build": "poc-0.1"},
     "ship": {"id": SHIP, "name": "SS Booty King", "class": "Marauder"},
@@ -680,10 +681,11 @@ msg("Space.Tractor", "full", data(1, {"power_pct": 100, "integrity_pct": 100, "d
 msg("Space.Tractor", "delta", data(2, {"lock": {"cid": 17, "name": "UFP40EA1"}}, False))
 AU = 149597870700.0
 msg("Space.Contacts", "full", data(1, {"contacts": {
-    "3": {"cid": 3, "name": "Vulcan", "bearing": {"az": 333, "mark": 22}, "rel": {"az": 271, "mark": -27}, "distance_m": 394044000.0, "distance_text": "394044km", "facing": "lP:la", "type": "Planet", "class": "M"},
+    "3": {"cid": 3, "name": "Vulcan", "bearing": {"az": 333, "mark": 22}, "rel": {"az": 271, "mark": -27}, "distance_m": 394044000.0, "distance_text": "394044km", "facing": "lP:la", "type": "Planet", "class": "M", "empire": "vulcan", "faction": "Vulcan"},
     "5": {"cid": 5, "name": "40 Eridani A", "bearing": {"az": 94, "mark": 33}, "rel": {"az": 166, "mark": -4}, "distance_m": 0.87 * AU, "distance_text": "0.87AU", "facing": "-A:LP"},
     "17": {"cid": 17, "name": "UFP40EA1", "bearing": {"az": 108, "mark": 22}, "rel": {"az": 152, "mark": 3}, "distance_m": 1.09 * AU, "distance_text": "1.09AU", "facing": "-a:hP",
-            "type": "Ship", "class": "Marauder", "iff": "friend", "size_m": 120, "heading": {"az": 20, "mark": 0, "roll": 0}},
+            "type": "Ship", "class": "Marauder", "empire": "federation", "faction": "United Federation", "iff": "friend", "size_m": 120,
+            "heading": {"az": 20, "mark": 0, "roll": 0}, "integrity": {"hull": 0.9, "port_nacelle": 1.0, "starboard_nacelle": 0.8}},
     "15": {"cid": 15, "name": "UFPTRukh", "bearing": {"az": 337, "mark": 26}, "rel": {"az": 265, "mark": -28}, "distance_m": 775968000.0, "distance_text": "775968km", "facing": "lP:LA"},
     "11": {"cid": 11, "name": "AST5716", "bearing": {"az": 258, "mark": -89}, "rel": {"az": 0, "mark": 60}, "distance_m": 797.8, "distance_text": "797.8m", "facing": "AF:AS"}}}, True))
 msg("Space.Contacts", "delta", data(2, {"contacts": {"11": {"distance_m": 640.2, "distance_text": "640.2m"}, "15": None}}, False))
@@ -825,12 +827,12 @@ msg("Space.Analysis", "full", data(1, {"analyses": {"17": {
                  "crew": 18, "cargo": "mining equipment", "threat": 3.5}}}}, True))
 msg("Space.Transporter", "full", data(1, {
     "state": "ready", "mode": None,
-    "pads": {"1": {"label": "Pad 1", "occupants": {"a1": {"name": "Lt. Okonkwo", "role": "engineering"}, "a2": {"name": "Ens. Pell", "role": "operations"}}},
-             "2": {"label": "Pad 2", "occupants": {}}, "3": {"label": "Pad 3", "occupants": {}}, "4": {"label": "Pad 4", "occupants": {}}},
-    "destinations": {"11": {"cid": 11, "name": "AST5716", "distance_m": 797.8, "in_range": True, "status": "ready", "reasons": [], "lock_quality": 0.82},
-                     "15": {"cid": 15, "name": "UFPTRukh", "distance_m": 775968000.0, "in_range": False, "status": "blocked", "reasons": ["range", "shields"], "lock_quality": 0.0},
+    "pads": {"1": {"label": "Pad 1", "state": "occupied", "occupants": {"a1": {"name": "Lt. Okonkwo", "role": "engineering", "kind": "crew"}, "a2": {"name": "Ens. Pell", "role": "operations", "kind": "crew"}}},
+             "2": {"label": "Pad 2", "state": "empty", "occupants": {}}, "3": {"label": "Pad 3", "state": "empty", "occupants": {}}, "4": {"label": "Pad 4", "state": "empty", "occupants": {}}},
+    "destinations": {"11": {"cid": 11, "name": "AST5716", "distance_m": 797.8, "distance_text": "797.8m", "in_range": True, "status": "ready", "reasons": [], "lock_quality": 0.82},
+                     "15": {"cid": 15, "name": "UFPTRukh", "distance_m": 775968000.0, "in_range": False, "status": "blocked", "reasons": ["range", "shields"], "reason_text": "out of range; their shields are up", "lock_quality": 0.0},
                      "17": {"cid": 17, "name": "UFP40EA1", "distance_m": 1.63e11, "in_range": False, "status": "blocked", "reasons": ["range"], "lock_quality": 0.0}},
-    "selected": {"cid": 11}, "lock": {"state": "held", "quality": 0.82}, "buffer": {"level": 0.7, "integrity": 0.96},
+    "selected": {"cid": 11}, "lock": {"state": "held", "quality": 0.82, "dest": 11}, "buffer": {"level": 0.7, "integrity": 0.96},
     "power": {"draw_w": 2.4e6, "available_w": 6.0e6, "allocated_pct": 40}, "tune": {"power_pct": 40, "pattern_pct": 65},
     "progress": {"pct": 0, "phase": "idle", "eta_s": 0}, "range_m": 40000.0, "cooldown_s": 0.0}, True))
 msg("Space.Transporter", "delta", data(2, {"state": "energizing", "mode": "down", "progress": {"pct": 35, "phase": "transit", "eta_s": 4}, "buffer": {"level": 0.35}}, False))

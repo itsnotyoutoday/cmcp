@@ -70,7 +70,7 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `gauge` | round or arc gauge | `value`*, `max`, `label` | – | `bar` |
 | `graph` | rolling history of a value | `value`*, `min`, `max`, `samples`, `label` | – | `bar` |
 | `lights` *(optional)* | decorative status lights | `count`, `tone`, `pattern` | – | nothing drawn |
-| `button` | a button | `text`*, `tone`, `enabled` | `click` | – |
+| `button` | a button | `text`*, `tone`, `enabled`, `hold_ms` (press and hold this long before `click` fires: the transporter's energize) | `click` | – |
 | `toggle` | on/off | `text`*, `value`* | `change` | `button` |
 | `slider` | a number in a range | `value`*, `min`, `max`, `step`, `label` | `change` (`$value` = number) | `button` |
 | `joystick` | 2-axis stick plus throttle | `label` | `change`, `release` (`$value` = `{yaw,pitch,throttle}`) | – |
@@ -81,6 +81,10 @@ A layout pack is **data**: JSON, no code. It describes screens as trees of widge
 | `contact-picker` | pick a contact | `contacts`*, `selected` | `select` | `table` |
 | `team-assigner` | pick a team, then a target system | `teams`*, `systems` | `assign` (`$value` = `{team, system}`) | `table` |
 | `group-picker` | pick a power group | `groups`*, `selected` | `select` (`$value` = group id) | `list` |
+| `sector-map` | the sector: bodies, waypoints, the plotted course, contacts | `map`*, `contacts`, `course`, `selected` | `select` (`$value` = body/waypoint id), `plot` (`$value` = `[x,y,z]` metres, a click on empty space) | – (core) |
+| `portrait` | a face for a hail (a sprite or a parametric `face` model with a mood) | `name`, `sprite`, `model`, `params`, `mood` | – | – (core) |
+| `log` | a scrolling log (`Ship.Log` entries, hail dialogue lines) | `rows`*, `kinds`, `max` | `select` | `list` |
+| `pad-diagram` | the transporter pads with occupants and the energizing progress | `pads`*, `selected`, `progress` | `select` (`$value` = pad number) | `table` |
 
 `*` required (as a literal prop or a bound one). A client advertises the optional widgets it implements in `Hello.widgets`; a missing optional widget never fails a screen (`lights` is simply omitted, `scope` falls back to `radar`).
 
@@ -127,7 +131,7 @@ call     = fname "(" [ expr { "," expr } ] ")"
 ```
 
 - **Data refs** `@Package.Name:path` read the current state document of the package (the merged document, chapter 3). A missing package, key or index yields `null`. A numeric path segment (`groups.6`) is a map key `"6"` (or a list index for a list).
-- **Locals**: `$ui` (the screen's UI state, written by `set` actions; initially empty), `$row` (the row of a list-like widget in its event), `$value` (the widget's output), `$index`.
+- **Locals**: `$ui` (the screen's UI state, written by `set` actions; initially empty), `$row` (the row of a list-like widget in its event), `$value` (the widget's output), `$index`, and `$contact` (**only** in a sprite's `contact_tint` / `contact_bind`, 7.2.3: the document of the contact being drawn; `@` references are `null` there).
 - **Types**: number (IEEE double; integer literals stay integers), string, boolean, null, object/array (only as results of refs; they can be passed to `get`, `len`, `has`, `coalesce` and bound to props).
 - **Null propagation**: arithmetic with a `null` operand yields `null`; division by zero yields `null`; `<`, `<=`, `>`, `>=` with a non-comparable pair yield `false`; `==`/`!=` compare type and value (`1 == 1.0` is `true`, `null == null` is `true`).
 - **Booleans**: `!x` is `null` unless `x` is boolean; `&&` and `||` treat any value other than `true` as false and short-circuit (`true || 1/0` is `true`).
@@ -148,7 +152,9 @@ An action is one of four forms (`on` events and `bind` never mix with code):
 | `{"sound":"comm_beep","params":{}}` | play a UI sound event locally (never sent to the server) |
 | `{"show":"fspace-std/damage"}` | switch to another screen of the same console (client-local; the server is not told) |
 
-A `cmd` action whose verb is not in the current console's `commands`, or whose arguments do not satisfy the verb spec, is **not sent**: the widget is shown disabled. `mutating` verbs are echoed (4.5).
+An argument value may be a literal, a string starting with `=` (an expression), or an **array** whose elements are literals or `=` strings (`"legs": ["=$ui.wp"]`).
+
+A `cmd` action whose verb is not in the active context's `commands`, or whose arguments do not satisfy the verb spec, is **not sent**: the widget is shown disabled. `mutating` verbs are echoed (4.5).
 
 ## 6.10 How each renderer class interprets a pack
 

@@ -1268,3 +1268,37 @@ def project(rel_az: float, rel_mark: float, fov_deg: float = 60.0, aspect_h_over
     x = 0.5 + math.tan(math.radians(az)) / (2 * t)
     y = 0.5 - math.tan(math.radians(rel_mark)) / (2 * t * aspect_h_over_w)
     return (x, y, vis)
+
+
+# --------------------------------------------------------------------------- contact art lookup (spec/07.8)
+
+def norm_key(s: str) -> str:
+    """Art keys, class labels and zone ids are compared in snake case: lower case, every run of characters outside a-z0-9 becomes one
+    underscore, leading and trailing underscores dropped. 'Explorer Cruiser' -> 'explorer_cruiser'; 'Port_Nacelle' -> 'port_nacelle'."""
+    out = re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+    return out
+
+
+def art_chain(empire: Optional[str], cls: Optional[str], typ: Optional[str]) -> List[str]:
+    """The keys tried in order for a contact: empire.class, class, empire.default, type, default."""
+    e = norm_key(empire) if empire else ""
+    c = norm_key(cls) if cls else ""
+    t = norm_key(typ) if typ else ""
+    chain: List[str] = []
+    if e and c:
+        chain.append(e + "." + c)
+    if c:
+        chain.append(c)
+    if e:
+        chain.append(e + ".default")
+    if t:
+        chain.append(t)
+    chain.append("default")
+    return chain
+
+
+def select_art(art: Dict[str, str], empire: Optional[str], cls: Optional[str], typ: Optional[str], fallback: str = "marker") -> str:
+    for k in art_chain(empire, cls, typ):
+        if k in art:
+            return art[k]
+    return fallback

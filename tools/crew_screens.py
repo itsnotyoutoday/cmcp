@@ -425,7 +425,7 @@ TOKENS = {"color.bg": "#06080c", "color.panel": "#0e1218", "color.text": "#e8e0d
 
 SCENES = {
     "main": {"fov_deg": 60, "backdrop": {"kind": "stars", "seed": 4711, "density": 0.35, "color": "@color.dim"},
-             "contacts": {"art": {"marauder": "marauder", "Marauder": "marauder"}, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
+             "contacts": {"art": {"marauder": "marauder"}, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
              "planets": {"model": "planet-m", "params": {"lit": 0.7}},
              "effects": {"fire.phaser": {"effect": "beam", "color": "@color.warn", "duration_ms": 400, "width": 2},
                          "fire.torpedo": {"effect": "torpedo", "color": "@color.accent2", "duration_ms": 1500},

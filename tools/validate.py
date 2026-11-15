@@ -171,9 +171,13 @@ def check_sprite(sp, label):
         for z in b.get("zones", []):
             if "tint" in z:
                 check_expr(z["tint"], "%s view %s zone %s" % (label, vname, z["id"]))
+            if "contact_tint" in z:
+                check_expr(z["contact_tint"], "%s view %s zone %s contact_tint" % (label, vname, z["id"]))
         for g in b.get("glows", []):
             if "bind" in g:
                 check_expr(g["bind"], "%s view %s glow %s" % (label, vname, g["id"]))
+            if "contact_bind" in g:
+                check_expr(g["contact_bind"], "%s view %s glow %s contact_bind" % (label, vname, g["id"]))
 
         def tags(shape):
             if shape.get("zone"):
@@ -316,6 +320,20 @@ for console, pkgs in G.SUBS.items():
             fail("SUBS %s: schema index does not list the console for %s" % (console, pkg))
         else:
             ok()
+crew_pack = load(os.path.join(ROOT, "examples", "packs", "fspace-crew", "pack.json"))
+for cid_, m_ in G.CONSOLE_SCREENS.items():
+    pid, sid = m_["pack"].split("/")
+    if sid not in crew_pack["screens"]:
+        fail("console %s: primary screen %s missing from fspace-crew" % (cid_, m_["pack"]))
+    elif crew_pack["screens"][sid].get("console") not in (cid_, None):
+        fail("console %s: screen %s names another console" % (cid_, sid))
+    else:
+        ok()
+for room_, r_ in G.ROOMS.items():
+    if r_["screen"].split("/")[1] not in crew_pack["screens"]:
+        fail("room %s: screen %s missing" % (room_, r_["screen"]))
+    else:
+        ok()
 # every screen id used by an example Console/Context resolves to a built-in or a pack screen
 pack_screens = set()
 for p in glob.glob(os.path.join(ROOT, "examples", "packs", "*", "pack.json")):
@@ -606,6 +624,34 @@ def run_conformance():
         x, y, vis = ref.project(v["rel_az"], v["rel_mark"], v.get("fov_deg", 60.0), v.get("aspect", 0.5625))
         if vis != v["visible"] or (vis and (abs(x - v["x"]) > 1e-4 or abs(y - v["y"]) > 1e-4)):
             fail("views:project:%s got %r expected %r" % (v["name"], (x, y, vis), v))
+        else:
+            ok()
+    # art-lookup.json
+    av = load(os.path.join(cdir, "art-lookup.json"))
+    for v in av["norm"]:
+        if ref.norm_key(v["in"]) != v["out"]:
+            fail("art:norm %r got %r expected %r" % (v["in"], ref.norm_key(v["in"]), v["out"]))
+        else:
+            ok()
+    for v in av["select"]:
+        got = ref.select_art(av["art"], v.get("empire"), v.get("class"), v.get("type"))
+        if got != v["expect"]:
+            fail("art:select:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    e = av["select_empty_map"]
+    if ref.select_art(e["art"], e["empire"], e["class"], e["type"]) != e["expect"]:
+        fail("art:select_empty_map")
+    else:
+        ok()
+    for v in av["chain"]:
+        if ref.art_chain(v.get("empire"), v.get("class"), v.get("type")) != v["expect"]:
+            fail("art:chain %r got %r" % (v, ref.art_chain(v.get("empire"), v.get("class"), v.get("type"))))
+        else:
+            ok()
+    for v in av["zone_matches"]:
+        if (ref.norm_key(v["zone"]) == ref.norm_key(v["system"])) != v["expect"]:
+            fail("art:zone_matches %r" % v)
         else:
             ok()
     # malformed.json (frame level)

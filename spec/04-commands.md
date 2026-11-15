@@ -26,13 +26,13 @@ A command is a click turned into a request. It is **not** a way to type arbitrar
 
 | Field | Meaning |
 |---|---|
-| `name`, `consoles` | verb and the console ids that may use it (`[]` = any, even with no console: used for `ship.board`, `ship.ai`) |
+| `name`, `consoles` | verb and **who may use it**: console ids (`operations`), `*` (any manned console), contexts `room:<id>`, `away:<id|*>`, `event:<id>`, `dock:<id>` (3.3), or `[]` (anywhere, even with no console: `console.man`, `ship.board`, `ship.ai`) |
 | `mutating` | the command changes game state; clients MUST show the player what is sent (4.5) and SHOULD ask for confirmation for commands marked `confirm` by a pack |
 | `class` | `action` (default) or `continuous` (4.6) |
 | `text` | the equivalent typed command with `{arg}` placeholders: `dmg assign {team}={system}` |
-| `args` | map name → `{type, min, max, maxlen, values, pattern, required (default true)}`; types `int`, `number`, `string`, `bool`, `enum`, `cid` (a contact id present in `Space.Contacts`) |
+| `args` | map name → `{type, min, max, maxlen, values, pattern, items, maxitems, required (default true)}`; types `int`, `number`, `string`, `text` (free text without control characters, default ≤ 160), `id` (`[A-Za-z0-9_.-]{1,64}`), `bool`, `enum`, `cid` (a contact id the server knows, present in `Space.Contacts`), `pos` (`[x,y,z]` metres, finite, \|v\| ≤ 10¹³), `list` (of `items`, ≤ `maxitems`) |
 | `rate_per_s` | maximum sustained rate for this verb |
-| `status` | provenance: `live-verified`, `component-model`, `proposed` (chapter 5.1) |
+| `status` | `live-verified` (typed form confirmed on the real game) or `designed` (chapter 18) |
 
 The server re-validates everything; client-side validation exists to avoid pointless sends and to disable buttons.
 
@@ -45,7 +45,7 @@ For each `Cobra.Cmd` the server MUST proceed in this order and answer with the f
 3. `epoch` matches the player's current ship epoch (when given), else `stale_ship`;
 4. verb known, else `unknown_cmd`;
 5. the player is aboard a ship that is not on AI, else `ship_on_ai` (with `hint_cmd:"ai off"` when the player may take control);
-6. the player mans a console that may use the verb, else `not_available` (hint: the game's own text, e.g. "That function is not available from this console.", and `hint_cmd` such as `man opera`); if the console is read-only because someone else took it, `console_taken`;
+6. the player **holds** a console or context that may use the verb (the console they man, a room they are in, an away team they belong to; `*` accepts any manned console), else `not_available` (hint: the game's own text, e.g. "That function is not available from this console.", and `hint_cmd` such as `man opera`); if the console is read-only because someone else took it, `console_taken`;
 7. the player is permitted (flags, roles), else `not_permitted`;
 8. arguments valid per the spec, else `bad_args` (`hint` names the first bad argument);
 9. rate limit not exceeded, else `rate_limited`;
@@ -89,27 +89,30 @@ Controls that stream values (the joystick: `helm.stick {yaw, pitch, throttle}`) 
 
 A repeated `id` within 60 seconds MUST NOT run the command twice: the server answers with the original reply. A client MUST NOT reuse an id within 60 seconds. After a reconnect ids may restart.
 
-## 4.8 The command catalogue (version 1)
+## 4.8 The command catalogue
 
-`status` says how sure the verb is. **live-verified**: the text form was confirmed on the running CobraMUSH dev game. **component-model**: the engine has the component command (`Fire`, `Lock`, ...) but the player-facing text was not observed. **proposed**: a design for CMCP.
+`status` is `live-verified` for verbs whose typed text was confirmed on the running CobraMUSH dev game or listed in its own Operations help, and `designed` for every other verb, defined in **chapter 18** (the role-based crew game). The full machine-readable catalogue is `examples/commands.catalogue.json`; chapter 18.3 lists all of it by role. The **real game's verbs keep their exact typed forms**:
 
-| Verb | Consoles | Typed form | Args | Status |
-|---|---|---|---|---|
-| `dmg.assign` | operations | `dmg assign {team}={system}` | team int 1..20, system string | live-verified |
-| `power.set` | operations | `power {target}={value}` | target group or component name, value `max`/`off`/`N%`/amount | live-verified |
-| `eng.main` / `eng.aux` | operations | `eng main {value}` / `eng aux {value}` | value as above | live-verified |
-| `hatch.toggle` | operations | `hatch` | | live-verified |
-| `dock.doors` | operations | `dd {state}` | state `open`/`close` | live-verified (ship without doors answers "not present") |
-| `tractor.lock` | operations | `tractor lock {cid}` | cid | live-verified |
-| `tractor.dest` | operations | `tractor dest {room}` | room string | live-verified |
-| `tractor.engage` / `tractor.reset` | operations | `tractor engage` / `tractor reset` | | live-verified |
-| `scan.srs` / `scan.lrs` | operations, science | `srs` / `lrs` | | `srs` run live; `lrs` listed in the game's own Operations help |
-| `scan.passive` / `scan.internal` / `scan.dock` | operations, science | `passive {cid}` / `internal {cid}` / `dockscan {cid}` | cid | listed in the game's own Operations help (text forms), report output seen live |
-| `target.lock` | tactical | `lock {cid}` | cid | component-model |
-| `weapon.fire` | tactical | `fire {mount}` | mount name or `all` | component-model |
-| `weapon.torpedo` | tactical | `launch {tube}` | tube int | component-model |
-| `helm.stick` | navigation | (none; continuous) | yaw, pitch -1..1, throttle 0..1 | proposed |
-| `ship.board` | any | `board {ship}` | ship id | proposed (PoC) |
-| `ship.ai` | any | `ai {state}` | `on`/`off` | proposed (PoC) |
+| Verb | Who | Typed form | Args |
+|---|---|---|---|
+| `dmg.assign` | operations, engineering, room:engineering | `dmg assign {team}={system}` | team, system |
+| `power.set` | operations, engineering, room:engineering | `power {target}={value}` | target, value |
+| `eng.main` | operations, engineering | `eng main {value}` | value |
+| `eng.aux` | operations, engineering | `eng aux {value}` | value |
+| `hatch.toggle` | operations | `hatch` | – |
+| `dock.doors` | operations | `dd {state}` | state |
+| `tractor.lock` | operations | `tractor lock {cid}` | cid |
+| `tractor.dest` | operations | `tractor dest {room}` | room |
+| `tractor.engage` | operations | `tractor engage` | – |
+| `tractor.reset` | operations | `tractor reset` | – |
+| `scan.srs` | operations, science | `srs` | – |
+| `scan.lrs` | operations, science | `lrs` | – |
+| `scan.passive` | operations, science | `passive {cid}` | cid |
+| `scan.internal` | operations, science | `internal {cid}` | cid |
+| `scan.dock` | operations, science | `dockscan {cid}` | cid |
+
+System, deck, team and group names in arguments (`dmg.assign.system`, `repair.priority.system`, `power.set.target`, `power.reroute`) are matched **case-insensitively** by the server (normalised: lower case, underscores and spaces equal), so a sprite zone id (`port_nacelle`) can be passed for `Port_Nacelle`.
 
 Command ids are lower-case dotted. Games add verbs by listing them in `Welcome`; clients ignore verbs they have no UI for.
+
+A catalogue of ~100 verbs does not fit one default-sized (16 KiB) GMCP body: `Cobra.Welcome.commands` carries part 1 and sets `commands_parts: n`; the rest follows immediately as `Cobra.Commands {part, parts, commands}` (parts 2..n, each within the client's `max`). The catalogue is complete when all `n` parts have arrived; a client MUST NOT offer commands before then. A client with a large `max` receives it in one message (`commands_parts` absent or 1).

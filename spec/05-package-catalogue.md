@@ -10,8 +10,7 @@ The package shapes below come from the running CobraMUSH dev game ("SS Booty Kin
 from the Operations, Tactical and Science consoles. Marking used in this chapter:
 
 - **live-verified**: the printed output was observed and the mapping is exact. The original text is quoted.
-- **component-model**: derived from the engine's component list and settings (`Phaser`, `Shield`, `Torpedo Rack`, `Tractor Beam`, ...); the player-facing text was not observed.
-- **proposed**: designed here; needed by a screen but not seen in the game.
+- **designed**: defined in chapter 18 (the role-based crew game). Where the engine has the matching component (`Phaser`, `Shield`, `Torpedo Rack`, `Tractor Beam`, `Transporter`, ...) its settings and commands guided the shape; the player-facing text of those consoles was not observed live, so the document shapes are the specification, not a transcript.
 
 The server should compute these documents from the engine's own state (the space engine, or the `fspaced` daemon when it exists), **not** by parsing printed text. Printed text is quoted only to fix names, units and meaning.
 
@@ -34,14 +33,14 @@ The server should compute these documents from the engine's own state (the space
 | `Space.Ops.Stat` | ✔ | | | | on change | live-verified |
 | `Space.Tractor` | ✔ | | | | on change | live-verified |
 | `Space.Contacts` | ✔ | ✔ | ✔ | ✔ | 1 s | live-verified (`srs`) |
-| `Space.Nav` | | ✔ | ✔ | ✔ | 500 ms | partly live-verified |
-| `Space.Weapons` | | | ✔ | | 500 ms | component-model |
-| `Space.Shields` | ✔ | | ✔ | | 1 s | component-model |
-| `Space.Fuel` | ✔ | | | ✔ | 5 s | proposed (not on the dev ship) |
-| `Space.Comms` | ✔ | ✔ | | | on change | proposed |
+| `Space.Nav` | | ✔ | ✔ | ✔ | 500 ms | partly live-verified; designed (18) |
+| `Space.Weapons` | | | ✔ | | 500 ms | designed (18) |
+| `Space.Shields` | | | ✔ | | 1 s | designed (18); engineering and command read it too |
+| `Space.Fuel` | ✔ | | | ✔ | 5 s | designed (18); not on the dev ship |
+| `Space.Comms` | | ✔ | | | on change | designed (18) |
 | `Space.Scan.Report` | ✔ | ✔ | | | event | live-verified (`passive`) |
 
-A console may subscribe only to its column; `Cobra.Subscribe` for anything else is rejected with `not_subscribable`. A game may widen the table; `Welcome.consoles` and `Cobra.Console.subscribe` are authoritative.
+This table is the **four-console game of the live CobraMUSH dev ship**. The role-based crew game adds five consoles (`command`, `engineering`, `communications`, `medical`, `security`) and the packages `Ship.*`, `Crew.*`, `Comms.*`, `Mission.*`, `Space.Map`, `Space.Analysis`, `Space.Transporter`; their subscription matrix is in 18.6 and `schemas/index.json`. A console may subscribe only to its column; `Cobra.Subscribe` for anything else is rejected with `not_subscribable`. A game may widen the table; `Welcome.consoles` and `Cobra.Console.subscribe` are authoritative.
 (In the session the project owner supplied, `dmg team stat` typed before manning the Operations console answered "That function is not available from this console.", and the same text appeared when functions were tried from the Tactical console on the dev game; the table mirrors that rule. Which exact commands produced which refusals in my own probe could not be attributed because replies lagged; see chapter 15, Q4.)
 
 ## 5.4 Documents
@@ -120,7 +119,7 @@ When set: `destination {"room":"#123","name":"Cargo Bay"}`, `lock {"cid":17,"nam
 ```json
 {"contacts":{"3":{"cid":3,"name":"Vulcan","bearing":{"az":333,"mark":22},"rel":{"az":271,"mark":-27},"distance_m":394044000.0,"distance_text":"394044km","facing":"lP:la"}}}
 ```
-`bearing` is the absolute bearing, `rel` the bearing relative to the ship's heading. `facing` is the raw string the game prints (`lP:la`); its meaning (shield/aspect flags) is not documented (Q3), so clients show it verbatim. Optional: `speed_mps`, `type`, `iff` (`friend|hostile|neutral|unknown`, proposed). To delete a contact send `{"contacts":{"15":null}}`.
+`bearing` is the absolute bearing, `rel` the bearing relative to the ship's heading. `facing` is the raw string the game prints (`lP:la`); its meaning (shield/aspect flags) is not documented (Q3), so clients show it verbatim. Optional: `speed_mps`, `type`, `class`, `iff` (`friend|hostile|neutral|unknown`, set by `contact.tag`, 18), `heading {az,mark,roll}` and `size_m` (for the viewscreen's view selection, 7.7). To delete a contact send `{"contacts":{"15":null}}`.
 
 ### `Space.Ship.Status` (live-verified fields, composed)
 `name`, `class`, `alert` (`green|yellow|red`, from the room's "Alert Status: Green Alert"), `hull {cur,max}`, optional `shields_pct`, `core_pct`, `power_pct`, `lock`.
@@ -128,13 +127,13 @@ When set: `destination {"room":"#123","name":"Cargo Bay"}`, `lock {"cid":17,"nam
 ### `Space.Nav` (partly live-verified)
 `speed_mps`, `bearing {az,mark}` (printed as "Bearing: 258.52 mark -30.00"), `heading {az,mark,roll}` ("Heading: 0.0/0.0 roll orientation of 1.7"), `warp {factor,max}` (component settings `Warp Factor`, `Maximum Warp`), `position {quadrant, sector[3], system[3]}` ("Quadrant: Beta+  Sector: 1300:0:2  System: 1187:482:1500").
 
-### `Space.Weapons` (component-model)
+### `Space.Weapons` (designed, 18)
 Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|cooldown`, `charge_pct`, `arc`, `range_m`, `target_cid`), torpedo `tubes` keyed by number (`state: empty|loading|loaded|firing|offline`, `loaded`), `stock` (torpedo type → count), `target {cid}|null`. Source: engine settings `Charge`, `Max Charge`, `Range`, `Firing Arc`, commands `Fire`, `Aim`, `Target`, `Load`, `Launch`, `Tubes`, `Torpedoes`.
 
-### `Space.Shields` (component-model)
+### `Space.Shields` (designed, 18)
 `up`, `facings` keyed `fore|aft|port|starboard|dorsal|ventral` with `pct` and optional `strength` (0..1), `frequency`.
 
-### `Space.Fuel`, `Space.Comms` (proposed)
+### `Space.Fuel`, `Space.Comms` (designed, 18)
 `tanks` keyed by fuel type with `cur`, `max`, `unit`; `channels` keyed by number with `name`, `freq`, `active`, plus `transmitting`.
 
 ### `Space.Scan.Report` (event; report format observed live)
@@ -150,3 +149,7 @@ Mounts keyed by component name (`type`, `state: ready|charging|firing|offline|co
 | Navigation Console | helm | `std.helm` |
 
 The dev game also has a Comm Panel, Main Viewscreen and Bridge Router; they are not consoles a player mans and have no CMCP screen in v1.
+
+### The crew-game packages (designed, chapter 18)
+
+`Space.Map`, `Space.Analysis`, `Space.Transporter`, `Ship.Orders`, `Ship.Target`, `Ship.Viewscreen`, `Ship.Log`, `Ship.Cargo`, `Crew.Roster`, `Crew.Medical`, `Crew.Security`, `Crew.Away`, `Comms.Hails`, `Comms.Treaties`, `Mission.Objectives`: documents in `schemas/states.json`, one example each in `examples/messages/`, meaning in 18.4 to 18.8. They follow every rule of this chapter (units, keyed maps, ids).

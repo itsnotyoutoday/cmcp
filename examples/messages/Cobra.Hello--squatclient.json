@@ -12,6 +12,7 @@
       "kind": "gpu",
       "fps": 60
     },
+    "context": true,
     "widgets": {
       "scope": 1,
       "lights": 1

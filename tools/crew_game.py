@@ -186,10 +186,10 @@ VERBS = [
     # ---- transporter (the Transporter Room context, or the Operations console)
     V("transporter.select", TRANS, "transporter select {cid}", {"cid": CID}, doc="choose the destination from the in-range list"),
     V("transporter.assign", TRANS, "transporter assign {pad} {team}", {"pad": I(1, 8), "team": opt(ID)}, doc="put a team on a pad (omit team to clear the pad)"),
-    V("transporter.lock", TRANS, "transporter lock", rate=1, doc="acquire or refresh the pattern lock at the selected destination"),
+    V("transporter.lock", TRANS, "transporter lock {cid}", {"cid": opt(CID)}, rate=1, doc="acquire or refresh the pattern lock; with cid it selects that destination first"),
     V("transporter.tune", TRANS, "transporter tune {param} {value}", {"param": E("power", "pattern"), "value": N(0, 100)}, rate=10, cls="continuous",
       doc="sliders: power allocation and pattern-integrity bias (more integrity is slower)"),
-    V("transporter.energize", TRANS, "transporter energize {direction}", {"direction": E("down", "up", "swap")}, rate=1,
+    V("transporter.energize", TRANS, "transporter energize {direction} {cid}", {"direction": E("down", "up", "swap"), "cid": opt(CID)}, rate=1,
       doc="begin the cycle; needs a held lock, shields down at the destination, range and power"),
     V("transporter.abort", TRANS, "transporter abort", rate=1, doc="abort a cycle in progress (risks the pattern)"),
     V("transporter.recall", TRANS + ["security", "command"], "transporter recall {team}", {"team": ID}, rate=1, doc="emergency extraction of an away team"),
@@ -200,7 +200,7 @@ VERBS = [
     # ---- captain
     V("order.issue", ["command"], "order {to}/{priority}={text}", {"to": TO_ENUM, "text": TEXT(160), "priority": opt(PRIORITY), "expires_s": opt(I(10, 3600))},
       doc="an order appears on the recipient's screen and in Ship.Orders"),
-    V("order.cancel", ["command"], "order cancel {id}", {"id": I(1)}),
+    V("order.cancel", ["*"], "order cancel {id}", {"id": I(1)}, doc="the issuer of an order, or the sender of a request, withdraws it (anyone else: not_permitted)"),
     V("stance.set", ["command"], "stance {stance}", {"stance": E("defensive", "balanced", "aggressive", "evasive", "stealth")}, rate=1),
     V("alert.set", ["command"], "alert {level}", {"level": E("green", "yellow", "red")}, rate=1),
     V("viewscreen.set", ["command"], "viewscreen {mode} {cid}", {"mode": E("forward", "target", "tactical", "sector", "hail", "ship"), "cid": opt(CID)}, rate=1),
@@ -293,7 +293,8 @@ NEW_SOUND_EVENTS = [
     ("casualty", "alert", 7, "severity (0..1)", "crew were injured", "proximity_warning"),
     ("intruder_detected", "alert", 9, "", "intruders aboard", "red_alert"),
     ("bulkhead_seal", "system", 5, "", "a deck was sealed", "hatch_close"),
-    ("transporter_beam", "system", 6, "", "a transporter cycle begins", "beam_shimmer"),
+    ("transporter_energize", "system", 6, "", "a transporter cycle begins", "beam_shimmer"),
+    ("transporter_abort", "alert", 7, "", "a transporter cycle was aborted", "console_error"),
     ("away_team_hit", "alert", 7, "", "an away team is under fire", "hull_hit"),
     ("console_handoff", "ui", 4, "", "a role changed hands", "console_confirm"),
     ("ai_crew_takeover", "ui", 4, "", "the AI crew took a role", "power_down"),
@@ -326,3 +327,22 @@ for _room, _r in ROOMS.items():
     for _v in VERBS:
         if _v["name"] in _r["commands"] and _v["consoles"] and "*" not in _v["consoles"] and ("room:" + _room) not in _v["consoles"] and "room:*" not in _v["consoles"]:
             _v["consoles"] = _v["consoles"] + ["room:" + _room]
+
+
+# ----------------------------------------------------------------------------- normative console ids and screen mapping (spec/18.2.1)
+# console id -> primary pack screen (in the reference pack fspace-crew), the built-in screen id every client implements, alternates
+CONSOLE_SCREENS = {
+    "command": {"pack": "fspace-crew/command", "std": "std.command", "alternates": []},
+    "navigation": {"pack": "fspace-crew/navigation", "std": "std.helm", "alternates": []},
+    "tactical": {"pack": "fspace-crew/tactical", "std": "std.tactical", "alternates": []},
+    "operations": {"pack": "fspace-crew/operations", "std": "std.operations", "alternates": ["std.power", "std.damage", "fspace-std/damage", "fspace-std/power"]},
+    "engineering": {"pack": "fspace-crew/engineering", "std": "std.power", "alternates": ["std.damage", "fspace-std/damage"]},
+    "science": {"pack": "fspace-crew/science", "std": "std.sensors", "alternates": []},
+    "communications": {"pack": "fspace-crew/communications", "std": "std.communications", "alternates": []},
+    "medical": {"pack": "fspace-crew/medical", "std": "std.medical", "alternates": []},
+    "security": {"pack": "fspace-crew/security", "std": "std.security", "alternates": []},
+}
+# the built-in screens every client with a renderer implements (2.3.1): the six of the first edition plus the crew game's
+STD_SCREENS = ["std.operations", "std.power", "std.damage", "std.sensors", "std.tactical", "std.helm",
+               "std.command", "std.engineering", "std.communications", "std.medical", "std.security", "std.transporter", "std.cargo", "std.away"]
+ROOM_SCREEN_STD = {"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering", "cargo": "std.cargo", "brig": "std.security"}

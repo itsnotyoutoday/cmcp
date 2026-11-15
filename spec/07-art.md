@@ -61,6 +61,8 @@ The rasteriser takes zone amounts and glow intensities as render parameters. CMC
 - `zones[].label`: text for accessibility and tooltips.
 - **`@token` colours** (`@color.alert`, `@color.accent2`): any colour (shape fills, stroke paints, gradient stops, zone and glow colours) may be a design-token reference (6.7). The client **resolves tokens to literal colours before handing the sprite to the rasteriser or the Canvas2D code**; neither renderer needs to know about tokens. (`tools/sprite_metrics` performs exactly this substitution.) An unresolvable token makes the sprite invalid.
 
+**Own ship versus contacts (normative).** `tint` and `bind` read the **own ship's** data (`@Space.Damage.Stat:...`). A client MUST evaluate them **only** when the sprite represents the own ship (the `schematic` widget, the player's own ship). It MUST NOT evaluate them for another ship's contact art: they would show the own ship's damage on every ship. A sprite drawn for a **contact** uses the separate fields `zones[].contact_tint` and `glows[].contact_bind`: expressions that may read only `$contact.*` (the contact's `Space.Contacts` entry; `$contact.integrity.<zone_id>` is its per-zone integrity 0..1 when known, e.g. after analysis) and in which every `@Package:` reference is `null`. A zone without `contact_tint` is drawn untinted on contacts; a glow without `contact_bind` is drawn at its own `intensity`.
+
 If a subscribed package an expression reads is absent, the expression is `null`: the zone is drawn untinted and the glow at its own default intensity. Zone ids and glow ids are `^[a-z][a-z0-9_]{0,31}$`.
 The zone is the click target of the `schematic` widget (`$value` = zone id).
 
@@ -79,6 +81,7 @@ The rasteriser already accepts every CMCP sprite unchanged (verified: `conforman
 | 7 | the raster tier (7.9) uses a palette and run-length bytes | no such input | the client decodes it into an RGBA buffer and uses the cell converter |
 | 8 | `@`-free colour **names** ("a few" in the rasteriser) | undocumented list | the specification permits only `#` forms and `none` plus tokens; names are tolerated but a pack MUST NOT use them |
 | 9 | limits as in 7.2.2 | `DefaultLimits` | identical today; both should change together |
+| 10 | `zones[].contact_tint`, `glows[].contact_bind` (CMCP expressions for contact art) | unknown fields, ignored | none; the client evaluates them like `tint`/`bind` (7.2.3) |
 
 ## 7.3 Rendering to cells (`cell` class)
 
@@ -142,10 +145,15 @@ A `viewscreen` widget draws a **scene** named by `props.scene` from the pack's `
 
 - **Backdrop**: `stars` (a field drawn from `seed` and `density`), `nebula` (renderer-defined clouds from the seed), or `none`. Deterministic from the seed so two clients show the same sky.
 - **Planets** are contacts of `type: "Planet"` (or `kind: planet`) drawn parametrically (`model`, `params`), at the position and angular size computed from `bearing`, `distance_m` and a radius (`size_m` or `params.radius_m`), lit from the nearest star.
-- **Ships**: for each contact in view, choose its sprite by `type`/`class` through `contacts.art` (else `default`; `marker` draws a plain mark, never nothing, so every contact is visible) and its **view** by 7.7, **position** by projecting its relative bearing, and **scale** from range:
+- **Ships**: for each contact in view, choose its sprite through `contacts.art` with the key chain below (else the scene's `default`; `marker` draws a plain mark, never nothing, so every contact is visible) and its **view** by 7.7, **position** by projecting its relative bearing, and **scale** from range:
   - *Projection* (vectors in `views.json`): with `fov_deg` horizontal and the viewport's height/width ratio `a`, a contact at relative azimuth `az` (signed, −180..180) and mark `m` is at `x = 0.5 + tan(az) / (2·tan(fov/2))`, `y = 0.5 − tan(m) / (2·tan(fov/2)·a)` (0..1 from the top-left) and is visible only if `|az| < fov/2` and `|tan m| < tan(fov/2)·a`.
   - *Apparent size*: width as a fraction of the screen = `(size_m / distance_m) / (2·tan(fov/2))`, clamped to `[0.01, 0.8]`, but never narrower than `min_px` pixels.
   Contacts are drawn far to near; at most 64 are drawn (the nearest).
+
+  **Art keys (normative; `conformance/art-lookup.json`).** A contact carries `class` (`Explorer Cruiser`), `type` (`Ship`, `Planet`, ...) and `empire` (a snake-case empire/faction key: `federation`, `klingon`, `romulan`, `ferengi`, ...). Keys of the `contacts.art` map cannot contain spaces: they are the **normalised** form of a label: lower case, every run of characters outside `a-z0-9` becomes one underscore, edge underscores dropped (`Explorer Cruiser` → `explorer_cruiser`). A key is `<class>` or `<empire>.<class>`, or `<empire>.default`, `<type>`, `default`. The client tries, in order: `<empire>.<class>`, `<class>`, `<empire>.default`, `<type>`, `default`, and takes the first key present; if none is, the scene's `contacts.default`. A Federation pack therefore draws a Klingon `Battlecruiser` with `klingon.battlecruiser` if it has it, else a generic `battlecruiser`, else `klingon.default`, never the Federation cruiser by accident.
+  **Standard class labels** (the proof-of-concept game's ship classes; others may be added): `Explorer Cruiser`, `Battlecruiser`, `Raptor Warbird`, `Mercantile Raider`, `Marauder`, `Freighter`. **Standard sprite keys** (the ids a pack's ship sprites use): `cruiser`, `frigate`, `scout`, `freighter`, `marauder`, `station`, `warbird`. A pack maps the labels onto sprites in `contacts.art` (`"explorer_cruiser": "cruiser"`, `"raptor_warbird": "warbird"`, `"mercantile_raider": "frigate"`, ...).
+  **Planets.** `planets.model` and `planets.params` stay as above; `planets.art` (new, additive) maps a normalised planet class (`m`, `k`, `gas_giant`) to a pack sprite id, with the parametric model as the fallback. Free-form extensions inside `params` (for example `params.sprites`) are tolerated but not specified; packs should use `planets.art`.
+  **Zone ids.** A sprite zone id is lower-case snake case and **matches the `Space.Damage.Stat` system key case-insensitively** (`port_nacelle` ↔ `Port_Nacelle`, `hull` ↔ the `hull` entry): comparison is by the normalised form. A `schematic` click gives the zone id; the server MUST match system names case-insensitively in `dmg.assign`, `repair.priority` and `target.exploit` (4.8), so `=$value` can be passed as is.
 - **Effects** are **named effects the renderer owns**: `beam`, `torpedo`, `explosion`, `shield_flash`, `flash`. The pack only chooses which effect an event triggers and its colour (a token), duration, width or size. Events come from `Cobra.Event` (3.2.5) with these conventions for `data`:
 
 | `type` | `data` | Effect key |
@@ -178,7 +186,7 @@ Sprites can be drawn in any vector editor (Inkscape, Illustrator, Figma) and con
 
 ## 7.11 Core and optional widgets
 
-Because both clients are ours, the widget vocabulary (6.4) is split: **core** widgets MUST be implemented by every CMCP v1 client that has a renderer (`textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button`, `toggle`, `slider`, `joystick` (keyboard-operated in `cell`), `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`); **optional** widgets (`scope`, `lights`) are advertised in `Hello.widgets` and have fallbacks (6.5). The machine-readable flag is `core` in `schemas/widgets.catalogue.json`.
+Because both clients are ours, the widget vocabulary (6.4) is split: **core** widgets MUST be implemented by every CMCP v1 client that has a renderer (`textport`, `label`, `bar`, `bar-list`, `list`, `table`, `gauge`, `graph`, `button` (with `hold_ms`), `toggle`, `slider`, `joystick` (keyboard-operated in `cell`), `radar`, `schematic`, `viewscreen`, `contact-picker`, `team-assigner`, `group-picker`, `sector-map`, `portrait`, `log`, `pad-diagram`); **optional** widgets (`scope`, `lights`) are advertised in `Hello.widgets` and have fallbacks (6.5). The machine-readable flag is `core` in `schemas/widgets.catalogue.json`.
 
 ## 7.12 Limits
 

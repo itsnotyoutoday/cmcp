@@ -67,3 +67,11 @@ Sound events the sim emits: `red_alert` (staged; stop on alert off with `alert_o
 ## 13.9 Acceptance
 
 The PoC passes the end-to-end scenarios of chapter 14 for **all four empires**: the same scripted session is run once per ship/pack/theme (E1..E12 each with `ss-booty-king`, `kdf-bortas`, `rse-valdore`, `fma-daimon`), and a stock GMCP client (Mudlet-like script) connects without ever receiving a CMCP message.
+
+## 13.10 The crew game (chapter 18)
+
+The proof of concept implements the role-based cooperative game of **chapter 18** on top of the four-console game of 13.5:
+- **Nine console ids**, exactly: `command`, `navigation`, `tactical`, `operations`, `engineering`, `science`, `communications`, `medical`, `security` (18.2.1). `damage` is **not** a console id: damage control is a screen of `operations`/`engineering`.
+- **Contexts** (3.3, 18.7): the rooms (transporter, sickbay, engineering, cargo, brig), away teams, docking, events (boarding, hail); the server keeps a per-player stack, assigns increasing `ctx` serials, coalesces rapid room changes (settle time 400 ms), and sends `Cobra.Context` to clients that announced `Hello.context`, `Cobra.Console` to the others.
+- The **new data packages** (18.6), the **verb set** with permission tokens (18.3; replay `conformance/commands.json`), **orders and requests** (18.4.1; `orders.json`), **AI crew and role handoff** (18.5; `roster.json`), **the Transporter Room** (18.8), casualties and efficiency, analysis, hail dialogue, treaties, missions.
+- `Cobra.Commands` chunking of the ~100-verb catalogue (4.8) and `Welcome.consoles` with the screen mapping of 18.2.1.

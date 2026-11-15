@@ -806,4 +806,25 @@ rs("ai-mode-does-not-touch-a-human", [{"event": {"event": "ai_mode", "role": "ta
 dump("roster.json", {"description": "Role handoff and AI crew (spec/18.5). Each scenario starts from 'roster' (role -> holder, ai flag, ai_mode) and applies events in order; after each, the named role must have the stated holder and ai flag and the result code must match.",
                      "scenarios": RS})
 
+ART = {"federation.explorer_cruiser": "fed_cruiser", "klingon.battlecruiser": "kdf_bc", "battlecruiser": "generic_bc", "cruiser": "cruiser",
+       "klingon.default": "kdf_generic", "planet": "planet_marker", "default": "marker2"}
+dump("art-lookup.json", {
+    "description": "Contact art lookup and key normalisation (spec/07.8). norm: lower case, every run of characters outside a-z0-9 becomes one underscore, edge underscores dropped. The art map key chain for a contact is: <empire>.<class>, <class>, <empire>.default, <type>, default; the first present key wins, else the scene's 'default' (here 'marker'). zone_matches: a sprite zone id matches a Space.Damage.Stat system name when their normalised forms are equal.",
+    "norm": [{"in": "Explorer Cruiser", "out": "explorer_cruiser"}, {"in": "Battlecruiser", "out": "battlecruiser"}, {"in": "Raptor Warbird", "out": "raptor_warbird"},
+             {"in": "Mercantile Raider", "out": "mercantile_raider"}, {"in": "Port_Nacelle", "out": "port_nacelle"}, {"in": "  Marauder ", "out": "marauder"},
+             {"in": "Raptor-Warbird", "out": "raptor_warbird"}, {"in": "UFP 40-EA1", "out": "ufp_40_ea1"}],
+    "art": ART,
+    "select": [
+        {"name": "empire-and-class", "empire": "federation", "class": "Explorer Cruiser", "type": "Ship", "expect": "fed_cruiser"},
+        {"name": "other-empire-same-class-name", "empire": "klingon", "class": "Battlecruiser", "type": "Ship", "expect": "kdf_bc"},
+        {"name": "class-only-for-an-empire-without-its-own-art", "empire": "romulan", "class": "Battlecruiser", "type": "Ship", "expect": "generic_bc"},
+        {"name": "empire-default", "empire": "klingon", "class": "Freighter", "type": "Ship", "expect": "kdf_generic"},
+        {"name": "no-empire", "class": "Cruiser", "type": "Ship", "expect": "cruiser"},
+        {"name": "falls-to-default", "empire": "ferengi", "class": "Mercantile Raider", "type": "Ship", "expect": "marker2"},
+        {"name": "type-key", "empire": "vulcan", "class": "M", "type": "Planet", "expect": "planet_marker"}],
+    "select_empty_map": {"art": {}, "empire": "klingon", "class": "Battlecruiser", "type": "Ship", "expect": "marker"},
+    "chain": [{"empire": "klingon", "class": "Raptor Warbird", "type": "Ship", "expect": ["klingon.raptor_warbird", "raptor_warbird", "klingon.default", "ship", "default"]},
+              {"class": "Marauder", "expect": ["marauder", "default"]}],
+    "zone_matches": [{"zone": "port_nacelle", "system": "Port_Nacelle", "expect": True}, {"zone": "hull", "system": "Hull", "expect": True},
+                     {"zone": "port_nacelle", "system": "Starboard_Nacelle", "expect": False}]})
 print("conformance written")

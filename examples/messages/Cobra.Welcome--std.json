@@ -829,7 +829,8 @@
         "name": "Command Chair",
         "role": "captain",
         "screens": [
-          "fspace-crew/command"
+          "fspace-crew/command",
+          "std.command"
         ]
       },
       {
@@ -837,7 +838,8 @@
         "name": "Navigation Console",
         "role": "helm",
         "screens": [
-          "fspace-crew/navigation"
+          "fspace-crew/navigation",
+          "std.helm"
         ]
       },
       {
@@ -845,7 +847,8 @@
         "name": "Tactical Console",
         "role": "tactical",
         "screens": [
-          "fspace-crew/tactical"
+          "fspace-crew/tactical",
+          "std.tactical"
         ]
       },
       {
@@ -853,7 +856,12 @@
         "name": "Operations Console",
         "role": "operations",
         "screens": [
-          "fspace-crew/operations"
+          "fspace-crew/operations",
+          "std.operations",
+          "std.power",
+          "std.damage",
+          "fspace-std/damage",
+          "fspace-std/power"
         ]
       },
       {
@@ -861,7 +869,10 @@
         "name": "Engineering Console",
         "role": "engineering",
         "screens": [
-          "fspace-crew/engineering"
+          "fspace-crew/engineering",
+          "std.power",
+          "std.damage",
+          "fspace-std/damage"
         ]
       },
       {
@@ -869,7 +880,8 @@
         "name": "Science Console",
         "role": "science",
         "screens": [
-          "fspace-crew/science"
+          "fspace-crew/science",
+          "std.sensors"
         ]
       },
       {
@@ -877,7 +889,8 @@
         "name": "Communications Console",
         "role": "communications",
         "screens": [
-          "fspace-crew/communications"
+          "fspace-crew/communications",
+          "std.communications"
         ]
       },
       {
@@ -885,7 +898,8 @@
         "name": "Sickbay Console",
         "role": "medical",
         "screens": [
-          "fspace-crew/medical"
+          "fspace-crew/medical",
+          "std.medical"
         ]
       },
       {
@@ -893,7 +907,8 @@
         "name": "Security Console",
         "role": "security",
         "screens": [
-          "fspace-crew/security"
+          "fspace-crew/security",
+          "std.security"
         ]
       }
     ],
@@ -912,10 +927,10 @@
         "id": "fspace-std",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56",
-        "size": 50274,
+        "sha256": "88d9966c566479cf0ca977f5a936e04f56510182b6a817de386777e524faa137",
+        "size": 51043,
         "inline": true,
-        "url": "https://game.example:4443/cmcp/v1/blob/d762163c9c2b1c9b2c162b9c85e67f634c848a723099c25f9fea87e080ff9b56",
+        "url": "https://game.example:4443/cmcp/v1/blob/88d9966c566479cf0ca977f5a936e04f56510182b6a817de386777e524faa137",
         "needs": {
           "proto": 1
         }
@@ -924,9 +939,9 @@
         "id": "fspace-crew",
         "kind": "layout",
         "version": "1.0.0",
-        "sha256": "82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e",
-        "size": 210361,
-        "url": "https://game.example:4443/cmcp/v1/blob/82b9166cd40d22a14adbad0124d0b66896efe6c204ea8157edca5a892956fb0e",
+        "sha256": "0afc3ee36f9dd2f64dc58aab89deb4e5bfffb547abd1d523b9643e4de3a1188f",
+        "size": 211130,
+        "url": "https://game.example:4443/cmcp/v1/blob/0afc3ee36f9dd2f64dc58aab89deb4e5bfffb547abd1d523b9643e4de3a1188f",
         "needs": {
           "proto": 1
         }

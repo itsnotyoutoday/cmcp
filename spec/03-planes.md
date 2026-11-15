@@ -33,7 +33,7 @@ Schema `cobra.console.json`; examples `Cobra.Console--*.json`.
 
 | Field | Meaning |
 |---|---|
-| `rev` | integer, +1 for each `Cobra.Console` the server sends on this connection. The client applies them in rev order and ignores a lower or equal rev (vector `old-console-rev-ignored`). |
+| `rev` | integer, +1 for each `Cobra.Console` **or `Cobra.Context`** (3.3) the server sends on this connection (one shared counter). The client applies them in rev order and ignores a lower or equal rev (vector `old-console-rev-ignored`). |
 | `ship` | the ship the player is aboard (chapter 16): id, epoch, ai flag, suggested theme and layout pack. |
 | `console` | the console the player mans, or `null` if none. `manned_by` is the player's name (or another player's, or `AI`). |
 | `readonly` | `true`: show the screen but offer no commands (ship on AI, console manned by someone else). |
@@ -114,3 +114,59 @@ The server answers every `Subscribe`/`Unsubscribe` with `Cobra.Subscribed {subs:
 ### 3.2.6 Rates
 
 Default minimum interval between deltas of one package is 1000 ms unless chapter 5 says otherwise; `rate_ms` may be 100 to 60 000. A server MAY apply a floor (`limits`); `Cobra.Subscribed.subs[].rate_ms` reports the interval actually granted.
+
+## 3.3 The context stack: screens triggered by more than manning a console
+
+Screens are not only triggered by **manning a console**. They are triggered by **contexts**: entering a room that has a screen (the Transporter Room, sickbay, engineering, the brig, a cargo bay), being on an away team, docking, boarding, a mission event. The server drives a **context stack** on the client with `Cobra.Context`; `Cobra.Console` (3.1) remains and is defined as the context with the key `console`.
+
+Schema `cobra.context.json`; examples `examples/messages/Cobra.Context--*.json`; vectors `conformance/contexts.json`. A client announces `Hello.context: true` (2.3) to receive it; for a client without the flag the server sends only `Cobra.Console`, mapping the top of its own stack to a console message.
+
+### 3.3.1 Messages
+
+```json
+{"rev":13,"ship":{"id":"ss-booty-king","epoch":1},"op":"push","reason":"entered",
+ "context":{"key":"room:transporter","ctx":3,"kind":"room","id":"transporter","name":"Transporter Room","screen":"fspace-crew/transporter",
+            "priority":50,"subscribe":[{"pkg":"Space.Transporter","rate_ms":500},...],"commands":["transporter.select","transporter.energize",...]}}
+{"rev":14,"ship":{...},"op":"pop","reason":"left","key":"room:transporter","ctx":3}
+{"rev":16,"ship":{...},"op":"set","reason":"resume","stack":[ {console context}, {room context} ]}
+{"rev":17,"ship":{...},"op":"clear","reason":"reset"}
+```
+
+| Field | Meaning |
+|---|---|
+| `rev` | the **same counter** as `Cobra.Console.rev` (3.1): +1 for every `Cobra.Console` or `Cobra.Context` the server sends on this connection; a client applies messages in `rev` order and ignores a lower or equal rev (`ignore_old_context`, `ignore_old_console`) |
+| `ship` | `{id, epoch}`: a different ship or epoch resets the client first (16.3), then the message applies |
+| `op` | `push` adds or replaces the context with that `key`; `pop` removes it; `set` replaces the **whole** stack; `clear` empties it |
+| `context.key` | identity within the stack: `console`, `room:<id>`, `away:<team>`, `dock:<contact>`, `event:<id>` |
+| `context.ctx` | the **instance serial**, increasing with every push on the connection. A `pop` names the serial it removes |
+| `context.kind` | `console`, `room`, `away`, `dock`, `event` |
+| `context.screen`, `title` | the screen to show (`std.<name>` or `<pack>/<screen>`) |
+| `context.priority` | 0..200; defaults by kind: **console 100, event 80, away 60, room 50, dock 40** |
+| `context.subscribe`, `commands` | the packages to stream while the context is on the stack, and the verbs the context offers |
+| `context.readonly`, `manned_by`, `theme` | as in `Cobra.Console` |
+| `context.ttl_s` | the client removes the context itself after this many seconds (an event that times out) |
+| `reason` | informational: `entered`, `left`, `manned`, `unmanned`, `resume`, `event`, `expired`, `boarded`, `docked`, `away`, `ship_hop`, `reset` |
+
+### 3.3.2 Rules (client; normative)
+
+1. **The active context** is the one with the highest `priority`; equal priorities are broken by the **highest `ctx`** (the most recent push). The client shows the active context's screen. Every other context stays on the stack and **keeps its subscriptions live**, so when the top context is popped the previous screen returns at once with its data already current. By default a **manned console wins** over a room (100 against 50) and an urgent event (80) wins over a room but not over a console; a server may override priorities per context.
+2. **Reference counting of subscriptions.** Each package has a count of **holders**: every context on the stack that lists it, plus 1 if the client subscribed to it explicitly (`Cobra.Subscribe`). A package is live while its count is above zero; its state is discarded, and the server stops pushing it, when the count reaches zero. Leaving one context never drops data another context (or the client) still needs (vectors `manned-console-on-top-then-unman-returns`, `explicit-subscription-is-a-reference`). The effective `rate_ms` of a package is the smallest among its holders.
+3. **Commands** are offered from the **active context's** `commands` list (and verbs usable anywhere); an AI-controlled ship offers none (16.4); a `readonly` active context offers none (vector `commands-follow-the-active-context`).
+4. **Idempotence and staleness.** Re-announcing a context with the same `key` and the same `ctx` changes nothing visible; a `push` whose `ctx` is *lower* than the one on the stack is ignored (`ignore_stale_push`); a `pop` whose `ctx` does not match the instance on the stack (or whose key is absent) is ignored (`ignore_stale_pop`), so a late pop of a previous visit never removes the current one (vector `stale-pop-ignored-after-reentry`).
+5. **`set`** replaces the entire stack atomically and is the **resynchronisation** message: after `Welcome` on a connection where the player already has contexts (reason `resume`), after a burst of changes, or whenever the server is unsure what the client holds. Packages no longer listed are dropped.
+6. **Expiry.** A context with `ttl_s` is removed by the client when the time is up (`expire`), dropping its packages (vector `ttl-expiry`); the server SHOULD still send the `pop`.
+7. **Disconnect, reconnect, ship hop.** On disconnect the client discards **everything** (stack, subscriptions, data, counters); the server's counters restart on the new connection; after `Welcome` the server sends the current stack with `op: set` (or `Cobra.Console` for a context-less client). On a ship or epoch change the client clears the whole stack and all data **before** applying the message that announced the new ship (vectors `ship-hop-clears-everything`, `context-on-new-ship-resets-first`, `disconnect-clears-all-and-rev-restarts`).
+8. **Visual transitions** may be debounced (≤ 250 ms) so the screen does not flash while the player walks through rooms; **state and data are applied immediately**, only the presentation is delayed.
+
+### 3.3.3 Rules (server; normative)
+
+1. **Coalesce rapid changes.** A player passing through rooms without stopping must not make the screen flicker: the server SHOULD wait a **settle time** (default 400 ms) before pushing a room context, send nothing for a room the player left within it, and may send one `op: set` instead of a burst of pushes and pops (vectors `rapid-room-changes-equal-one-set`, `rapid-changes-as-one-set`: the same final state).
+2. Assign every push a new, increasing `ctx`; pop with the serial of the instance being removed; re-announce idempotently with the same key and serial.
+3. Send the context **before** the data of the packages it introduces, exactly like `Cobra.Console` (3.1), and stop pushing a package only when no context lists it (mirror the client's reference counts).
+4. **Priorities** decide conflicts: two contexts that want different screens do not need negotiation; the stack's rule 1 above decides. A server that wants an urgent event to take over regardless of consoles gives it a higher priority than 100 (up to 200).
+5. A client that did not announce `context` gets only `Cobra.Console`, built from the highest-priority stack entry (the server computes the active context itself).
+6. The permission to use a verb is decided by the **server from the player's situation** (consoles they man, rooms they are in, away teams they belong to; 4.3 step 6), not from the client's stack; the context's `commands` list tells the client what to *offer*.
+
+### 3.3.4 Relation to `Cobra.Console`
+
+A `Cobra.Console` message is processed exactly as: a **push** of the context `{key:"console", ctx: rev, kind:"console", priority: 100 (or the message's), screen, subscribe, commands, readonly}` when `console` is non-null (or the screen is read-only), or a **pop** of `console` when it is null; the ship/epoch rule, the `rev` rule and the actions are those of 3.1. The two messages can therefore be mixed on one connection (the reference model in `tools/cmcp_ref.py` handles both with the same stack).

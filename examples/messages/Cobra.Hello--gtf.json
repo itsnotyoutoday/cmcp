@@ -11,6 +11,7 @@
     "render": {
       "kind": "cell"
     },
+    "context": true,
     "themes": [
       "plain"
     ],

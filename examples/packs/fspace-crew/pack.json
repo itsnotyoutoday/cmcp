@@ -6000,8 +6000,7 @@
       },
       "contacts": {
         "art": {
-          "marauder": "marauder",
-          "Marauder": "marauder"
+          "marauder": "marauder"
         },
         "default": "marker",
         "min_px": 3,
@@ -6293,18 +6292,21 @@
               "id": "hull",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "contact_tint": "1 - coalesce($contact.integrity.hull, 1)",
               "label": "Hull"
             },
             {
               "id": "port_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.port_nacelle, 1)",
               "label": "Port nacelle"
             },
             {
               "id": "starboard_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.starboard_nacelle, 1)",
               "label": "Starboard nacelle"
             }
           ],
@@ -6315,7 +6317,8 @@
               "y": 10,
               "r": 12,
               "color": "@color.accent2",
-              "bind": "@Space.Power:groups.6.pct / 100"
+              "bind": "@Space.Power:groups.6.pct / 100",
+              "contact_bind": "0.6"
             },
             {
               "id": "engine_s",
@@ -6323,7 +6326,8 @@
               "y": 70,
               "r": 12,
               "color": "@color.accent2",
-              "bind": "@Space.Power:groups.6.pct / 100"
+              "bind": "@Space.Power:groups.6.pct / 100",
+              "contact_bind": "0.6"
             }
           ]
         },
@@ -6411,18 +6415,21 @@
               "id": "hull",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "contact_tint": "1 - coalesce($contact.integrity.hull, 1)",
               "label": "Hull"
             },
             {
               "id": "port_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.port_nacelle, 1)",
               "label": "Port nacelle"
             },
             {
               "id": "starboard_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.starboard_nacelle, 1)",
               "label": "Starboard nacelle"
             }
           ],
@@ -6518,18 +6525,21 @@
               "id": "hull",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+              "contact_tint": "1 - coalesce($contact.integrity.hull, 1)",
               "label": "Hull"
             },
             {
               "id": "port_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.port_nacelle, 1)",
               "label": "Port nacelle"
             },
             {
               "id": "starboard_nacelle",
               "color": "@color.alert",
               "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+              "contact_tint": "1 - coalesce($contact.integrity.starboard_nacelle, 1)",
               "label": "Starboard nacelle"
             }
           ],

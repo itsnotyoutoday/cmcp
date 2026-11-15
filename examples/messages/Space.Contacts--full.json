@@ -22,7 +22,9 @@
           "distance_text": "394044km",
           "facing": "lP:la",
           "type": "Planet",
-          "class": "M"
+          "class": "M",
+          "empire": "vulcan",
+          "faction": "Vulcan"
         },
         "5": {
           "cid": 5,
@@ -55,12 +57,19 @@
           "facing": "-a:hP",
           "type": "Ship",
           "class": "Marauder",
+          "empire": "federation",
+          "faction": "United Federation",
           "iff": "friend",
           "size_m": 120,
           "heading": {
             "az": 20,
             "mark": 0,
             "roll": 0
+          },
+          "integrity": {
+            "hull": 0.9,
+            "port_nacelle": 1.0,
+            "starboard_nacelle": 0.8
           }
         },
         "15": {

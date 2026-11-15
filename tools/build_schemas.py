@@ -152,6 +152,7 @@ add("cobra.hello", obj({
     "max": {"type": "integer", "minimum": 4096, "maximum": 1048576, "description": "largest GMCP body in bytes the client accepts from the server"},
     "render": obj({"kind": enum("cell", "gpu"), "fps": I}, ["kind"],
                   "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."),
+    "context": {"type": "boolean", "description": "true: the client implements the context stack (Cobra.Context, spec/03.3). Without it the server sends only Cobra.Console."},
     "widgets": mp({"type": "integer", "minimum": 1}, r"^[a-z][a-z0-9-]{0,31}$"),
     "themes": arr(S), "theme": S,
     "audio": obj({"play": B, "formats": arr(enum("ogg", "wav")), "recipes": B, "voices": I}, ["play"]),
@@ -340,6 +341,9 @@ states = {
             "cid": c("intid"), "name": S, "speed_mps": N, "bearing": c("bearing"), "rel": c("bearing"),
             "distance_m": {"type": "number", "minimum": 0}, "distance_text": S, "facing": S,
             "type": S, "class": S, "iff": enum("friend", "hostile", "neutral", "unknown"),
+            "empire": {"type": "string", "pattern": r"^[a-z0-9_]{1,32}$", "description": "the contact's empire/faction key (snake case: federation, klingon, ...), used to choose its art"},
+            "faction": {"type": "string", "description": "display name of the faction"},
+            "integrity": mp(c("unit"), r"^[a-z][a-z0-9_]{0,31}$"),
             "heading": obj({"az": N, "mark": N, "roll": N}, ["az", "mark"]), "size_m": {"type": "number", "exclusiveMinimum": 0}},
             ["cid", "name", "bearing", "distance_m"]), r"^[1-9][0-9]{0,8}$")}, ["contacts"]),
     "ship_status": obj({
@@ -469,14 +473,15 @@ states.update({
     "transporter": obj({
         "state": enum("ready", "locking", "charging", "energizing", "cycling", "cooldown", "offline", "blocked"),
         "mode": NULLABLE(enum("down", "up", "swap")),
-        "pads": mp(obj({"label": S, "occupants": mp(obj({"name": S, "role": S}, ["name"]), KEY_ID)}, ["label"]), r"^[1-8]$"),
+        "pads": mp(obj({"label": S, "state": enum("empty", "occupied", "energizing", "arrived"),
+                        "occupants": mp(obj({"name": S, "role": S, "kind": enum("crew", "prisoner", "cargo", "away")}, ["name"]), KEY_ID)}, ["label"]), r"^[1-8]$"),
         "destinations": mp(obj({
-            "cid": c("intid"), "name": S, "distance_m": {"type": "number", "minimum": 0}, "in_range": B,
+            "cid": c("intid"), "name": S, "distance_m": {"type": "number", "minimum": 0}, "distance_text": S, "in_range": B,
             "status": enum("ready", "blocked"),
-            "reasons": arr(enum("shields", "range", "power", "cooldown", "obstruction", "lock", "offline"), maxItems=8),
+            "reasons": arr(enum("shields", "range", "power", "cooldown", "obstruction", "lock", "offline"), maxItems=8), "reason_text": S,
             "lock_quality": c("unit")}, ["cid", "name", "distance_m", "in_range", "status"]), KEY_INT),
         "selected": NULLABLE(obj({"cid": I}, ["cid"])),
-        "lock": obj({"state": enum("none", "acquiring", "held", "lost"), "quality": c("unit")}, ["state", "quality"]),
+        "lock": obj({"state": enum("none", "acquiring", "held", "lost"), "quality": c("unit"), "dest": I}, ["state", "quality"]),
         "buffer": obj({"level": c("unit"), "integrity": c("unit")}, ["level", "integrity"]),
         "power": obj({"draw_w": c("watts"), "available_w": c("watts"), "allocated_pct": c("pct")}, ["draw_w", "allocated_pct"]),
         "tune": obj({"power_pct": c("pct"), "pattern_pct": c("pct")}, ["power_pct", "pattern_pct"]),
@@ -608,11 +613,12 @@ SCENE = obj({
     "focus": enum("none", "designated", "selected"), "projection": enum("forward", "topdown"),
     "backdrop": obj({"kind": enum("stars", "nebula", "none"), "seed": I, "density": c("unit"), "color": c("color")}),
     "contacts": obj({
-        "art": mp(c("id"), r"^[A-Za-z0-9_.-]{1,48}$"),
+        "art": mp(c("id"), r"^[a-z0-9_]{1,32}(\.[a-z0-9_]{1,32})?$"),
         "default": {"type": "string", "description": "sprite id, or 'marker' for a plain mark"},
         "min_px": N,
         "views": obj({"blend": B, "perspective": B})}),
-    "planets": obj({"model": S, "params": {"type": "object"}}),
+    "planets": obj({"model": S, "params": {"type": "object"},
+                    "art": mp(c("id"), r"^[a-z0-9_]{1,32}$")}),
     "effects": mp(EFFECT, r"^(fire\.phaser|fire\.torpedo|hit|hit\.shield|destroyed|target\.designated|transporter\.beam|waypoint\.set)$")},
     desc="Viewscreen scene composition as data (spec/07.8)")
 add("layout-pack", obj({
@@ -651,10 +657,12 @@ sprite_defs = {
     "layer": obj({"id": S, "opacity": c("unit"), "hidden": B, "transform": S, "clip": {"$ref": "#/$defs/shape"},
                   "shapes": arr({"$ref": "#/$defs/shape"})}, ["shapes"]),
     "zone": obj({"id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"}, "color": SCOLOR, "shapes": arr({"$ref": "#/$defs/shape"}),
-                 "tint": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the tint amount 0..1 (1 = fully damaged)"},
+                 "tint": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the tint amount 0..1 (1 = fully damaged); reads OWN-ship data (@Package:path); used only when the sprite is the own ship"},
+                 "contact_tint": {"type": "string", "maxLength": 512, "description": "CMCP extension: the same for a CONTACT drawn with this sprite; may read only $contact.*, @ references are null"},
                  "label": S}, ["id"]),
     "glow": obj({"id": {"type": "string", "pattern": r"^[a-z][a-z0-9_]{0,31}$"}, "x": N, "y": N, "r": N, "color": SCOLOR, "intensity": N,
-                 "bind": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the intensity 0..1"}}, ["id", "x", "y", "r", "color"]),
+                 "bind": {"type": "string", "maxLength": 512, "description": "CMCP extension: expression giving the intensity 0..1; own ship only (@ references)"},
+                 "contact_bind": {"type": "string", "maxLength": 512, "description": "CMCP extension: the same for a contact; may read only $contact.*"}}, ["id", "x", "y", "r", "color"]),
 }
 BODY = {
     "viewBox": arr(N, minItems=4, maxItems=4, description="x y w h; default [0,0,100,100]"),

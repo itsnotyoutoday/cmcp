@@ -56,3 +56,9 @@ On a new connection, `Welcome` then `Cobra.Console` (reason `resume`) describe t
 ## 16.8 The four-ship hop (acceptance scenario)
 
 A scripted session per client: connect, `man opera` (Federation-like ship, epoch 1) → click-assign a damage team → `board bortas` (Klingon-like, epoch 2: Klingon pack/sounds/theme suggestion, old state gone, a late old-ship message dropped) → `board valdore` (epoch 3) → `board daimon` (epoch 4) → `board booty` (epoch 5: back on the first ship, its first-ship messages of epoch 1 dropped) with `ship.ai on` while the Klingon screen is open at one point. The test checks, at each hop: the screen shown (built-in first, then the pack's), the theme chosen under both settings of "use the ship's theme", the era chosen, that stale messages changed nothing, that no commands were sent during AI, and that the text pane and input bar worked throughout.
+
+## 16.9 Contexts, crews and the stack across ship changes
+
+- **The context stack is per ship and per connection.** Boarding another ship (16.3) clears the whole stack and every package before the new ship's first `Cobra.Console`/`Cobra.Context` applies; the new ship's server state (rooms the player is in, consoles they man) is announced afresh with increasing serials (3.3.2 rule 7).
+- **Crews are per ship.** `Crew.Roster`, `Ship.Orders`, `Ship.Log`, `Ship.Target`, `Ship.Viewscreen` and the other `Ship.*`/`Crew.*` documents describe the ship the player is aboard; after a hop they restart at `seq` 1 with the new epoch. Boarding a ship whose roles are all AI-held puts the player in the role they man (18.5); orders given on the previous ship are gone with it.
+- **AI mode of a whole ship** (`ship.ai`, 16.4) is separate from the **AI crew** of a role (18.5): a ship on AI is flown entirely by the game; a ship with AI crew is flown by players with AI filling empty stations.

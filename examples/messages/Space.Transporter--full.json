@@ -11,27 +11,33 @@
       "pads": {
         "1": {
           "label": "Pad 1",
+          "state": "occupied",
           "occupants": {
             "a1": {
               "name": "Lt. Okonkwo",
-              "role": "engineering"
+              "role": "engineering",
+              "kind": "crew"
             },
             "a2": {
               "name": "Ens. Pell",
-              "role": "operations"
+              "role": "operations",
+              "kind": "crew"
             }
           }
         },
         "2": {
           "label": "Pad 2",
+          "state": "empty",
           "occupants": {}
         },
         "3": {
           "label": "Pad 3",
+          "state": "empty",
           "occupants": {}
         },
         "4": {
           "label": "Pad 4",
+          "state": "empty",
           "occupants": {}
         }
       },
@@ -40,6 +46,7 @@
           "cid": 11,
           "name": "AST5716",
           "distance_m": 797.8,
+          "distance_text": "797.8m",
           "in_range": true,
           "status": "ready",
           "reasons": [],
@@ -55,6 +62,7 @@
             "range",
             "shields"
           ],
+          "reason_text": "out of range; their shields are up",
           "lock_quality": 0.0
         },
         "17": {
@@ -74,7 +82,8 @@
       },
       "lock": {
         "state": "held",
-        "quality": 0.82
+        "quality": 0.82,
+        "dest": 11
       },
       "buffer": {
         "level": 0.7,

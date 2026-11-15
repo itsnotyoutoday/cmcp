@@ -11,6 +11,7 @@
     "render": {
       "kind": "gpu"
     },
+    "context": true,
     "widgets": {
       "scope": 1
     },

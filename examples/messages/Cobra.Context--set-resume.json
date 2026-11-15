@@ -55,6 +55,7 @@
           "cargo.move",
           "cargo.jettison",
           "cargo.manifest",
+          "order.cancel",
           "request.send",
           "request.accept",
           "request.deny",
