@@ -179,6 +179,16 @@
         "security"
       ]
     },
+    "Space.Longrange": {
+      "schema": "space.longrange.json",
+      "direction": "s2c",
+      "plane": "data",
+      "consoles": [
+        "command",
+        "operations",
+        "science"
+      ]
+    },
     "Space.Ship.Status": {
       "schema": "space.ship.status.json",
       "direction": "s2c",

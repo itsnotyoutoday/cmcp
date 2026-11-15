@@ -5,9 +5,99 @@
     "parts": 3,
     "commands": [
       {
-        "name": "alert.set",
+        "name": "order.issue",
         "consoles": [
           "command"
+        ],
+        "mutating": true,
+        "text": "order {to}/{priority}={text}",
+        "status": "designed",
+        "args": {
+          "to": {
+            "type": "enum",
+            "values": [
+              "all",
+              "captain",
+              "helm",
+              "tactical",
+              "operations",
+              "engineering",
+              "science",
+              "communications",
+              "medical",
+              "security"
+            ]
+          },
+          "text": {
+            "type": "text",
+            "maxlen": 160
+          },
+          "priority": {
+            "type": "enum",
+            "values": [
+              "routine",
+              "priority",
+              "urgent",
+              "flash"
+            ],
+            "required": false
+          },
+          "expires_s": {
+            "type": "int",
+            "min": 10,
+            "max": 3600,
+            "required": false
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "an order appears on the recipient's screen and in Ship.Orders"
+      },
+      {
+        "name": "order.cancel",
+        "consoles": [
+          "*"
+        ],
+        "mutating": true,
+        "text": "order cancel {id}",
+        "status": "designed",
+        "args": {
+          "id": {
+            "type": "int",
+            "min": 1
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "the issuer of an order, or the sender of a request, withdraws it (anyone else: not_permitted)"
+      },
+      {
+        "name": "stance.set",
+        "consoles": [
+          "command"
+        ],
+        "mutating": true,
+        "text": "stance {stance}",
+        "status": "designed",
+        "args": {
+          "stance": {
+            "type": "enum",
+            "values": [
+              "defensive",
+              "balanced",
+              "aggressive",
+              "evasive",
+              "stealth"
+            ]
+          }
+        },
+        "rate_per_s": 1
+      },
+      {
+        "name": "alert.set",
+        "consoles": [
+          "command",
+          "tactical",
+          "navigation",
+          "operations"
         ],
         "mutating": true,
         "text": "alert {level}",

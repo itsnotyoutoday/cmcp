@@ -5,6 +5,43 @@
     "parts": 3,
     "commands": [
       {
+        "name": "repair.priority",
+        "consoles": [
+          "engineering",
+          "room:engineering"
+        ],
+        "mutating": true,
+        "text": "priority {system} {level}",
+        "status": "designed",
+        "args": {
+          "system": {
+            "type": "string",
+            "maxlen": 64,
+            "required": false
+          },
+          "level": {
+            "type": "int",
+            "min": 1,
+            "max": 5,
+            "required": false
+          },
+          "systems": {
+            "type": "list",
+            "items": {
+              "type": "string",
+              "maxlen": 64
+            },
+            "maxitems": 8,
+            "required": false
+          }
+        },
+        "rate_per_s": 2,
+        "doc": "tell damage-control teams which system matters most: either one system with a level 1..5, or `systems`, an ordered list (most important first); the server needs one of the two forms",
+        "text_alt": [
+          "priority {systems}"
+        ]
+      },
+      {
         "name": "science.analyze",
         "consoles": [
           "science"
@@ -699,93 +736,6 @@
         "text": "cargo manifest",
         "status": "designed",
         "args": {},
-        "rate_per_s": 1
-      },
-      {
-        "name": "order.issue",
-        "consoles": [
-          "command"
-        ],
-        "mutating": true,
-        "text": "order {to}/{priority}={text}",
-        "status": "designed",
-        "args": {
-          "to": {
-            "type": "enum",
-            "values": [
-              "all",
-              "captain",
-              "helm",
-              "tactical",
-              "operations",
-              "engineering",
-              "science",
-              "communications",
-              "medical",
-              "security"
-            ]
-          },
-          "text": {
-            "type": "text",
-            "maxlen": 160
-          },
-          "priority": {
-            "type": "enum",
-            "values": [
-              "routine",
-              "priority",
-              "urgent",
-              "flash"
-            ],
-            "required": false
-          },
-          "expires_s": {
-            "type": "int",
-            "min": 10,
-            "max": 3600,
-            "required": false
-          }
-        },
-        "rate_per_s": 2,
-        "doc": "an order appears on the recipient's screen and in Ship.Orders"
-      },
-      {
-        "name": "order.cancel",
-        "consoles": [
-          "*"
-        ],
-        "mutating": true,
-        "text": "order cancel {id}",
-        "status": "designed",
-        "args": {
-          "id": {
-            "type": "int",
-            "min": 1
-          }
-        },
-        "rate_per_s": 2,
-        "doc": "the issuer of an order, or the sender of a request, withdraws it (anyone else: not_permitted)"
-      },
-      {
-        "name": "stance.set",
-        "consoles": [
-          "command"
-        ],
-        "mutating": true,
-        "text": "stance {stance}",
-        "status": "designed",
-        "args": {
-          "stance": {
-            "type": "enum",
-            "values": [
-              "defensive",
-              "balanced",
-              "aggressive",
-              "evasive",
-              "stealth"
-            ]
-          }
-        },
         "rate_per_s": 1
       }
     ]

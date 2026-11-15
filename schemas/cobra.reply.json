@@ -21,6 +21,13 @@
       "type": "string",
       "description": "a typed command that fixes the problem, e.g. man opera"
     },
+    "text": {
+      "enum": [
+        "printed",
+        "suppressed"
+      ],
+      "description": "what the server did with the verb's typed text output: suppressed when the command asked for text none and the verb has a result_doc"
+    },
     "result": {
       "type": "object"
     }

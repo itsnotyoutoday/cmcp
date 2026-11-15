@@ -122,13 +122,9 @@ sensors = {
             n("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
             n("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
               on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}, fallback=["contact-picker", "table"]),
+            CS.scan_panel(weight=2),
         ], weight=1),
-        row([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"}),
-             btn("INTERNAL", "scan.internal", {"cid": "=$ui.cid"}), btn("DOCKSCAN", "scan.dock", {"cid": "=$ui.cid"})]),
-        n("table", id="list", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"},
-                                                  {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}],
-                                     "selectable": True},
-          bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"size": 120}),
+        CS.scan_tabs(),
         n("textport", id="text", layout={"size": 140}),
     ])}
 
@@ -700,7 +696,11 @@ msg("Cobra.Resync", "power", {"pkg": "Space.Power", "have": 41})
 msg("Cobra.Cmd", "dmg-assign", {"id": 17, "cmd": "dmg.assign", "args": {"team": 3, "system": "Port_Nacelle"}, "epoch": EPOCH})
 msg("Cobra.Cmd", "power-set", {"id": 18, "cmd": "power.set", "args": {"target": "Weapons", "value": "50%"}, "epoch": EPOCH})
 msg("Cobra.Cmd", "tractor-lock", {"id": 19, "cmd": "tractor.lock", "args": {"cid": 17}, "epoch": EPOCH})
+msg("Cobra.Cmd", "scan-lrs-text-none", {"id": 31, "cmd": "scan.lrs", "text": "none", "epoch": EPOCH})
+msg("Cobra.Cmd", "scan-passive-text-none", {"id": 32, "cmd": "scan.passive", "args": {"cid": 17}, "text": "none", "epoch": EPOCH})
+msg("Cobra.Cmd", "alert-set", {"id": 33, "cmd": "alert.set", "args": {"level": "red"}, "epoch": EPOCH})
 msg("Cobra.Reply", "ok", {"id": 17, "ok": True})
+msg("Cobra.Reply", "text-suppressed", {"id": 31, "ok": True, "text": "suppressed"})
 msg("Cobra.Reply", "not-available", {"id": 21, "ok": False, "err": "not_available", "hint": "That function is not available from this console.", "hint_cmd": "man opera"})
 msg("Cobra.Reply", "ship-on-ai", {"id": 22, "ok": False, "err": "ship_on_ai", "hint": "This ship is under AI control. Take it back with: ai off", "hint_cmd": "ai off"})
 msg("Cobra.Reply", "stale-ship", {"id": 23, "ok": False, "err": "stale_ship", "hint": "You boarded another ship; the command was for the old one."})
@@ -766,6 +766,9 @@ msg("Space.Weapons", "full", data(1, {"mounts": {"Fore_Phaser_1": {"type": "phas
                                       "stock": {"Photon": 12}, "target": None}, True))
 msg("Space.Shields", "full", data(1, {"up": True, "facings": {"fore": {"pct": 100, "strength": 1.0}, "aft": {"pct": 100, "strength": 1.0},
                                                               "port": {"pct": 80, "strength": 0.8}, "starboard": {"pct": 100, "strength": 1.0}}, "frequency": 1.5}, True))
+msg("Space.Longrange", "full", data(1, {"mode": "lrs", "range_m": 2.0e9, "taken_at": 1763158203000, "contacts": {
+    "1": {"lrid": 1, "name": "warp signature", "bearing": {"az": 31.0, "mark": 2.0}, "distance_m": 1.62e9, "distance_text": "1.62 Gm", "signature": "warp signature", "iff": "unknown"},
+    "2": {"lrid": 2, "bearing": {"az": 204.5, "mark": -8.0}, "distance_m": 9.4e8, "distance_text": "940 Mm", "signature": "starbase", "type": "station", "iff": "friend"}}}, True))
 msg("Space.Fuel", "full", data(1, {"tanks": {"Deuterium": {"cur": 498814, "max": 500000, "unit": "kg"}, "Antimatter": {"cur": 299334, "max": 300000, "unit": "kg"}}}, True))
 msg("Space.Comms", "full", data(1, {"channels": {"1": {"name": "Hailing", "freq": 1.2, "active": True}}, "transmitting": False}, True))
 msg("Space.Scan.Report", "passive", {

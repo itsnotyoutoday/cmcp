@@ -34,7 +34,9 @@
     "Ship.Orders",
     "Space.Analysis",
     "Space.Contacts",
-    "Space.Map"
+    "Space.Longrange",
+    "Space.Map",
+    "Space.Scan.Report"
    ]
   },
   "std.tactical": {
@@ -196,7 +198,8 @@
    "Space.Power.Group",
    "Space.Damage.Teams",
    "Space.Scan.Report",
-   "Space.Comms"
+   "Space.Comms",
+   "Space.Longrange"
   ],
   "navigation": [
    "Space.Ship.Status",
@@ -241,7 +244,8 @@
    "Crew.Away",
    "Space.Transporter",
    "Ship.Cargo",
-   "Space.Scan.Report"
+   "Space.Scan.Report",
+   "Space.Longrange"
   ],
   "engineering": [
    "Space.Ship.Status",
@@ -270,6 +274,7 @@
    "Space.Map",
    "Space.Scan.Report",
    "Space.Comms",
+   "Space.Longrange",
    "Mission.Objectives"
   ],
   "communications": [
@@ -357,7 +362,9 @@
    "Ship.Orders",
    "Space.Analysis",
    "Space.Contacts",
-   "Space.Map"
+   "Space.Longrange",
+   "Space.Map",
+   "Space.Scan.Report"
   ],
   "communications": [
    "Comms.Hails",

@@ -1,0 +1,8 @@
+{
+  "package": "Cobra.Reply",
+  "payload": {
+    "id": 31,
+    "ok": true,
+    "text": "suppressed"
+  }
+}

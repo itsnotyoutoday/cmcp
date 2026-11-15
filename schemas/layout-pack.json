@@ -551,6 +551,13 @@
             },
             "args": {
               "type": "object"
+            },
+            "text": {
+              "enum": [
+                "auto",
+                "none"
+              ],
+              "description": "sent as Cobra.Cmd.text: none asks a read-only verb to deliver its result_doc without printing text"
             }
           },
           "required": [

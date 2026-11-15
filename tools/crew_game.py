@@ -88,7 +88,7 @@ TO_ENUM = E("all", *ROLE_IDS)
 PRIORITY = E("routine", "priority", "urgent", "flash")
 
 
-def V(name, consoles, text, args=None, mutating=True, rate=2, cls=None, status="designed", doc="", alt=None):
+def V(name, consoles, text, args=None, mutating=True, rate=2, cls=None, status="designed", doc="", alt=None, result_doc=None):
     d = {"name": name, "consoles": consoles, "mutating": mutating, "text": text, "status": status, "args": args or {}, "rate_per_s": rate}
     if cls:
         d["class"] = cls
@@ -96,6 +96,8 @@ def V(name, consoles, text, args=None, mutating=True, rate=2, cls=None, status="
         d["doc"] = doc
     if alt:
         d["text_alt"] = list(alt)
+    if result_doc:
+        d["result_doc"] = result_doc
     return d
 
 
@@ -119,11 +121,11 @@ VERBS = [
     V("tractor.dest", OPS, "tractor dest {room}", {"room": S(32)}, status=LIVE),
     V("tractor.engage", OPS, "tractor engage", rate=1, status=LIVE),
     V("tractor.reset", OPS, "tractor reset", rate=1, status=LIVE),
-    V("scan.srs", ["operations", "science"], "srs", mutating=False, rate=1, status=LIVE),
-    V("scan.lrs", ["operations", "science"], "lrs", mutating=False, rate=1, status=LIVE),
-    V("scan.passive", ["operations", "science"], "passive {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE),
-    V("scan.internal", ["operations", "science"], "internal {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE),
-    V("scan.dock", ["operations", "science"], "dockscan {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE),
+    V("scan.srs", ["operations", "science"], "srs", mutating=False, rate=1, status=LIVE, result_doc={"pkg": "Space.Contacts", "mode": "srs"}),
+    V("scan.lrs", ["operations", "science"], "lrs", mutating=False, rate=1, status=LIVE, result_doc={"pkg": "Space.Longrange"}),
+    V("scan.passive", ["operations", "science"], "passive {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE, result_doc={"pkg": "Space.Scan.Report", "kind": "passive", "key": "cid"}),
+    V("scan.internal", ["operations", "science"], "internal {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE, result_doc={"pkg": "Space.Scan.Report", "kind": "internal", "key": "cid"}),
+    V("scan.dock", ["operations", "science"], "dockscan {cid}", {"cid": CID}, mutating=False, rate=1, status=LIVE, result_doc={"pkg": "Space.Scan.Report", "kind": "dock", "key": "cid"}),
     # ---- tactical
     V("target.lock", ["tactical"], "lock {cid}", {"cid": CID}, doc="weapons lock on a contact (the real component command Lock)"),
     V("weapon.fire", ["tactical"], "fire {mount}", {"mount": S(64)}, rate=3, doc="fire a mount, or `all`"),
@@ -205,7 +207,7 @@ VERBS = [
       doc="an order appears on the recipient's screen and in Ship.Orders"),
     V("order.cancel", ["*"], "order cancel {id}", {"id": I(1)}, doc="the issuer of an order, or the sender of a request, withdraws it (anyone else: not_permitted)"),
     V("stance.set", ["command"], "stance {stance}", {"stance": E("defensive", "balanced", "aggressive", "evasive", "stealth")}, rate=1),
-    V("alert.set", ["command"], "alert {level}", {"level": E("green", "yellow", "red")}, rate=1),
+    V("alert.set", ["command", "tactical", "navigation", "operations"], "alert {level}", {"level": E("green", "yellow", "red")}, rate=1),
     V("viewscreen.set", ["command"], "viewscreen {mode} {cid}", {"mode": E("forward", "target", "tactical", "sector", "hail", "ship"), "cid": opt(CID)}, rate=1),
     V("target.designate", ["command", "tactical", "science"], "designate {cid}", {"cid": CID, "note": opt(TEXT(80))}),
     V("target.clear", ["command", "tactical"], "designate clear", rate=1),
@@ -241,12 +243,12 @@ SHARED = ["Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Crew.Ros
 SUBS = {
     "command": ["Space.Transporter", "Ship.Cargo", "Space.Contacts", "Space.Map", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Damage.Stat", "Space.Power", "Space.Ops.Stat",
                 "Space.Analysis", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Mission.Offers", "Crew.Medical", "Crew.Security", "Crew.Away", "Space.Fuel",
-                "Space.Power.Group", "Space.Damage.Teams", "Space.Scan.Report", "Space.Comms"],
+                "Space.Power.Group", "Space.Damage.Teams", "Space.Scan.Report", "Space.Comms", "Space.Longrange"],
     "navigation": ["Space.Nav", "Space.Map", "Space.Contacts", "Space.Fuel", "Mission.Objectives"],
     "tactical": ["Space.Weapons", "Space.Shields", "Space.Contacts", "Space.Nav", "Space.Analysis"],
-    "operations": ["Space.Ops.Stat", "Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Tractor", "Space.Contacts", "Crew.Away", "Space.Transporter", "Ship.Cargo", "Space.Scan.Report"],
+    "operations": ["Space.Ops.Stat", "Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Tractor", "Space.Contacts", "Crew.Away", "Space.Transporter", "Ship.Cargo", "Space.Scan.Report", "Space.Longrange"],
     "engineering": ["Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Shields", "Space.Fuel"],
-    "science": ["Space.Contacts", "Space.Analysis", "Space.Nav", "Space.Map", "Space.Scan.Report", "Space.Comms", "Mission.Objectives"],
+    "science": ["Space.Contacts", "Space.Analysis", "Space.Nav", "Space.Map", "Space.Scan.Report", "Space.Comms", "Space.Longrange", "Mission.Objectives"],
     "communications": ["Comms.Hails", "Comms.Treaties", "Space.Contacts", "Space.Comms", "Mission.Offers"],
     "medical": ["Crew.Medical"],
     "security": ["Crew.Security", "Crew.Away", "Space.Ops.Stat", "Space.Contacts", "Space.Transporter"],

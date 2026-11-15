@@ -1,0 +1,12 @@
+{
+  "package": "Cobra.Cmd",
+  "payload": {
+    "id": 32,
+    "cmd": "scan.passive",
+    "args": {
+      "cid": 17
+    },
+    "text": "none",
+    "epoch": 1
+  }
+}

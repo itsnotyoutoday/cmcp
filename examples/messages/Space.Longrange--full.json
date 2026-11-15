@@ -1,0 +1,40 @@
+{
+  "package": "Space.Longrange",
+  "payload": {
+    "seq": 1,
+    "ship": "ss-booty-king",
+    "epoch": 1,
+    "full": true,
+    "d": {
+      "mode": "lrs",
+      "range_m": 2000000000.0,
+      "taken_at": 1763158203000,
+      "contacts": {
+        "1": {
+          "lrid": 1,
+          "name": "warp signature",
+          "bearing": {
+            "az": 31.0,
+            "mark": 2.0
+          },
+          "distance_m": 1620000000.0,
+          "distance_text": "1.62 Gm",
+          "signature": "warp signature",
+          "iff": "unknown"
+        },
+        "2": {
+          "lrid": 2,
+          "bearing": {
+            "az": 204.5,
+            "mark": -8.0
+          },
+          "distance_m": 940000000.0,
+          "distance_text": "940 Mm",
+          "signature": "starbase",
+          "type": "station",
+          "iff": "friend"
+        }
+      }
+    }
+  }
+}

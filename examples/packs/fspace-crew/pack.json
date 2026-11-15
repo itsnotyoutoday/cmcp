@@ -3348,21 +3348,6 @@
                       {
                         "widget": "button",
                         "props": {
-                          "text": "PASSIVE",
-                          "tone": "accent"
-                        },
-                        "on": {
-                          "click": {
-                            "cmd": "scan.passive",
-                            "args": {
-                              "cid": "=$ui.cid"
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "widget": "button",
-                        "props": {
                           "text": "MARK WAYPOINT",
                           "tone": "accent"
                         },
@@ -3439,6 +3424,294 @@
                         }
                       }
                     ]
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": ""
+                    },
+                    "layout": {
+                      "dir": "row",
+                      "gap": 6,
+                      "size": 34
+                    },
+                    "children": [
+                      {
+                        "widget": "button",
+                        "id": "tab_srs",
+                        "props": {
+                          "text": "SRS",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": [
+                            {
+                              "set": "ui.scan_mode",
+                              "to": "srs"
+                            },
+                            {
+                              "cmd": "scan.srs",
+                              "text": "none"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "id": "tab_lrs",
+                        "props": {
+                          "text": "LRS",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": [
+                            {
+                              "set": "ui.scan_mode",
+                              "to": "lrs"
+                            },
+                            {
+                              "cmd": "scan.lrs",
+                              "text": "none"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "id": "tab_passive",
+                        "props": {
+                          "text": "PASSIVE",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": [
+                            {
+                              "set": "ui.scan_mode",
+                              "to": "passive"
+                            },
+                            {
+                              "cmd": "scan.passive",
+                              "args": {
+                                "cid": "=$ui.cid"
+                              },
+                              "text": "none"
+                            }
+                          ]
+                        },
+                        "bind": {
+                          "enabled": "$ui.cid != null"
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "id": "tab_internal",
+                        "props": {
+                          "text": "INTERNAL",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": [
+                            {
+                              "set": "ui.scan_mode",
+                              "to": "internal"
+                            },
+                            {
+                              "cmd": "scan.internal",
+                              "args": {
+                                "cid": "=$ui.cid"
+                              },
+                              "text": "none"
+                            }
+                          ]
+                        },
+                        "bind": {
+                          "enabled": "$ui.cid != null"
+                        }
+                      },
+                      {
+                        "widget": "button",
+                        "id": "tab_dock",
+                        "props": {
+                          "text": "DOCKSCAN",
+                          "tone": "accent"
+                        },
+                        "on": {
+                          "click": [
+                            {
+                              "set": "ui.scan_mode",
+                              "to": "dock"
+                            },
+                            {
+                              "cmd": "scan.dock",
+                              "args": {
+                                "cid": "=$ui.cid"
+                              },
+                              "text": "none"
+                            }
+                          ]
+                        },
+                        "bind": {
+                          "enabled": "$ui.cid != null"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 2
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'SCAN  -  ' + upper(coalesce($ui.scan_mode, 'srs'))"
+                    }
+                  },
+                  {
+                    "widget": "table",
+                    "id": "scan_srs",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "cid",
+                          "title": "CID"
+                        },
+                        {
+                          "key": "name",
+                          "title": "NAME"
+                        },
+                        {
+                          "key": "bearing",
+                          "title": "BRG"
+                        },
+                        {
+                          "key": "distance_text",
+                          "title": "DIST"
+                        }
+                      ],
+                      "selectable": true
+                    },
+                    "bind": {
+                      "rows": "@Space.Contacts:contacts"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.cid",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "show_if": "coalesce($ui.scan_mode, 'srs') == 'srs'"
+                  },
+                  {
+                    "widget": "table",
+                    "id": "scan_lrs",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "lrid",
+                          "title": "#"
+                        },
+                        {
+                          "key": "signature",
+                          "title": "SIGNATURE"
+                        },
+                        {
+                          "key": "bearing",
+                          "title": "BRG"
+                        },
+                        {
+                          "key": "distance_text",
+                          "title": "DIST"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "@Space.Longrange:contacts"
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "show_if": "coalesce($ui.scan_mode, 'srs') == 'lrs'"
+                  },
+                  {
+                    "widget": "list",
+                    "id": "scan_passive",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "key",
+                          "title": "FIELD"
+                        },
+                        {
+                          "key": "value",
+                          "title": "VALUE"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "get(get(@Space.Scan.Report:passive, $ui.cid), 'fields')"
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "show_if": "coalesce($ui.scan_mode, 'srs') == 'passive'"
+                  },
+                  {
+                    "widget": "list",
+                    "id": "scan_internal",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "key",
+                          "title": "FIELD"
+                        },
+                        {
+                          "key": "value",
+                          "title": "VALUE"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "get(get(@Space.Scan.Report:internal, $ui.cid), 'fields')"
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "show_if": "coalesce($ui.scan_mode, 'srs') == 'internal'"
+                  },
+                  {
+                    "widget": "list",
+                    "id": "scan_dock",
+                    "props": {
+                      "columns": [
+                        {
+                          "key": "key",
+                          "title": "FIELD"
+                        },
+                        {
+                          "key": "value",
+                          "title": "VALUE"
+                        }
+                      ]
+                    },
+                    "bind": {
+                      "rows": "get(get(@Space.Scan.Report:dock, $ui.cid), 'fields')"
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "show_if": "coalesce($ui.scan_mode, 'srs') == 'dock'"
                   }
                 ]
               },

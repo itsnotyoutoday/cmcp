@@ -1,0 +1,234 @@
+{
+ "description": "Results as data (spec 4.3.1). Cobra.Cmd.text is auto (default) or none. For a READ-ONLY verb with a result_doc in the catalogue, text none makes the server send ONLY the result document (and the Cobra.Reply, `text: suppressed`) and not print the typed text; every other verb ignores the field and keeps its text and echo. `route` is what the server sends; `tabs` are the sensors screen's five scan buttons: mode tabs that set $ui.scan_mode and send the scan command with text none (the validator checks the reference packs carry exactly these actions); `panel` says which document each mode shows.",
+ "result_docs": {
+  "scan.srs": {
+   "pkg": "Space.Contacts",
+   "mode": "srs"
+  },
+  "scan.lrs": {
+   "pkg": "Space.Longrange"
+  },
+  "scan.passive": {
+   "pkg": "Space.Scan.Report",
+   "kind": "passive",
+   "key": "cid"
+  },
+  "scan.internal": {
+   "pkg": "Space.Scan.Report",
+   "kind": "internal",
+   "key": "cid"
+  },
+  "scan.dock": {
+   "pkg": "Space.Scan.Report",
+   "kind": "dock",
+   "key": "cid"
+  }
+ },
+ "route": [
+  {
+   "name": "srs-text-none",
+   "cmd": "scan.srs",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "suppressed",
+    "docs": [
+     {
+      "pkg": "Space.Contacts",
+      "mode": "srs"
+     }
+    ]
+   }
+  },
+  {
+   "name": "lrs-text-none",
+   "cmd": "scan.lrs",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "suppressed",
+    "docs": [
+     {
+      "pkg": "Space.Longrange"
+     }
+    ]
+   }
+  },
+  {
+   "name": "passive-text-none",
+   "cmd": "scan.passive",
+   "msg": {
+    "text": "none",
+    "args": {
+     "cid": 17
+    }
+   },
+   "expect": {
+    "text": "suppressed",
+    "docs": [
+     {
+      "pkg": "Space.Scan.Report",
+      "kind": "passive",
+      "key": "cid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "internal-text-none",
+   "cmd": "scan.internal",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "suppressed",
+    "docs": [
+     {
+      "pkg": "Space.Scan.Report",
+      "kind": "internal",
+      "key": "cid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "dock-text-none",
+   "cmd": "scan.dock",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "suppressed",
+    "docs": [
+     {
+      "pkg": "Space.Scan.Report",
+      "kind": "dock",
+      "key": "cid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "srs-auto-prints",
+   "cmd": "scan.srs",
+   "msg": {},
+   "expect": {
+    "text": "printed",
+    "docs": [
+     {
+      "pkg": "Space.Contacts",
+      "mode": "srs"
+     }
+    ]
+   }
+  },
+  {
+   "name": "srs-explicit-auto-prints",
+   "cmd": "scan.srs",
+   "msg": {
+    "text": "auto"
+   },
+   "expect": {
+    "text": "printed",
+    "docs": [
+     {
+      "pkg": "Space.Contacts",
+      "mode": "srs"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mutating-verb-keeps-its-text",
+   "cmd": "dmg.assign",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "printed",
+    "docs": []
+   }
+  },
+  {
+   "name": "alert-set-keeps-its-echo",
+   "cmd": "alert.set",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "printed",
+    "docs": []
+   }
+  },
+  {
+   "name": "read-only-verb-without-result-doc-prints",
+   "cmd": "scan.transporter",
+   "msg": {
+    "text": "none"
+   },
+   "expect": {
+    "text": "printed",
+    "docs": []
+   }
+  }
+ ],
+ "tabs": [
+  {
+   "mode": "srs",
+   "label": "SRS",
+   "cmd": "scan.srs",
+   "needs_cid": false
+  },
+  {
+   "mode": "lrs",
+   "label": "LRS",
+   "cmd": "scan.lrs",
+   "needs_cid": false
+  },
+  {
+   "mode": "passive",
+   "label": "PASSIVE",
+   "cmd": "scan.passive",
+   "needs_cid": true
+  },
+  {
+   "mode": "internal",
+   "label": "INTERNAL",
+   "cmd": "scan.internal",
+   "needs_cid": true
+  },
+  {
+   "mode": "dock",
+   "label": "DOCKSCAN",
+   "cmd": "scan.dock",
+   "needs_cid": true
+  }
+ ],
+ "panel": {
+  "srs": {
+   "pkg": "Space.Contacts",
+   "view": "contact table"
+  },
+  "lrs": {
+   "pkg": "Space.Longrange",
+   "view": "long-range table"
+  },
+  "passive": {
+   "pkg": "Space.Scan.Report",
+   "kind": "passive",
+   "view": "report fields of the selected contact"
+  },
+  "internal": {
+   "pkg": "Space.Scan.Report",
+   "kind": "internal",
+   "view": "report fields of the selected contact"
+  },
+  "dock": {
+   "pkg": "Space.Scan.Report",
+   "kind": "dock",
+   "view": "report fields of the selected contact"
+  }
+ }
+}

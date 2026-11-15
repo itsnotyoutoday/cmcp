@@ -438,35 +438,90 @@ def check_theme(t, label, size):
         ref.render_template(st["text"], {v: 1 for v in ref.THEME_VARS})
     if "port" in t:
         W, H = t["scene"]["w"], t["scene"]["h"]
-        cr, pr = t["content"]["rect"], t["port"]["rect"]
-        if not (cr[1] + cr[3] <= pr[1] or cr[0] + cr[2] <= pr[0] or pr[0] + pr[2] <= cr[0]):
-            fail("%s: content.rect overlaps port.rect" % label)
-        for nm, rect in list(t.get("slots", {}).items()) + [(s_ + "/" + k, v) for s_, a_ in t.get("arrange", {}).items() for k, v in a_.get("slots", {}).items()]:
-            if rect[0] < cr[0] or rect[1] < cr[1] or rect[0] + rect[2] > cr[0] + cr[2] or rect[1] + rect[3] > cr[1] + cr[3]:
-                fail("%s: slot %s %r leaves the content rect" % (label, nm, rect))
+        for lname, lay in (("side", t), ("stacked", t["stacked"])):
+            cr = lay["content"]["rect"]
+            prs = [lay["port"][k] for k in ("rect", "expanded", "compact")] if lname == "side" else [lay["port"][k] for k in ("rect", "expanded", "compact")]
+            for pr in prs[:1]:
+                if not (cr[1] + cr[3] <= pr[1] or cr[0] + cr[2] <= pr[0] or pr[0] + pr[2] <= cr[0] or pr[1] + pr[3] <= cr[1]):
+                    fail("%s: %s content.rect overlaps the balanced port rect" % (label, lname))
+            for nm, rect in list(lay.get("slots", {}).items()) + [(s_ + "/" + k, v) for s_, a_ in lay.get("arrange", {}).items() for k, v in a_.get("slots", {}).items()]:
+                if rect[0] < cr[0] or rect[1] < cr[1] or rect[0] + rect[2] > cr[0] + cr[2] or rect[1] + rect[3] > cr[1] + cr[3]:
+                    fail("%s: %s slot %s %r leaves the content rect" % (label, lname, nm, rect))
+            if lname == "side":
+                have = set(lay.get("arrange", {}))
+                if have != STD_SCREENS_ALL:
+                    fail("%s: arrange must cover all 14 built-in screens (missing %s)" % (label, sorted(STD_SCREENS_ALL - have)))
+            else:
+                have = set(lay.get("arrange", {}))
+                if have != STD_SCREENS_ALL:
+                    fail("%s: stacked.arrange must cover all 14 built-in screens" % label)
         for it in t.get("nav", {}).get("items", []):
             if it.get("screen") and it["screen"] not in STD_SCREENS_ALL:
                 fail("%s nav: unknown screen %s" % (label, it["screen"]))
+        if t["port"].get("side", "left") != "left":
+            fail("%s: reference themes author the side layout with the text on the left" % label)
     if "cell" in t:
         cell = t["cell"]
+        mc = cell.get("port", {}).get("max_cols", t.get("port", {}).get("max_cols", 80))
         for _, cols, rows in THEME_AREAS:
             cx, cy, cw, ch = ref.cell_content_area(cols, rows, cell)
             for lay in ("stacked", "side"):
                 for st in ("compact", "balanced", "large", "expanded"):
-                    tp = ref.textport_rect([cw, ch], lay, st, cls="cell")["textport"]
-                    if not ref.textport_ok(tp, [cw, ch], lay, st, "cell") or tp[2] < 20 or tp[3] < 6:
+                    tp = ref.textport_rect([cw, ch], lay, st, cls="cell", cap=mc)["textport"]
+                    if not ref.textport_ok(tp, [cw, ch], lay, st, "cell", mc) or tp[2] < 20 or tp[3] < 6:
                         fail("%s cell %dx%d %s %s: textport %r too small" % (label, cols, rows, lay, st, tp))
                     else:
                         ok()
+        # frame ops: rows used per edge fit the margin; corner patterns and elbows stay inside the decoration space
+        m = cell.get("margin", {})
+        used = {"top": 0, "bottom": 0, "left": 0, "right": 0}
+        navw = (cell.get("nav") or {}).get("width", 0)
         for ex in cell["frame"]:
-            if ex["op"] == "text":
+            op = ex["op"]
+            if op == "text":
                 ref.render_template(ex["text"], {v: 1 for v in ref.THEME_VARS})
-        for scr, sl in cell.get("arrange", {}).items():
-            for k, fr in sl.items():
-                if fr[0] + fr[2] > 1.0001 or fr[1] + fr[3] > 1.0001:
-                    fail("%s cell arrange %s/%s leaves the area" % (label, scr, k))
+            if op in ("strip", "band", "rule") and ex.get("edge") in ("top", "bottom"):
+                used[ex["edge"]] += ex.get("size", ex.get("rows", 1))
+            if op == "corner":
+                gl = GLYPHS["corners"][ex["style"]]
+                edge = "top" if ex["corner"] in ("tl", "tr") else "bottom"
+                if len(gl) > m.get(edge, 0):
+                    fail("%s cell corner %s %s is %d rows but the %s margin is %d" % (label, ex["corner"], ex["style"], len(gl), edge, m.get(edge, 0)))
+            if op == "elbow":
+                edge = "top" if ex["corner"] in ("tl", "tr") else "bottom"
+                if ex["bar"] > m.get(edge, 0) or ex["side"] > navw or ex["h"] > 8 or ex["w"] > navw + 30 or ex["bar"] >= ex["h"]:
+                    fail("%s cell elbow %s: bar must fit the %s margin and side the nav column" % (label, ex["corner"], edge))
+            if op == "band":
+                if sum(1 for sg in ex["segments"] if sg["w"] == "fill") > 1:
+                    fail("%s cell band: at most one fill segment" % label)
+                for sg in ex["segments"]:
+                    if "text" in sg:
+                        ref.render_template(sg["text"], {v: 1 for v in ref.THEME_VARS})
+            if op == "strip" and "pattern" in ex and ex["pattern"] not in GLYPHS["edges"]:
+                fail("%s cell strip: unknown pattern" % label)
+        st = cell.get("status")
+        if st:
+            used[st["edge"]] += 1
+            if not any(sg["kind"] == "alert" for sg in st["segments"]):
+                fail("%s cell status must include the alert pill (the alert control, 6.15)" % label)
+        else:
+            fail("%s cell: the status strip with the alert pill is required (6.15)" % label)
+        for edge in ("top", "bottom"):
+            if used[edge] > m.get(edge, 0):
+                fail("%s cell frame uses %d %s rows but the margin is %d" % (label, used[edge], edge, m.get(edge, 0)))
+        rk = cell.get("widgets", {}).get("radar", {}).get("kind")
+        if rk and rk not in GLYPHS["radars"]:
+            fail("%s cell radar kind" % label)
+        for lname, ar in (("arrange", cell.get("arrange", {})), ("stacked_arrange", cell.get("stacked_arrange", {}))):
+            if set(ar) != STD_SCREENS_ALL:
+                fail("%s cell %s must cover all 14 built-in screens" % (label, lname))
+            for scr, sl in ar.items():
+                for k, fr in sl.items():
+                    if fr[0] + fr[2] > 1.0001 or fr[1] + fr[3] > 1.0001:
+                        fail("%s cell %s %s/%s leaves the area" % (label, lname, scr, k))
 
 
+GLYPHS = load(os.path.join(ROOT, "conformance", "cell-glyphs.json"))
 STD_SCREENS_ALL = {"std." + n for n in "operations power damage sensors tactical helm command engineering communications medical security transporter cargo away".split()}
 TDIR = os.path.join(ROOT, "examples", "themes")
 THEME_SET = ["tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi", "frontier", "frontier-grand", "klingon-1.0.1"]
@@ -813,7 +868,9 @@ def run_conformance():
     # textport.json: floors, textport_default, the animated LOG toggle, screen-off (spec 6.13.1)
     tj = load(os.path.join(cdir, "textport.json"))
     for v in tj["vectors"]:
-        if ref.textport_rect(v["area"], v["layout"], v["state"], cls=v["class"])["textport"] != v["textport"] or not ref.textport_ok(v["textport"], v["area"], v["layout"], v["state"], v["class"]):
+        if ref.cap_units(v["class"], v["max_cols"], v.get("scale", 1.0)) != v["cap"]:
+            fail("textport:%s cap" % v["name"])
+        if ref.textport_rect(v["area"], v["layout"], v["state"], cls=v["class"], cap=v["cap"])["textport"] != v["textport"] or not ref.textport_ok(v["textport"], v["area"], v["layout"], v["state"], v["class"], v["cap"]):
             fail("textport:%s geometry" % v["name"])
         else:
             ok()
@@ -821,8 +878,13 @@ def run_conformance():
         if pa is not None and v["state"] in ("compact", "balanced", "large") and v["layout"] == "stacked" and pa[3] + v["textport"][3] != v["area"][1]:
             fail("textport:%s panels and textport do not tile the area" % v["name"])
     for b in tj["bad"]:
-        if ref.textport_ok(b["rect"], b["area"], b["layout"], b["state"], b.get("class")):
+        if ref.textport_ok(b["rect"], b["area"], b["layout"], b["state"], b.get("class"), b.get("cap")):
             fail("textport:%s should have been rejected" % b["name"])
+        else:
+            ok()
+    for c_ in tj["layouts"]:
+        if ref.resolve_layout(c_["setting"], c_["class"], c_["width"]) != c_["expect"]:
+            fail("textport layouts:%s" % c_["name"])
         else:
             ok()
     tw = tj["tween"]
@@ -914,6 +976,93 @@ def run_conformance():
     for c_ in sj["commands"]:
         if list(ref.command_state(sj["command_catalogue"], c_["console"], c_["cmd"])) != c_["expect"]:
             fail("screens:commands:%s" % c_["name"])
+        else:
+            ok()
+    # cell-glyphs.json: the cell renditions' glyph library (19.8)
+    gj = GLYPHS
+    if len(gj["quadrants"]) != 16 or len(set(gj["quadrants"])) != 16:
+        fail("cell-glyphs: quadrants table")
+    for st, rows in gj["corners"].items():
+        if len({len(r_) for r_ in rows}) != 1 or not rows:
+            fail("cell-glyphs: corner %s is not rectangular" % st)
+        else:
+            ok()
+    for k, v_ in gj["mirror_h"].items():
+        if gj["mirror_h"].get(v_) != k:
+            fail("cell-glyphs: mirror_h not an involution at %s" % k)
+    for k, v_ in gj["mirror_v"].items():
+        if gj["mirror_v"].get(v_) != k:
+            fail("cell-glyphs: mirror_v not an involution at %s" % k)
+    for c_ in gj["mirrored_corners"]:
+        if ref.corner_pattern(gj, c_["style"], c_["corner"]) != c_["rows"]:
+            fail("cell-glyphs: mirrored corner %s %s" % (c_["style"], c_["corner"]))
+        else:
+            ok()
+    for c_ in gj["edge_rows"]:
+        if ref.edge_row(gj, c_["style"], c_["edge"], c_["width"]) != c_["row"]:
+            fail("cell-glyphs: edge row %s %s" % (c_["style"], c_["edge"]))
+        else:
+            ok()
+    for c_ in gj["elbows"]:
+        if ref.elbow_grid(c_["corner"], c_["w"], c_["h"], c_["bar"], c_["side"], c_["ro"], c_["ri"]) != c_["rows"]:
+            fail("cell-glyphs: elbow %s" % c_["name"])
+        else:
+            ok()
+    for k, r_ in gj["radars"].items():
+        if r_["shape"] not in ("ellipse", "hexagon", "wing") or not r_["ring_chars"] or set(r_["contacts"]) != {"F", "H", "N", "U"}:
+            fail("cell-glyphs: radar %s" % k)
+    if set(gj["corners"]) != set(gj["corners"]) or set(gj["edges"]) != {"plain", "zigzag", "teeth", "wave", "ornate", "hazard", "rule", "double"}:
+        fail("cell-glyphs: edge styles")
+    # results.json and alert.json (4.3.1, 6.15)
+    rj = load(os.path.join(cdir, "results.json"))
+    cat_ = {c["name"]: c for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))}
+    for c_ in rj["route"]:
+        if ref.result_route(cat_[c_["cmd"]], c_["msg"]) != c_["expect"]:
+            fail("results:%s" % c_["name"])
+        else:
+            ok()
+    for k, v_ in rj["result_docs"].items():
+        if cat_[k].get("mutating") or cat_[k]["result_doc"] != v_:
+            fail("results: result_doc of %s" % k)
+        elif v_["pkg"] not in index["packages"]:
+            fail("results: result_doc package %s has no schema" % v_["pkg"])
+        else:
+            ok()
+    for pk_ in ("fspace-std", "fspace-crew"):
+        pack_ = load(os.path.join(ROOT, "examples", "packs", pk_, "pack.json"))
+        scr_ = pack_["screens"].get("sensors") or pack_["screens"]["science"]
+        found = {}
+
+        def walk_(nd):
+            if nd.get("id", "").startswith("tab_"):
+                found[nd["id"][4:]] = nd
+            for ch in nd.get("children", []):
+                walk_(ch)
+        walk_(scr_["root"])
+        for t_ in rj["tabs"]:
+            nd = found.get(t_["mode"])
+            want = [{"set": "ui.scan_mode", "to": t_["mode"]}, {"cmd": t_["cmd"], "text": "none"}]
+            if t_["needs_cid"]:
+                want[1]["args"] = {"cid": "=$ui.cid"}
+            if nd is None or nd["on"]["click"] != want:
+                fail("results: %s sensors screen: tab %s is not a mode tab sending %s with text none" % (pk_, t_["mode"], t_["cmd"]))
+            else:
+                ok()
+    aj = load(os.path.join(cdir, "alert.json"))
+    for c_ in aj["states"]:
+        if ref.alert_control(aj["catalogue"], c_["console"], c_["current"], c_["ai"], c_.get("readonly", False)) != c_["expect"]:
+            fail("alert:%s" % c_["name"])
+        else:
+            ok()
+    for c_ in aj["choices"]:
+        if ref.alert_choices(c_["current"]) != c_["expect"]:
+            fail("alert choices %s" % c_["current"])
+    for c_ in aj["cycle"]:
+        if ref.alert_next(c_["current"]) != c_["expect"]:
+            fail("alert cycle %s" % c_["current"])
+    for c_ in aj["commands"]:
+        if ref.alert_command(aj["catalogue"], c_["level"]) != c_["expect"]:
+            fail("alert command %s" % c_["level"])
         else:
             ok()
     # themes.json (chapter 19)

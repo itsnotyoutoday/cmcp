@@ -1,0 +1,11 @@
+{
+  "package": "Cobra.Cmd",
+  "payload": {
+    "id": 33,
+    "cmd": "alert.set",
+    "args": {
+      "level": "red"
+    },
+    "epoch": 1
+  }
+}

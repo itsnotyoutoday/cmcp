@@ -881,19 +881,39 @@ dump("focus.json", {
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmcp_ref as _ref
 TP_AREAS = [{"name": "cell-80x24", "class": "cell", "area": [80, 23]}, {"name": "cell-120x40", "class": "cell", "area": [120, 39]},
-            {"name": "gpu-1100x720", "class": "gpu", "area": [1100, 720]}, {"name": "gpu-1600x900", "class": "gpu", "area": [1600, 900]}]
+            {"name": "cell-200x50", "class": "cell", "area": [200, 49]}, {"name": "cell-227x62", "class": "cell", "area": [227, 61]},
+            {"name": "gpu-1100x720", "class": "gpu", "window": [1100, 720]}, {"name": "gpu-1600x900", "class": "gpu", "window": [1600, 900]},
+            {"name": "gpu-1920x1080", "class": "gpu", "window": [1920, 1080]}, {"name": "gpu-2560x1440", "class": "gpu", "window": [2560, 1440]}]
 tp_vecs = []
 for a in TP_AREAS:
-    for lay in ("stacked", "side"):
-        for st in ("compact", "balanced", "large", "expanded", "off"):
-            r = _ref.textport_rect(a["area"], lay, st, cls=a["class"])
-            tp_vecs.append({"name": "%s-%s-%s" % (a["name"], lay, st), "class": a["class"], "area": a["area"], "layout": lay, "state": st,
-                            "min_extent": _ref.textport_min(a["area"], lay, st, a["class"]), "textport": r["textport"], "panels": r["panels"]})
+    if a["class"] == "gpu":
+        a["scale"] = round(min(a["window"][0] / 1600, a["window"][1] / 900), 6)
+        a["area"] = list(a["window"])
+    for maxc in ((80,) if a["name"] not in ("cell-200x50", "gpu-1600x900") else (60, 80, 120)):
+        cap = _ref.cap_units(a["class"], maxc, a.get("scale", 1.0))
+        for lay in ("stacked", "side"):
+            for st in ("compact", "balanced", "large", "expanded", "off"):
+                r = _ref.textport_rect(a["area"], lay, st, cls=a["class"], cap=cap)
+                v = {"name": "%s-%s-%s%s" % (a["name"], lay, st, "" if maxc == 80 else "-max%d" % maxc), "class": a["class"], "area": a["area"], "layout": lay, "state": st, "max_cols": maxc,
+                     "cap": cap, "min_extent": _ref.textport_min(a["area"], lay, st, a["class"], cap), "textport": r["textport"], "panels": r["panels"]}
+                if "scale" in a:
+                    v["scale"] = a["scale"]
+                tp_vecs.append(v)
 TWEEN_A = [0, 12, 80, 11]
 dump("textport.json", {
-    "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced (the DEFAULT) is at least 35% of the height (stacked) or 50% of the width (side), and at least 8 rows in cell; large at least 50% / 65%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
+    "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced (the DEFAULT) is at least 35% of the height (stacked) or 50% of the width (side), and at least 8 rows in cell; large at least 50% / 65%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one, EXCEPT in the side layout where compact/balanced/large are CAPPED at `cap` (port.max_cols columns: cells for cell, device px for gpu from the monospace metrics 0.6 x type.mono x the scene scale; expanded is not capped): the width is then min(fraction x width, cap) and the rest goes to the widget column (text on the LEFT, widgets on the right). `layouts` resolve the textport_layout setting. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
     "vectors": tp_vecs,
-    "bad": [{"name": "stacked-balanced-too-short", "area": [80, 23], "layout": "stacked", "state": "balanced", "rect": [0, 15, 80, 8]},
+    "layouts": [
+        {"name": "auto-wide-cell", "setting": "auto", "class": "cell", "width": 120, "expect": {"layout": "side", "side": "left"}},
+        {"name": "auto-narrow-cell", "setting": "auto", "class": "cell", "width": 119, "expect": {"layout": "stacked", "side": None}},
+        {"name": "auto-wide-gpu", "setting": "auto", "class": "gpu", "width": 1100, "expect": {"layout": "side", "side": "left"}},
+        {"name": "auto-narrow-gpu", "setting": "auto", "class": "gpu", "width": 1099, "expect": {"layout": "stacked", "side": None}},
+        {"name": "right-mirrors-even-when-narrow", "setting": "right", "class": "cell", "width": 80, "expect": {"layout": "side", "side": "right"}},
+        {"name": "left-forces-side", "setting": "left", "class": "gpu", "width": 900, "expect": {"layout": "side", "side": "left"}},
+        {"name": "stacked-forces-stacked-even-when-wide", "setting": "stacked", "class": "gpu", "width": 2560, "expect": {"layout": "stacked", "side": None}}],
+    "bad": [{"name": "side-balanced-wider-than-the-cap", "area": [227, 61], "layout": "side", "state": "balanced", "cap": 80, "class": "cell", "rect": [0, 0, 114, 61]},
+            {"name": "side-balanced-narrower-than-the-floor", "area": [120, 39], "layout": "side", "state": "balanced", "cap": 80, "class": "cell", "rect": [0, 0, 40, 39]},
+            {"name": "stacked-balanced-too-short", "area": [80, 23], "layout": "stacked", "state": "balanced", "rect": [0, 15, 80, 8]},
             {"name": "side-balanced-too-narrow", "area": [1100, 720], "layout": "side", "state": "balanced", "rect": [600, 0, 500, 720]},
             {"name": "compact-below-20-percent", "area": [1600, 900], "layout": "stacked", "state": "compact", "rect": [0, 730, 1600, 170]},
             {"name": "cell-compact-below-6-rows", "area": [80, 23], "layout": "stacked", "state": "compact", "class": "cell", "rect": [0, 18, 80, 5]},
@@ -932,6 +952,46 @@ dump("textport.json", {
         {"name": "expanded-survives-console-switch-and-screen-off", "events": ["log_toggle", "console_switch", "screen_toggle", "screen_toggle"], "expect": ["expanded", "expanded", "off", "expanded"]},
         {"name": "start-collapsed-begins-off", "start_collapsed": True, "events": ["data", "context_push", "screen_toggle"], "expect": ["off", "off", "balanced"]},
         {"name": "theme-change-keeps-state", "events": ["log_toggle", "theme_change", "context_pop"], "expect": ["expanded", "expanded", "expanded"]}]})
+
+# ---- cell-glyphs.json: the cell renditions' glyph library (corner patterns, edge tiles, radars, pill, elbows)
+import cell_glyphs as _CG
+_gl = {"description": "The glyph library the cell renditions name (spec 19.8): corner patterns (top-left; the other corners mirror with the mirror maps), edge tiles (one row, repeated, cut to the width), radar sets, the pill glyphs, and elbow vectors computed by elbow_grid (sub-cell quadrant glyphs; radii in rows, a radius spans r rows and 2r columns).",
+       "quadrants": _CG.QUADRANTS, "corners": _CG.CORNERS, "mirror_h": _CG.MIRROR_H, "mirror_v": _CG.MIRROR_V, "edges": _CG.EDGES, "radars": _CG.RADARS, "pill": _CG.PILL}
+_gl["mirrored_corners"] = [{"style": st, "corner": c_, "rows": _ref.corner_pattern(_gl, st, c_)} for st in ("round", "jagged", "ornate") for c_ in ("tl", "tr", "bl", "br")]
+_gl["edge_rows"] = [{"style": st, "edge": e_, "width": 11, "row": _ref.edge_row(_gl, st, e_, 11)} for st in ("zigzag", "wave", "ornate") for e_ in ("top", "bottom")]
+_gl["elbows"] = [dict(c_, rows=_ref.elbow_grid(c_["corner"], c_["w"], c_["h"], c_["bar"], c_["side"], c_["ro"], c_["ri"])) for c_ in _CG.ELBOW_CASES]
+dump("cell-glyphs.json", _gl)
+
+# ---- results.json and alert.json: scan results as data (4.3.1), the sensors scan tabs (6.x), the alert control (6.15)
+import crew_screens as _CS
+_CATALOGUE = {c_["name"]: c_ for c_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "commands.catalogue.json")))}
+_pol = []
+for _name, _cmd, _msg in [("srs-text-none", "scan.srs", {"text": "none"}), ("lrs-text-none", "scan.lrs", {"text": "none"}), ("passive-text-none", "scan.passive", {"text": "none", "args": {"cid": 17}}),
+                          ("internal-text-none", "scan.internal", {"text": "none"}), ("dock-text-none", "scan.dock", {"text": "none"}),
+                          ("srs-auto-prints", "scan.srs", {}), ("srs-explicit-auto-prints", "scan.srs", {"text": "auto"}),
+                          ("mutating-verb-keeps-its-text", "dmg.assign", {"text": "none"}), ("alert-set-keeps-its-echo", "alert.set", {"text": "none"}),
+                          ("read-only-verb-without-result-doc-prints", "scan.transporter", {"text": "none"})]:
+    _spec = _CATALOGUE[_cmd]
+    _pol.append({"name": _name, "cmd": _cmd, "msg": _msg, "expect": _ref.result_route(_spec, _msg)})
+dump("results.json", {
+    "description": "Results as data (spec 4.3.1). Cobra.Cmd.text is auto (default) or none. For a READ-ONLY verb with a result_doc in the catalogue, text none makes the server send ONLY the result document (and the Cobra.Reply, `text: suppressed`) and not print the typed text; every other verb ignores the field and keeps its text and echo. `route` is what the server sends; `tabs` are the sensors screen's five scan buttons: mode tabs that set $ui.scan_mode and send the scan command with text none (the validator checks the reference packs carry exactly these actions); `panel` says which document each mode shows.",
+    "result_docs": {k: v["result_doc"] for k, v in _CATALOGUE.items() if "result_doc" in v}, "route": _pol,
+    "tabs": [{"mode": m_, "label": l_, "cmd": c_, "needs_cid": n_} for m_, l_, c_, n_ in _CS.SCAN_MODES],
+    "panel": {"srs": {"pkg": "Space.Contacts", "view": "contact table"}, "lrs": {"pkg": "Space.Longrange", "view": "long-range table"},
+              "passive": {"pkg": "Space.Scan.Report", "kind": "passive", "view": "report fields of the selected contact"},
+              "internal": {"pkg": "Space.Scan.Report", "kind": "internal", "view": "report fields of the selected contact"},
+              "dock": {"pkg": "Space.Scan.Report", "kind": "dock", "view": "report fields of the selected contact"}}})
+_alert = []
+for _con in ["command", "tactical", "navigation", "operations", "engineering", "science", "communications", "medical", "security"]:
+    _alert.append({"name": "console-" + _con, "console": _con, "current": "green", "ai": False, "expect": _ref.alert_control(_CATALOGUE, _con, "green")})
+_alert.append({"name": "ship-on-ai-is-read-only", "console": "tactical", "current": "red", "ai": True, "expect": _ref.alert_control(_CATALOGUE, "tactical", "red", ai=True)})
+_alert.append({"name": "read-only-view", "console": "tactical", "current": "yellow", "ai": False, "readonly": True, "expect": _ref.alert_control(_CATALOGUE, "tactical", "yellow", readonly=True)})
+dump("alert.json", {
+    "description": "The alert control (spec 6.15): an interactive pill in the frame of every theme (gpu `alert_control`, cell status pill) showing the current alert; it opens GREEN / YELLOW / RED choices and sends alert.set {level}, echoing the typed form `alert red`. Enabled when the manned console is in the catalogue's consoles list for alert.set, the ship is not on AI and the view is not read-only; otherwise dim with the hint (`man tactical`; `ai off` on an AI ship). A key (cell focus-mode and F5, rebindable; gpu Alt+A) opens the chooser on the NEXT level; Enter confirms, Esc cancels.",
+    "catalogue": {"alert.set": {"consoles": _CATALOGUE["alert.set"]["consoles"], "text": _CATALOGUE["alert.set"]["text"]}}, "states": _alert,
+    "choices": [{"current": c_, "expect": _ref.alert_choices(c_)} for c_ in ("green", "yellow", "red")],
+    "cycle": [{"current": c_, "expect": _ref.alert_next(c_)} for c_ in ("green", "yellow", "red")],
+    "commands": [{"level": lv, "expect": _ref.alert_command({"alert.set": _CATALOGUE["alert.set"]}, lv)} for lv in ("green", "yellow", "red")]})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {
@@ -946,15 +1006,25 @@ THEMES = {
         {"name": "a-theme-with-neither-part-is-rejected", "ops": [{"op": "delete", "path": "port"}, {"op": "delete", "path": "cell"}], "expect": "schema"},
         {"name": "cell-part-is-optional-for-a-gpu-theme", "ops": [{"op": "delete", "path": "cell"}], "expect": "ok"},
         {"name": "gpu-part-is-optional-for-a-cell-theme", "ops": [{"op": "delete", "path": "port"}, {"op": "delete", "path": "log"}], "expect": "ok"},
-        {"name": "port-balanced-below-35-percent", "ops": [{"op": "set", "path": "port/rect", "value": [240, 600, 1340, 300]}], "expect": "limits"},
-        {"name": "port-compact-below-20-percent", "ops": [{"op": "set", "path": "port/compact", "value": [240, 740, 1340, 160]}], "expect": "limits"},
-        {"name": "port-compact-larger-than-balanced", "ops": [{"op": "set", "path": "port/compact", "value": [240, 300, 1340, 524]}], "expect": "limits"},
+        {"name": "side-port-balanced-below-the-cap-or-floor", "ops": [{"op": "set", "path": "port/rect", "value": [240, 100, 600, 724]}], "expect": "limits"},
+        {"name": "side-port-balanced-wider-than-the-max-cols-cap", "ops": [{"op": "set", "path": "port/rect", "value": [240, 100, 900, 724]}], "expect": "limits"},
+        {"name": "stacked-port-balanced-below-35-percent", "ops": [{"op": "set", "path": "stacked/port/rect", "value": [240, 600, 1340, 300]}], "expect": "limits"},
+        {"name": "stacked-layout-is-required", "ops": [{"op": "delete", "path": "stacked"}], "expect": "schema"},
+        {"name": "max-cols-above-120", "ops": [{"op": "set", "path": "port/max_cols", "value": 130}], "expect": "schema"},
+        {"name": "max-cols-below-60", "ops": [{"op": "set", "path": "port/max_cols", "value": 50}], "expect": "schema"},
+        {"name": "max-cols-60-makes-the-default-rect-too-wide", "ops": [{"op": "set", "path": "port/max_cols", "value": 60}], "expect": "limits"},
+        {"name": "max-cols-100-with-a-matching-rect-is-fine", "ops": [{"op": "set", "path": "port/max_cols", "value": 100}, {"op": "set", "path": "port/rect", "value": [240, 100, 960, 724]}, {"op": "set", "path": "port/compact", "value": [240, 100, 640, 724]}], "expect": "ok"},
+        {"name": "alert-control-is-required", "ops": [{"op": "delete", "path": "alert_control"}], "expect": "schema"},
+        {"name": "alert-control-too-small", "ops": [{"op": "set", "path": "alert_control/w", "value": 40}], "expect": "limits"},
+        {"name": "alert-control-covered-by-the-expanded-textport", "ops": [{"op": "set", "path": "alert_control/x", "value": 400}], "expect": "limits"},
+        {"name": "port-compact-below-40-percent-of-the-width", "ops": [{"op": "set", "path": "port/compact", "value": [240, 100, 500, 724]}], "expect": "limits"},
+        {"name": "port-compact-wider-than-balanced", "ops": [{"op": "set", "path": "port/compact", "value": [240, 100, 780, 724]}], "expect": "limits"},
         {"name": "compact-is-required", "ops": [{"op": "delete", "path": "port/compact"}], "expect": "schema"},
         {"name": "log-toggle-is-required", "ops": [{"op": "delete", "path": "log"}], "expect": "schema"},
         {"name": "log-toggle-too-small-to-be-prominent", "ops": [{"op": "set", "path": "log/w", "value": 40}], "expect": "limits"},
         {"name": "log-label-must-say-log", "ops": [{"op": "set", "path": "log/label/expand", "value": "MORE"}], "expect": "limits"},
         {"name": "log-toggle-covered-by-the-expanded-textport", "ops": [{"op": "set", "path": "log/x", "value": 400}], "expect": "limits"},
-        {"name": "port-expanded-below-80-percent", "ops": [{"op": "set", "path": "port/expanded", "value": [240, 300, 1340, 600]}], "expect": "limits"},
+        {"name": "port-expanded-below-80-percent", "ops": [{"op": "set", "path": "port/expanded", "value": [240, 100, 1200, 724]}], "expect": "limits"},
         {"name": "unknown-palette-role", "ops": [{"op": "set", "path": "frame/0/fill", "value": "@z"}], "expect": "limits"},
         {"name": "role-missing-from-red-set", "ops": [{"op": "delete", "path": "pal/red/k"}], "expect": "schema"},
         {"name": "bad-bind-expression", "ops": [{"op": "append", "path": "frame", "value": {"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "bind": {"w": "1 +"}}}], "expect": "limits"},

@@ -435,6 +435,17 @@
     "contacts": {
       "type": "object",
       "properties": {
+        "mode": {
+          "enum": [
+            "srs"
+          ],
+          "description": "the scan that produced this document (short-range sensors)"
+        },
+        "range_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the sensor range of that scan"
+        },
         "contacts": {
           "type": "object",
           "additionalProperties": {
@@ -533,6 +544,76 @@
         }
       },
       "required": [
+        "contacts"
+      ]
+    },
+    "longrange": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "lrs"
+        },
+        "range_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "taken_at": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+        },
+        "contacts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "lrid": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/intid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "bearing": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/bearing"
+              },
+              "distance_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "distance_text": {
+                "type": "string"
+              },
+              "signature": {
+                "type": "string",
+                "description": "what the long-range scan can tell: e.g. 'warp signature', 'planet', 'starbase'"
+              },
+              "type": {
+                "type": "string"
+              },
+              "iff": {
+                "enum": [
+                  "friend",
+                  "hostile",
+                  "neutral",
+                  "unknown"
+                ]
+              },
+              "empire": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,32}$"
+              }
+            },
+            "required": [
+              "lrid",
+              "bearing",
+              "distance_m"
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,8}$"
+          }
+        }
+      },
+      "required": [
+        "mode",
         "contacts"
       ]
     },

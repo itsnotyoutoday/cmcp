@@ -129,9 +129,14 @@
           "type": "number",
           "minimum": 8,
           "maximum": 96
+        },
+        "mono": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
         }
       },
-      "description": "the typography scale in scene px"
+      "description": "the typography scale in scene px; mono (default 16) is the monospace size that converts port.max_cols to pixels"
     },
     "density": {
       "type": "number",
@@ -737,6 +742,20 @@
               "screen": {
                 "type": "string",
                 "pattern": "^std\\.[a-z]+$"
+              },
+              "console": {
+                "enum": [
+                  "command",
+                  "navigation",
+                  "tactical",
+                  "operations",
+                  "engineering",
+                  "science",
+                  "communications",
+                  "medical",
+                  "security"
+                ],
+                "description": "optional: list this item only while this console is manned (a theme-specific item); the client builds the menu from the available-screens set (6.14)"
               }
             },
             "required": [
@@ -744,7 +763,7 @@
               "role"
             ]
           },
-          "maxItems": 12
+          "maxItems": 16
         },
         "x": {
           "type": "number"
@@ -888,14 +907,79 @@
       },
       "description": "the LOG toggle's look and place (6.13.1)"
     },
+    "alert_control": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "r": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[pstqxrkb]$|^bg$"
+        },
+        "align": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|@[a-z][a-z0-9_.]*|none|[a-z]{3,20})$",
+          "description": "#rgb #rgba #rrggbb #rrggbbaa, a colour name, 'none', or @token (a CMCP extension the client resolves before drawing)"
+        },
+        "style": {
+          "enum": [
+            "pill",
+            "plain"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "description": "the alert control in the frame (6.15): an interactive pill showing the current alert (green/yellow/red) that opens GREEN/YELLOW/RED choices and sends alert.set; at least 80 x 28, inside the scene, outside the expanded textport rectangle"
+    },
     "port": {
       "type": "object",
       "properties": {
-        "layout": {
+        "side": {
           "enum": [
-            "stacked",
-            "side"
-          ]
+            "left",
+            "right"
+          ],
+          "default": "left",
+          "description": "which side the TEXT sits on in the authored side layout (default left: the widgets are a column on the right); the player setting textport_layout right mirrors it"
+        },
+        "max_cols": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 120,
+          "default": 80,
+          "description": "width cap of the side-layout textport in text columns (the game output is formatted for about 78); the rest of the width goes to the widget column"
         },
         "compact": {
           "type": "array",
@@ -947,12 +1031,124 @@
         }
       },
       "required": [
-        "layout",
         "compact",
         "rect",
         "expanded"
       ],
-      "description": "the textport: layout says whether the panels are stacked above it or beside it; compact (the theme's own small size, used only for the player's compact setting), rect (balanced) and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"
+      "description": "the textport in the SIDE layout (wide windows: text on the left, one widget column on the right): compact (the theme's small size), rect (balanced, the default) and expanded; they MUST satisfy the 6.13.1 floors and the max_cols cap; frame is decoration outside the computed rectangle"
+    },
+    "stacked": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "object",
+          "properties": {
+            "compact": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h]"
+            },
+            "rect": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h]"
+            },
+            "expanded": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h]"
+            }
+          },
+          "required": [
+            "compact",
+            "rect",
+            "expanded"
+          ]
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "rect": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h]"
+            }
+          },
+          "required": [
+            "rect"
+          ]
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[x, y, w, h]"
+          },
+          "propertyNames": {
+            "pattern": "^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"
+          }
+        },
+        "arrange": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "slots": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "description": "[x, y, w, h]"
+                },
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z-]*#[0-9]{1,2}$"
+                }
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z-]*(#[0-9]{1,2})?$"
+                },
+                "maxItems": 32
+              }
+            }
+          },
+          "propertyNames": {
+            "pattern": "^std\\.[a-z]+$"
+          }
+        }
+      },
+      "required": [
+        "port",
+        "content"
+      ],
+      "description": "the STACKED layout (narrow windows: panels above, text below), used when textport_layout resolves to stacked"
     },
     "status": {
       "type": "array",
@@ -1308,7 +1504,9 @@
                   "corner",
                   "rule",
                   "rivets",
-                  "text"
+                  "text",
+                  "band",
+                  "elbow"
                 ]
               },
               "edge": {
@@ -1336,6 +1534,18 @@
                 "type": "string",
                 "maxLength": 16
               },
+              "pattern": {
+                "enum": [
+                  "plain",
+                  "zigzag",
+                  "teeth",
+                  "wave",
+                  "ornate",
+                  "hazard",
+                  "rule",
+                  "double"
+                ]
+              },
               "role": {
                 "type": "string",
                 "pattern": "^[pstqxrkb]$|^bg$"
@@ -1362,7 +1572,10 @@
                   "round",
                   "chamfer",
                   "double",
-                  "heavy"
+                  "heavy",
+                  "jagged",
+                  "sweep",
+                  "ornate"
                 ]
               },
               "align": {
@@ -1420,13 +1633,233 @@
               },
               "to": {
                 "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "w": {
+                      "oneOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 80
+                        },
+                        {
+                          "const": "fill"
+                        }
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "pattern": "^[pstqxrkb]$|^bg$"
+                    },
+                    "text": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 256
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "mode",
+                                "alert",
+                                "lock"
+                              ]
+                            },
+                            "map": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 256
+                              },
+                              "propertyNames": {
+                                "pattern": "^[a-z0-9_]{1,24}$"
+                              }
+                            },
+                            "default": {
+                              "type": "string",
+                              "maxLength": 256
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "map"
+                          ]
+                        }
+                      ]
+                    },
+                    "align": {
+                      "enum": [
+                        "left",
+                        "center",
+                        "right"
+                      ]
+                    },
+                    "gradient": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "minItems": 2,
+                      "maxItems": 8
+                    }
+                  },
+                  "required": [
+                    "w",
+                    "role"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 16
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 40
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 20
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "side": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "ro": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "ri": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
               }
             },
             "required": [
               "op"
-            ]
+            ],
+            "description": "strip: a row of an edge `pattern` (or `chars`); corner: a multi-cell corner `style` pattern; rule; rivets; text; band: rows of coloured segments with template text; elbow: a smooth quarter-circle corner in sub-cell quadrant glyphs (w, h, bar rows, side columns, ro/ri radii in rows)"
           },
           "maxItems": 64
+        },
+        "status": {
+          "type": "object",
+          "properties": {
+            "edge": {
+              "enum": [
+                "top",
+                "bottom"
+              ]
+            },
+            "segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "hull",
+                      "shields",
+                      "core",
+                      "lock",
+                      "alert",
+                      "text"
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "role": {
+                    "type": "string",
+                    "pattern": "^[pstqxrkb]$|^bg$"
+                  },
+                  "style": {
+                    "enum": [
+                      "pill",
+                      "plain"
+                    ]
+                  },
+                  "w": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 40
+                  },
+                  "text": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "enum": [
+                              "mode",
+                              "alert",
+                              "lock"
+                            ]
+                          },
+                          "map": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string",
+                              "maxLength": 256
+                            },
+                            "propertyNames": {
+                              "pattern": "^[a-z0-9_]{1,24}$"
+                            }
+                          },
+                          "default": {
+                            "type": "string",
+                            "maxLength": 256
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "map"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "w"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8
+            }
+          },
+          "description": "the ship status strip: pills for hull, shields, core, lock and alert (a pill shows its value as partial coverage)"
         },
         "nav": {
           "type": "object",
@@ -1447,6 +1880,20 @@
                   "screen": {
                     "type": "string",
                     "pattern": "^std\\.[a-z]+$"
+                  },
+                  "console": {
+                    "enum": [
+                      "command",
+                      "navigation",
+                      "tactical",
+                      "operations",
+                      "engineering",
+                      "science",
+                      "communications",
+                      "medical",
+                      "security"
+                    ],
+                    "description": "optional: list this item only while this console is manned (a theme-specific item); the client builds the menu from the available-screens set (6.14)"
                   }
                 },
                 "required": [
@@ -1454,7 +1901,7 @@
                   "role"
                 ]
               },
-              "maxItems": 12
+              "maxItems": 16
             },
             "width": {
               "type": "integer",
@@ -1466,7 +1913,8 @@
                 "plain",
                 "bracket",
                 "box",
-                "slant"
+                "slant",
+                "pill"
               ]
             },
             "marker": {
@@ -1500,6 +1948,19 @@
         "port": {
           "type": "object",
           "properties": {
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ],
+              "default": "left"
+            },
+            "max_cols": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 120,
+              "default": 80
+            },
             "border": {
               "enum": [
                 "none",
@@ -1515,7 +1976,7 @@
               "pattern": "^[pstqxrkb]$|^bg$"
             }
           },
-          "description": "the textport border: drawn OUTSIDE the rectangle the renderer computes"
+          "description": "the textport: in the wide (side) layout the text sits on `side` (default left, widgets in a column on the right) and is at most max_cols columns wide; the border is drawn OUTSIDE the computed rectangle"
         },
         "widgets": {
           "type": "object",
@@ -1556,6 +2017,13 @@
             "button": {
               "type": "object",
               "properties": {
+                "style": {
+                  "enum": [
+                    "plain",
+                    "bracket",
+                    "pill"
+                  ]
+                },
                 "left": {
                   "type": "string",
                   "maxLength": 2
@@ -1600,6 +2068,23 @@
                   "pattern": "^[pstqxrkb]$|^bg$"
                 }
               }
+            },
+            "radar": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "dish",
+                    "hex",
+                    "rings",
+                    "wing"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[pstqxrkb]$|^bg$"
+                }
+              }
             }
           }
         },
@@ -1623,9 +2108,30 @@
           "propertyNames": {
             "pattern": "^(std\\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$"
           }
+        },
+        "stacked_arrange": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/unit"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "[x, y, w, h] as fractions of the area"
+            },
+            "propertyNames": {
+              "pattern": "^[a-z][a-z-]*(#[0-9]{1,2})?$"
+            }
+          },
+          "propertyNames": {
+            "pattern": "^(std\\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$"
+          }
         }
       },
-      "description": "the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour"
+      "description": "the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour; `arrange` is the wide layout's widget column and `stacked_arrange` the narrow layout's panel area, as fractions of the panel area (what the textport leaves)"
     },
     "rendition": {
       "enum": [
@@ -1659,7 +2165,9 @@
   ],
   "dependentRequired": {
     "port": [
-      "log"
+      "log",
+      "stacked",
+      "alert_control"
     ]
   }
 }

@@ -1,0 +1,450 @@
+{
+ "description": "The glyph library the cell renditions name (spec 19.8): corner patterns (top-left; the other corners mirror with the mirror maps), edge tiles (one row, repeated, cut to the width), radar sets, the pill glyphs, and elbow vectors computed by elbow_grid (sub-cell quadrant glyphs; radii in rows, a radius spans r rows and 2r columns).",
+ "quadrants": " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█",
+ "corners": {
+  "square": [
+   "┌─",
+   "│ "
+  ],
+  "round": [
+   "╭──",
+   "│  "
+  ],
+  "chamfer": [
+   "◢▀▀",
+   "▌  "
+  ],
+  "double": [
+   "╔══",
+   "║  "
+  ],
+  "heavy": [
+   "┏━━",
+   "┃  "
+  ],
+  "jagged": [
+   "◢█▀▀▀",
+   "██◤  ",
+   "█◤   "
+  ],
+  "sweep": [
+   "╭────▔",
+   "│     ",
+   "╰╮    "
+  ],
+  "ornate": [
+   "╔═◆══",
+   "║◇   ",
+   "◆    "
+  ]
+ },
+ "mirror_h": {
+  "┌": "┐",
+  "┐": "┌",
+  "└": "┘",
+  "┘": "└",
+  "╭": "╮",
+  "╮": "╭",
+  "╰": "╯",
+  "╯": "╰",
+  "╔": "╗",
+  "╗": "╔",
+  "╚": "╝",
+  "╝": "╚",
+  "┏": "┓",
+  "┓": "┏",
+  "┗": "┛",
+  "┛": "┗",
+  "◢": "◣",
+  "◣": "◢",
+  "◤": "◥",
+  "◥": "◤",
+  "▌": "▐",
+  "▐": "▌",
+  "▛": "▜",
+  "▜": "▛",
+  "▙": "▟",
+  "▟": "▙",
+  "▘": "▝",
+  "▝": "▘",
+  "▖": "▗",
+  "▗": "▖",
+  "▚": "▞",
+  "▞": "▚"
+ },
+ "mirror_v": {
+  "┌": "└",
+  "└": "┌",
+  "┐": "┘",
+  "┘": "┐",
+  "╭": "╰",
+  "╰": "╭",
+  "╮": "╯",
+  "╯": "╮",
+  "╔": "╚",
+  "╚": "╔",
+  "╗": "╝",
+  "╝": "╗",
+  "┏": "┗",
+  "┗": "┏",
+  "┓": "┛",
+  "┛": "┓",
+  "◢": "◥",
+  "◥": "◢",
+  "◣": "◤",
+  "◤": "◣",
+  "▀": "▄",
+  "▄": "▀",
+  "▔": "▁",
+  "▁": "▔",
+  "▛": "▙",
+  "▙": "▛",
+  "▜": "▟",
+  "▟": "▜",
+  "▘": "▖",
+  "▖": "▘",
+  "▝": "▗",
+  "▗": "▝"
+ },
+ "edges": {
+  "plain": {
+   "top": "▀",
+   "bottom": "▄"
+  },
+  "zigzag": {
+   "top": "◥◤",
+   "bottom": "◢◣"
+  },
+  "teeth": {
+   "top": "▼",
+   "bottom": "▲"
+  },
+  "wave": {
+   "top": "▁▂▃▂",
+   "bottom": "▔▔▀▔"
+  },
+  "ornate": {
+   "top": "◆═◇═",
+   "bottom": "◇═◆═"
+  },
+  "hazard": {
+   "top": "▚▞",
+   "bottom": "▞▚"
+  },
+  "rule": {
+   "top": "─",
+   "bottom": "─"
+  },
+  "double": {
+   "top": "═",
+   "bottom": "═"
+  }
+ },
+ "radars": {
+  "dish": {
+   "shape": "ellipse",
+   "rings": 4,
+   "ring_chars": "·:○",
+   "axis": "┼",
+   "sweep": "╱",
+   "contacts": {
+    "F": "◆",
+    "H": "▼",
+    "N": "●",
+    "U": "?"
+   }
+  },
+  "hex": {
+   "shape": "hexagon",
+   "rings": 4,
+   "ring_chars": "╱╲│─",
+   "axis": "┼",
+   "sweep": "▒",
+   "contacts": {
+    "F": "◇",
+    "H": "◆",
+    "N": "●",
+    "U": "?"
+   }
+  },
+  "rings": {
+   "shape": "ellipse",
+   "rings": 3,
+   "ring_chars": "∙○◎",
+   "axis": "┼",
+   "sweep": "╱",
+   "contacts": {
+    "F": "+",
+    "H": "x",
+    "N": "o",
+    "U": "?"
+   }
+  },
+  "wing": {
+   "shape": "wing",
+   "rings": 4,
+   "ring_chars": "╲╱◜◝",
+   "axis": "┼",
+   "sweep": "▓",
+   "contacts": {
+    "F": "◆",
+    "H": "▼",
+    "N": "●",
+    "U": "?"
+   }
+  }
+ },
+ "pill": {
+  "left": "◖",
+  "right": "◗",
+  "fill": "█",
+  "empty": "░",
+  "parts": "▏▎▍▌▋▊▉",
+  "ascii": {
+   "left": "(",
+   "right": ")",
+   "fill": "#",
+   "empty": "-",
+   "parts": ""
+  }
+ },
+ "mirrored_corners": [
+  {
+   "style": "round",
+   "corner": "tl",
+   "rows": [
+    "╭──",
+    "│  "
+   ]
+  },
+  {
+   "style": "round",
+   "corner": "tr",
+   "rows": [
+    "──╮",
+    "  │"
+   ]
+  },
+  {
+   "style": "round",
+   "corner": "bl",
+   "rows": [
+    "│  ",
+    "╰──"
+   ]
+  },
+  {
+   "style": "round",
+   "corner": "br",
+   "rows": [
+    "  │",
+    "──╯"
+   ]
+  },
+  {
+   "style": "jagged",
+   "corner": "tl",
+   "rows": [
+    "◢█▀▀▀",
+    "██◤  ",
+    "█◤   "
+   ]
+  },
+  {
+   "style": "jagged",
+   "corner": "tr",
+   "rows": [
+    "▀▀▀█◣",
+    "  ◥██",
+    "   ◥█"
+   ]
+  },
+  {
+   "style": "jagged",
+   "corner": "bl",
+   "rows": [
+    "█◣   ",
+    "██◣  ",
+    "◥█▄▄▄"
+   ]
+  },
+  {
+   "style": "jagged",
+   "corner": "br",
+   "rows": [
+    "   ◢█",
+    "  ◢██",
+    "▄▄▄█◤"
+   ]
+  },
+  {
+   "style": "ornate",
+   "corner": "tl",
+   "rows": [
+    "╔═◆══",
+    "║◇   ",
+    "◆    "
+   ]
+  },
+  {
+   "style": "ornate",
+   "corner": "tr",
+   "rows": [
+    "══◆═╗",
+    "   ◇║",
+    "    ◆"
+   ]
+  },
+  {
+   "style": "ornate",
+   "corner": "bl",
+   "rows": [
+    "◆    ",
+    "║◇   ",
+    "╚═◆══"
+   ]
+  },
+  {
+   "style": "ornate",
+   "corner": "br",
+   "rows": [
+    "    ◆",
+    "   ◇║",
+    "══◆═╝"
+   ]
+  }
+ ],
+ "edge_rows": [
+  {
+   "style": "zigzag",
+   "edge": "top",
+   "width": 11,
+   "row": "◥◤◥◤◥◤◥◤◥◤◥"
+  },
+  {
+   "style": "zigzag",
+   "edge": "bottom",
+   "width": 11,
+   "row": "◢◣◢◣◢◣◢◣◢◣◢"
+  },
+  {
+   "style": "wave",
+   "edge": "top",
+   "width": 11,
+   "row": "▁▂▃▂▁▂▃▂▁▂▃"
+  },
+  {
+   "style": "wave",
+   "edge": "bottom",
+   "width": 11,
+   "row": "▔▔▀▔▔▔▀▔▔▔▀"
+  },
+  {
+   "style": "ornate",
+   "edge": "top",
+   "width": 11,
+   "row": "◆═◇═◆═◇═◆═◇"
+  },
+  {
+   "style": "ornate",
+   "edge": "bottom",
+   "width": 11,
+   "row": "◇═◆═◇═◆═◇═◆"
+  }
+ ],
+ "elbows": [
+  {
+   "name": "tl-small",
+   "corner": "tl",
+   "w": 12,
+   "h": 7,
+   "bar": 2,
+   "side": 4,
+   "ro": 3,
+   "ri": 1,
+   "rows": [
+    "  ▄▟████████",
+    "▗███████████",
+    "████▘       ",
+    "████        ",
+    "████        ",
+    "████        ",
+    "████        "
+   ]
+  },
+  {
+   "name": "tr-mirror",
+   "corner": "tr",
+   "w": 12,
+   "h": 7,
+   "bar": 2,
+   "side": 4,
+   "ro": 3,
+   "ri": 1,
+   "rows": [
+    "████████▙▄  ",
+    "███████████▖",
+    "       ▝████",
+    "        ████",
+    "        ████",
+    "        ████",
+    "        ████"
+   ]
+  },
+  {
+   "name": "bl-thick",
+   "corner": "bl",
+   "w": 14,
+   "h": 8,
+   "bar": 2,
+   "side": 5,
+   "ro": 4,
+   "ri": 1,
+   "rows": [
+    "█████         ",
+    "█████         ",
+    "█████         ",
+    "█████         ",
+    "█████         ",
+    "▝████▖        ",
+    " ▝████████████",
+    "   ▝▀█████████"
+   ]
+  },
+  {
+   "name": "br-sharp-inner",
+   "corner": "br",
+   "w": 10,
+   "h": 6,
+   "bar": 1,
+   "side": 3,
+   "ro": 2,
+   "ri": 0,
+   "rows": [
+    "       ███",
+    "       ███",
+    "       ███",
+    "       ███",
+    "       ██▛",
+    "████████▀ "
+   ]
+  },
+  {
+   "name": "tl-no-outer-radius",
+   "corner": "tl",
+   "w": 9,
+   "h": 5,
+   "bar": 1,
+   "side": 3,
+   "ro": 0,
+   "ri": 1,
+   "rows": [
+    "█████████",
+    "███▘     ",
+    "███      ",
+    "███      ",
+    "███      "
+   ]
+  }
+ ]
+}

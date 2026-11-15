@@ -1171,11 +1171,43 @@
    "expect": "ok"
   },
   {
-   "name": "port-balanced-below-35-percent",
+   "name": "side-port-balanced-below-the-cap-or-floor",
    "ops": [
     {
      "op": "set",
      "path": "port/rect",
+     "value": [
+      240,
+      100,
+      600,
+      724
+     ]
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "side-port-balanced-wider-than-the-max-cols-cap",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/rect",
+     "value": [
+      240,
+      100,
+      900,
+      724
+     ]
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "stacked-port-balanced-below-35-percent",
+   "ops": [
+    {
+     "op": "set",
+     "path": "stacked/port/rect",
      "value": [
       240,
       600,
@@ -1187,32 +1219,138 @@
    "expect": "limits"
   },
   {
-   "name": "port-compact-below-20-percent",
+   "name": "stacked-layout-is-required",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "stacked"
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "max-cols-above-120",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/max_cols",
+     "value": 130
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "max-cols-below-60",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/max_cols",
+     "value": 50
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "max-cols-60-makes-the-default-rect-too-wide",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/max_cols",
+     "value": 60
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "max-cols-100-with-a-matching-rect-is-fine",
+   "ops": [
+    {
+     "op": "set",
+     "path": "port/max_cols",
+     "value": 100
+    },
+    {
+     "op": "set",
+     "path": "port/rect",
+     "value": [
+      240,
+      100,
+      960,
+      724
+     ]
+    },
+    {
+     "op": "set",
+     "path": "port/compact",
+     "value": [
+      240,
+      100,
+      640,
+      724
+     ]
+    }
+   ],
+   "expect": "ok"
+  },
+  {
+   "name": "alert-control-is-required",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "alert_control"
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "alert-control-too-small",
+   "ops": [
+    {
+     "op": "set",
+     "path": "alert_control/w",
+     "value": 40
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "alert-control-covered-by-the-expanded-textport",
+   "ops": [
+    {
+     "op": "set",
+     "path": "alert_control/x",
+     "value": 400
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "port-compact-below-40-percent-of-the-width",
    "ops": [
     {
      "op": "set",
      "path": "port/compact",
      "value": [
       240,
-      740,
-      1340,
-      160
+      100,
+      500,
+      724
      ]
     }
    ],
    "expect": "limits"
   },
   {
-   "name": "port-compact-larger-than-balanced",
+   "name": "port-compact-wider-than-balanced",
    "ops": [
     {
      "op": "set",
      "path": "port/compact",
      "value": [
       240,
-      300,
-      1340,
-      524
+      100,
+      780,
+      724
      ]
     }
    ],
@@ -1279,9 +1417,9 @@
      "path": "port/expanded",
      "value": [
       240,
-      300,
-      1340,
-      600
+      100,
+      1200,
+      724
      ]
     }
    ],

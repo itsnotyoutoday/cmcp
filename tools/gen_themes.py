@@ -17,7 +17,12 @@ CONTENT = [240, 100, 1340, CH]            # the area above the textport, gpu sce
 PORT = [240, 509, 1340, 315]              # balanced (the default): 315/900 = 35%
 PORT_C = [240, 642, 1340, 182]            # compact: the Lua themes' PORT_C height (182/900 = 20.2%; every Lua theme shares it): the player's "compact" setting
 # `large` (50%: 450 px) is not in the pack: the renderer computes it from the same bottom edge
-PORT_X = [240, 100, 1340, 724]            # 724/900 = 80.4%
+PORT_X = [240, 100, 1340, 724]
+# the WIDE (side) layout: text on the left, one widget column on the right; the textport is capped at port.max_cols (80 columns x 0.6 x 16 px = 768 scene px)
+PORT_S = [240, 100, 768, 724]
+PORT_SC = [240, 100, 640, 724]
+PORT_SX = [240, 100, 1280, 724]
+CONTENT_S = [1018, 100, 562, 724]            # 724/900 = 80.4%
 NAVSCR = ["std.sensors", "std.power", "std.tactical", "std.damage", "std.operations"]
 
 
@@ -172,7 +177,7 @@ def soft():
 # ------------------------------------------------------------------------------------------------ ops (the bridge wall)
 def ops():
     f = [{"type": "rect", "id": "floor", "x": 0, "y": 850, "w": 1600, "h": 50, "z": -8, "fill": {"type": "linear", "angle": 180, "stops": [[0, "#e8a23a00"], [1, "#e8a23a66"]]}}]
-    glass = [("gA", 20, 100, 210, 740, -3), ("gB", 240, 100, 1340, CH, 0)]
+    glass = [("gA", 20, 100, 210, 740, -3), ("gB", 240, 100, 1340, 724, 0)]
     for id_, x, y, w, h, sk in glass:
         f.append({"type": "rect", "id": id_, "x": x, "y": y, "w": w, "h": h, "r": 12, "skewY": sk, "z": -6, "stroke": "#313a42", "width": 2,
                   "fill": {"type": "linear", "angle": 160, "stops": [[0, "#10161b"], [1, "#04060a"]]}})
@@ -180,8 +185,7 @@ def ops():
                   "fill": {"type": "linear", "angle": 115, "stops": [[0, "#ffffff22"], [0.35, "#ffffff00"], [1, "#ffffff08"]]}})
     for i, (x, w, sk) in enumerate([(236, 1344, 0), (16, 218, 0)]):
         f.append({"type": "rect", "id": "strip%d" % (i + 1), "x": x, "y": 92, "w": w, "h": 3, "fill": "@p", "glow": 0.35})
-    f += [{"type": "rect", "id": "rail1", "x": 240, "y": 503, "w": 1340, "h": 4, "fill": "@x", "opacity": 0.9},
-          {"type": "rect", "id": "rail2", "x": 240, "y": 836, "w": 1340, "h": 3, "fill": "@s", "opacity": 0.7},
+    f += [{"type": "rect", "id": "rail2", "x": 240, "y": 836, "w": 1340, "h": 3, "fill": "@s", "opacity": 0.7},
           txt("bh2", 1570, 72, "SD {sd|%.1f}", 26, "@x", "right"),
           txt("bf1", 250, 862, "CONDITION {alert|upper}   HULL {hull|%d}%   CORE {core|%d}%", 22, "@k")]
     return base("ops", "Ops wall", "A wraparound wall of angled black-glass screens, dense small readouts, thin red strip lighting and a warm floor glow.", "ops",
@@ -397,10 +401,33 @@ def ferengi():
                       "arrange": cell_arrange()})
 
 
+ALERT_POS = {"tng": (20, 640, 190, 60, 30), "soft": (30, 570, 180, 48, 6), "ops": (30, 388, 190, 36, 3), "klingon": (30, 790, 160, 50, 0), "romulan": (36, 650, 170, 50, 3),
+             "tos": (1380, 30, 190, 50, 14), "ferengi": (40, 476, 180, 44, 22), "frontier": (26, 540, 190, 52, 3)}
+
+
 def finish(t):
-    if t.pop("arrange_wide", False):
-        t["slots"] = slots("wide")
-        t["arrange"] = arrange(True)
+    """Turn the per-theme sketch (stacked rectangles, old cell dict) into the final format: the wide side layout is primary
+    (`port`, `content`, `slots`, `arrange`), the narrow layout goes under `stacked`; arrangements for all fourteen built-in
+    screens in both layouts and both classes; the cell rendition from gen_cells; the alert control."""
+    import gen_cells as GC
+    tid = t["id"].split("-grand")[0] if t["id"].startswith("frontier") else t["id"]
+    stacked_v, wide_v = GC.VARIANT_OF[tid]
+    t.pop("arrange_wide", None)
+    old = t["port"]
+    t["stacked"] = {"port": {"compact": old["compact"], "rect": old["rect"], "expanded": old["expanded"]}, "content": {"rect": CONTENT},
+                    "slots": GC.generic_slots(stacked_v, CONTENT), "arrange": GC.gpu_arrange(stacked_v, CONTENT)}
+    t["port"] = {"side": "left", "max_cols": 80, "compact": PORT_SC, "rect": PORT_S, "expanded": PORT_SX, "frame": old["frame"]}
+    t["content"] = {"rect": CONTENT_S}
+    t["slots"] = GC.generic_slots(wide_v, CONTENT_S)
+    t["arrange"] = GC.gpu_arrange(wide_v, CONTENT_S)
+    t["type"] = {"mono": 16}
+    x, y, w, h, r = ALERT_POS[tid]
+    t["alert_control"] = {"x": x, "y": y, "w": w, "h": h, "r": r, "size": 22, "role": "r", "align": "center", "style": "pill", "label": "ALERT {alert|upper}", "color": "@bg"}
+    cell = GC.CELLS[tid]()
+    cell["arrange"] = GC.cell_arrange(wide_v)
+    cell["stacked_arrange"] = GC.cell_arrange(stacked_v)
+    t["cell"] = cell
+    t.pop("slots_wide", None)
     return t
 
 
@@ -464,14 +491,14 @@ def frontier_grand():
     about 170 KiB, to force the HTTPS delivery path. Everything stays inside the limits (<= 256 shapes, paths <= 8 KiB)."""
     import random
     rnd = random.Random(1701)
-    t = frontier()
+    t = finish(frontier())
     t["id"], t["title"], t["name"] = "frontier-grand", "Frontier trader (grand)", "frontier-grand"
     t["description"] = "frontier with a weathering layer (scratches, panel seams, rust blooms) and per-screen arrangements for all fourteen built-in screens: large on purpose, to exercise the HTTPS delivery path."
     fr = t["frame"][:]
     n_extra = 256 - len(fr)
     for i in range(n_extra):
         kind = "scratch" if i % 3 else "rust"
-        x, y = rnd.uniform(240, 1560), rnd.uniform(100, 820)
+        x, y = rnd.uniform(1030, 1570), rnd.uniform(100, 820)
         pts = []
         d = ["M %.1f %.1f" % (x, y)]
         for _ in range(115):
@@ -481,8 +508,6 @@ def frontier_grand():
         fr.append({"type": "path", "id": "%s%d" % (kind, i), "d": " ".join(d), "stroke": "@q" if kind == "scratch" else "@r", "width": 1 if kind == "scratch" else 2,
                    "fill": "none", "opacity": 0.35 if kind == "scratch" else 0.25, "z": -4})
     t["frame"] = fr
-    for sc in ("std.helm", "std.command", "std.engineering", "std.communications", "std.medical", "std.security", "std.transporter", "std.cargo", "std.away"):
-        t["arrange"].setdefault(sc, {"slots": {"viewscreen#0": [240, 100, 520, CH], "table#0": [770, 100, 400, CH], "bar-list#0": [1180, 100, 400, CH]}})
     return t
 
 

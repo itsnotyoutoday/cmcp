@@ -222,6 +222,29 @@
           },
           "description": "other typed forms of the same verb"
         },
+        "result_doc": {
+          "type": "object",
+          "properties": {
+            "pkg": {
+              "$ref": "#/$defs/pkgname"
+            },
+            "mode": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "key": {
+              "enum": [
+                "cid"
+              ]
+            }
+          },
+          "required": [
+            "pkg"
+          ],
+          "description": "a READ-ONLY verb's result delivered as a data document in this package (mode/kind say which; key: the documents are keyed by contact id); with Cobra.Cmd text none the server sends only the document, not the typed text"
+        },
         "args": {
           "type": "object",
           "additionalProperties": {

@@ -73,6 +73,46 @@ def power_overview(weight=1):
     ], weight=weight)
 
 
+SCAN_MODES = [("srs", "SRS", "scan.srs", False), ("lrs", "LRS", "scan.lrs", False), ("passive", "PASSIVE", "scan.passive", True),
+              ("internal", "INTERNAL", "scan.internal", True), ("dock", "DOCKSCAN", "scan.dock", True)]
+SCAN_MODE = "coalesce($ui.scan_mode, 'srs')"
+
+
+def scan_tabs(size=34):
+    """The five scan buttons are MODE TABS: each sets $ui.scan_mode and sends the scan command with text none (the result arrives as a
+    data document, not as text in the game output). passive/internal/dock need a selected contact."""
+    tabs = []
+    for mode, label, cmd, needs_cid in SCAN_MODES:
+        click = [{"set": "ui.scan_mode", "to": mode}, {"cmd": cmd, "args": {"cid": "=$ui.cid"} if needs_cid else {}, "text": "none"}]
+        if not needs_cid:
+            click[1].pop("args")
+        o = n("button", id="tab_" + mode, props={"text": label, "tone": "accent"}, on={"click": click})
+        if needs_cid:
+            o["bind"] = {"enabled": "$ui.cid != null"}
+        tabs.append(o)
+    return row(tabs, size=size)
+
+
+def scan_panel(weight=1):
+    """The scan view beside the viewscreen: the document of the selected mode. srs: the contact table (Space.Contacts, mode srs); lrs: the
+    long-range table (Space.Longrange); passive/internal/dock: the scan report of the selected contact (Space.Scan.Report, kept per kind
+    and cid). Selecting a row sets $ui.cid."""
+    def only(mode):
+        return SCAN_MODE + " == '%s'" % mode
+    cols = [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"}, {"key": "bearing", "title": "BRG"}, {"key": "distance_text", "title": "DIST"}]
+    panel = [n("label", bind={"text": "'SCAN  -  ' + upper(%s)" % SCAN_MODE})]
+    panel.append(n("table", id="scan_srs", props={"columns": cols, "selectable": True}, bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}},
+                   show_if=only("srs"), layout={"weight": 1}))
+    panel.append(n("table", id="scan_lrs", props={"columns": [{"key": "lrid", "title": "#"}, {"key": "signature", "title": "SIGNATURE"}, {"key": "bearing", "title": "BRG"},
+                                                           {"key": "distance_text", "title": "DIST"}]},
+                   bind={"rows": "@Space.Longrange:contacts"}, show_if=only("lrs"), layout={"weight": 1}))
+    for mode in ("passive", "internal", "dock"):
+        base = "get(@Space.Scan.Report:%s, $ui.cid)" % mode
+        panel.append(n("list", id="scan_" + mode, props={"columns": [{"key": "key", "title": "FIELD"}, {"key": "value", "title": "VALUE"}]},
+                       bind={"rows": "get(%s, 'fields')" % base}, show_if=only(mode), layout={"weight": 1}))
+    return col(panel, weight=weight)
+
+
 def contacts_list(size=None, weight=None):
     """The contact list every navigator needs: what is out there, with bearing and distance."""
     return n("table", id="contact_list", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"}, {"key": "bearing", "title": "BRG"},
@@ -281,10 +321,12 @@ science = screen("Science", "science", "tng", col([
             n("contact-picker", id="picker", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}),
             row([btn(k.upper(), "science.analyze", {"cid": "=$ui.cid", "kind": k}) for k in ("hull", "shields", "weapons", "crew")], size=34),
             row([btn("DESIGNATE", "target.designate", {"cid": "=$ui.cid"}), btn("TAG HOSTILE", "contact.tag", {"cid": "=$ui.cid", "tag": "hostile"}, tone="alert"),
-                 btn("TAG FRIEND", "contact.tag", {"cid": "=$ui.cid", "tag": "friend"}, tone="ok"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"}),
+                 btn("TAG FRIEND", "contact.tag", {"cid": "=$ui.cid", "tag": "friend"}, tone="ok"),
                  btn("MARK WAYPOINT", "nav.waypoint_add", {"name": "='sci' + fmt(len(@Space.Map:waypoints) + 1, 0)", "pos": [0, 0, 0]})], size=34),
             row([btn("WIDE", "sensors.mode", {"mode": "wide"}), btn("FOCUSED", "sensors.mode", {"mode": "focused"}), btn("PASSIVE MODE", "sensors.mode", {"mode": "passive"})], size=34),
+            scan_tabs(),
         ], weight=2),
+        scan_panel(weight=2),
         col([n("label", props={"text": "ANALYSIS"}),
              n("table", id="analysis", props={"columns": [{"key": "kind", "title": "KIND"}, {"key": "state", "title": "STATE"}, {"key": "progress", "title": "%"}]},
                bind={"rows": "@Space.Analysis:analyses"}, layout={"weight": 1}),

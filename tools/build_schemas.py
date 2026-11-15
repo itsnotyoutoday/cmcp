@@ -119,6 +119,8 @@ common_defs = {
         "class": enum("action", "continuous"),
         "text": {"type": "string", "description": "the equivalent typed command with {arg} placeholders; shown to the player"},
         "text_alt": arr(S, description="other typed forms of the same verb"),
+        "result_doc": obj({"pkg": {"$ref": "#/$defs/pkgname"}, "mode": S, "kind": S, "key": {"enum": ["cid"]}}, ["pkg"],
+                          desc="a READ-ONLY verb's result delivered as a data document in this package (mode/kind say which; key: the documents are keyed by contact id); with Cobra.Cmd text none the server sends only the document, not the typed text"),
         "args": mp({"$ref": "#/$defs/argspec"}),
         "rate_per_s": {"type": "number", "exclusiveMinimum": 0},
         "status": enum("live-verified", "designed", "component-model", "proposed"),
@@ -259,11 +261,13 @@ add("cobra.resync", obj({"pkg": c("pkgname"), "have": {"type": "integer", "minim
 
 add("cobra.cmd", obj({
     "id": {"type": "integer", "minimum": 1, "maximum": 4294967295}, "cmd": c("cmdname"), "args": {"type": "object"},
+    "text": {"enum": ["auto", "none"], "default": "auto", "description": "auto: the server prints the verb's typed text output as usual. none: for a READ-ONLY verb with a result_doc the server sends only the result document (and the Reply) and does NOT print the text; ignored for any other verb (mutating verbs keep their text and echo)"},
     "epoch": {"type": "integer", "minimum": 1, "description": "the ship epoch the client believes it is on; a mismatch gets stale_ship"}},
     ["id", "cmd"]), "Cobra.Cmd: a command the player clicked", "Cobra.Cmd", "c2s", "command")
 add("cobra.reply", obj({
     "id": {"type": "integer", "minimum": 1}, "ok": B, "err": c("errcode"), "hint": S,
     "hint_cmd": {"type": "string", "description": "a typed command that fixes the problem, e.g. man opera"},
+        "text": {"enum": ["printed", "suppressed"], "description": "what the server did with the verb's typed text output: suppressed when the command asked for text none and the verb has a result_doc"},
     "result": {"type": "object"}}, ["id", "ok"], extra={"if": {"properties": {"ok": {"const": False}}}, "then": {"required": ["err"]}}),
     "Cobra.Reply: the answer to one Cobra.Cmd", "Cobra.Reply", "s2c", "command")
 add("cobra.event", obj({
@@ -349,6 +353,8 @@ states = {
         "lock": NULLABLE(obj({"cid": I, "name": S}, ["cid"])), "engaged": B},
         ["integrity_pct", "destination", "lock", "engaged"]),
     "contacts": obj({
+        "mode": {"enum": ["srs"], "description": "the scan that produced this document (short-range sensors)"},
+        "range_m": {"type": "number", "exclusiveMinimum": 0, "description": "the sensor range of that scan"},
         "contacts": mp(obj({
             "cid": c("intid"), "name": S, "speed_mps": N, "bearing": c("bearing"), "rel": c("bearing"),
             "distance_m": {"type": "number", "minimum": 0}, "distance_text": S, "facing": S,
@@ -358,6 +364,13 @@ states = {
             "integrity": mp(c("unit"), r"^[a-z][a-z0-9_]{0,31}$"),
             "heading": obj({"az": N, "mark": N, "roll": N}, ["az", "mark"]), "size_m": {"type": "number", "exclusiveMinimum": 0}},
             ["cid", "name", "bearing", "distance_m"]), r"^[1-9][0-9]{0,8}$")}, ["contacts"]),
+    "longrange": obj({
+        "mode": {"const": "lrs"}, "range_m": {"type": "number", "exclusiveMinimum": 0}, "taken_at": c("ts"),
+        "contacts": mp(obj({
+            "lrid": c("intid"), "name": S, "bearing": c("bearing"), "distance_m": {"type": "number", "minimum": 0}, "distance_text": S,
+            "signature": {"type": "string", "description": "what the long-range scan can tell: e.g. 'warp signature', 'planet', 'starbase'"},
+            "type": S, "iff": enum("friend", "hostile", "neutral", "unknown"), "empire": {"type": "string", "pattern": r"^[a-z0-9_]{1,32}$"}},
+            ["lrid", "bearing", "distance_m"]), r"^[1-9][0-9]{0,8}$")}, ["mode", "contacts"]),
     "ship_status": obj({
         "name": S, "class": S, "alert": enum("green", "yellow", "red"),
         "hull": obj({"cur": N, "max": N}, ["cur", "max"]),
@@ -394,6 +407,7 @@ DATA = [
     ("Space.Ops.Stat", "space.ops.stat", "ops_stat", ["operations"]),
     ("Space.Tractor", "space.tractor", "tractor", ["operations"]),
     ("Space.Contacts", "space.contacts", "contacts", ["operations", "science", "tactical", "navigation"]),
+    ("Space.Longrange", "space.longrange", "longrange", ["operations", "science"]),
     ("Space.Ship.Status", "space.ship.status", "ship_status", ["*"]),
     ("Space.Nav", "space.nav", "nav", ["navigation", "science", "tactical"]),
     ("Space.Weapons", "space.weapons", "weapons", ["tactical"]),
@@ -402,7 +416,7 @@ DATA = [
     ("Space.Comms", "space.comms", "comms", ["operations", "science"]),
 ]
 for pkg, fname, st, cons in DATA:
-    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=(G.package_consoles(pkg) if pkg in ("Space.Contacts", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Power", "Space.Power.Group", "Space.Ops.Stat", "Space.Tractor", "Space.Ship.Status") else cons))
+    add(fname, envelope(st), pkg + ": state and deltas (plane c)", pkg, "s2c", "data", consoles=(G.package_consoles(pkg) if pkg in ("Space.Contacts", "Space.Longrange", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Fuel", "Space.Comms", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Power", "Space.Power.Group", "Space.Ops.Stat", "Space.Tractor", "Space.Ship.Status") else cons))
 
 
 # ----------------------------------------------------------------------------- the crew game (spec/18)
@@ -615,7 +629,7 @@ LAYOUT_PROPS = {"dir": enum("row", "col", "grid", "stack"), "gap": N, "pad": N, 
 LAYOUT_OVERRIDE = dict(LAYOUT_PROPS, **{"hidden": {"type": "boolean", "description": "omit this node in this renderer class"},
                                        "order": {"type": "integer", "description": "position among its siblings in this class (lower first); also the default focus order of the cell renderer"}})
 ACTION = {"oneOf": [
-    obj({"cmd": c("cmdname"), "args": {"type": "object"}}, ["cmd"]),
+    obj({"cmd": c("cmdname"), "args": {"type": "object"}, "text": {"enum": ["auto", "none"], "description": "sent as Cobra.Cmd.text: none asks a read-only verb to deliver its result_doc without printing text"}}, ["cmd"]),
     obj({"set": {"type": "string", "pattern": r"^ui\.[a-z][a-z0-9_.]*$"}, "to": {"type": ["string", "number", "boolean", "null"]}}, ["set", "to"]),
     obj({"sound": c("ident"), "params": {"type": "object"}}, ["sound"]),
     obj({"show": c("screen_id")}, ["show"]),
@@ -738,32 +752,51 @@ TSHAPE = obj({
     "z": {"type": "integer", "minimum": -10, "maximum": 50}, "skewX": N, "skewY": N, "rotation": N,
     "text": TEXT, "size": {"type": "number", "minimum": 6, "maximum": 200}, "align": enum("left", "center", "right"), "weight": S,
     "bind": mp(EXPR, r"^(x|y|w|h|a1|rotation|opacity)$"), "show_if": EXPR, "motion": MOTION}, ["type"])
+CELL_CORNERS = ("square", "round", "chamfer", "double", "heavy", "jagged", "sweep", "ornate")
+CELL_EDGES = ("plain", "zigzag", "teeth", "wave", "ornate", "hazard", "rule", "double")
+GRAD = arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=2, maxItems=8)
+SEGMENT = obj({"w": {"oneOf": [{"type": "integer", "minimum": 1, "maximum": 80}, {"const": "fill"}]}, "role": ROLE, "text": TEXT,
+               "align": enum("left", "center", "right"), "gradient": GRAD}, ["w", "role"])
 CELLOP = obj({
-    "op": enum("strip", "corner", "rule", "rivets", "text"), "edge": enum("top", "bottom", "left", "right"),
+    "op": enum("strip", "corner", "rule", "rivets", "text", "band", "elbow"), "edge": enum("top", "bottom", "left", "right"),
     "corner": enum("tl", "tr", "bl", "br"), "size": {"type": "integer", "minimum": 1, "maximum": 4}, "chars": {"type": "string", "maxLength": 16},
-    "role": ROLE, "gradient": arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=2, maxItems=8),
-    "style": enum("square", "round", "chamfer", "double", "heavy"), "align": enum("left", "center", "right"),
-    "every": {"type": "integer", "minimum": 2, "maximum": 40}, "text": TEXT, "from": c("unit"), "to": c("unit")}, ["op"])
-NAVITEM = obj({"label": {"type": "string", "maxLength": 24}, "role": ROLE, "screen": {"type": "string", "pattern": r"^std\.[a-z]+$"}}, ["label", "role"])
+    "pattern": enum(*CELL_EDGES), "role": ROLE, "gradient": GRAD,
+    "style": enum(*CELL_CORNERS), "align": enum("left", "center", "right"),
+    "every": {"type": "integer", "minimum": 2, "maximum": 40}, "text": TEXT, "from": c("unit"), "to": c("unit"),
+    "rows": {"type": "integer", "minimum": 1, "maximum": 3}, "segments": arr(SEGMENT, minItems=1, maxItems=16),
+    "w": {"type": "integer", "minimum": 2, "maximum": 40}, "h": {"type": "integer", "minimum": 2, "maximum": 20},
+    "bar": {"type": "integer", "minimum": 1, "maximum": 6}, "side": {"type": "integer", "minimum": 1, "maximum": 20},
+    "ro": {"type": "integer", "minimum": 0, "maximum": 10}, "ri": {"type": "integer", "minimum": 0, "maximum": 6}}, ["op"],
+    desc="strip: a row of an edge `pattern` (or `chars`); corner: a multi-cell corner `style` pattern; rule; rivets; text; band: rows of coloured segments with template text; elbow: a smooth quarter-circle corner in sub-cell quadrant glyphs (w, h, bar rows, side columns, ro/ri radii in rows)")
+NAVITEM = obj({"label": {"type": "string", "maxLength": 24}, "role": ROLE, "screen": {"type": "string", "pattern": r"^std\.[a-z]+$"},
+               "console": {"enum": ["command", "navigation", "tactical", "operations", "engineering", "science", "communications", "medical", "security"],
+                           "description": "optional: list this item only while this console is manned (a theme-specific item); the client builds the menu from the available-screens set (6.14)"}}, ["label", "role"])
 FRACRECT = arr(c("unit"), minItems=4, maxItems=4, description="[x, y, w, h] as fractions of the area")
+STATUSSEG = obj({"kind": enum("hull", "shields", "core", "lock", "alert", "text"), "label": {"type": "string", "maxLength": 12}, "role": ROLE,
+                 "style": enum("pill", "plain"), "w": {"type": "integer", "minimum": 4, "maximum": 40}, "text": TEXT}, ["kind", "w"])
 CELL = obj({
     "margin": obj({"top": {"type": "integer", "minimum": 0, "maximum": 4}, "bottom": {"type": "integer", "minimum": 0, "maximum": 4},
                    "left": {"type": "integer", "minimum": 0, "maximum": 16}, "right": {"type": "integer", "minimum": 0, "maximum": 16}},
                   desc="cells reserved for decoration; the renderer computes the content area inside them"),
     "frame": arr(CELLOP, maxItems=64),
-    "nav": obj({"items": arr(NAVITEM, maxItems=12), "width": {"type": "integer", "minimum": 8, "maximum": 20}, "style": enum("plain", "bracket", "box", "slant"),
+    "status": obj({"edge": enum("top", "bottom"), "segments": arr(STATUSSEG, minItems=1, maxItems=8)},
+                  desc="the ship status strip: pills for hull, shields, core, lock and alert (a pill shows its value as partial coverage)"),
+    "nav": obj({"items": arr(NAVITEM, maxItems=16), "width": {"type": "integer", "minimum": 8, "maximum": 20}, "style": enum("plain", "bracket", "box", "slant", "pill"),
                 "marker": {"type": "string", "maxLength": 2}, "min_cols": {"type": "integer", "minimum": 60, "maximum": 400}}),
     "log": obj({"shrink": {"type": "string", "maxLength": 24}, "expand": {"type": "string", "maxLength": 24}, "role": ROLE}),
-    "port": obj({"border": enum("none", "single", "double", "round", "heavy", "block"), "role": ROLE},
-                desc="the textport border: drawn OUTSIDE the rectangle the renderer computes"),
+    "port": obj({"side": {"enum": ["left", "right"], "default": "left"}, "max_cols": {"type": "integer", "minimum": 60, "maximum": 120, "default": 80},
+                 "border": enum("none", "single", "double", "round", "heavy", "block"), "role": ROLE},
+                desc="the textport: in the wide (side) layout the text sits on `side` (default left, widgets in a column on the right) and is at most max_cols columns wide; the border is drawn OUTSIDE the computed rectangle"),
     "widgets": obj({
         "bar": obj({"full": {"type": "string", "maxLength": 2}, "empty": {"type": "string", "maxLength": 2}, "parts": {"type": "string", "maxLength": 8},
-                    "gradient": arr(arr({"type": ["number", "string"]}, minItems=2, maxItems=2), minItems=2, maxItems=8)}),
-        "button": obj({"left": {"type": "string", "maxLength": 2}, "right": {"type": "string", "maxLength": 2}, "role": ROLE}),
+                    "gradient": GRAD}),
+        "button": obj({"style": enum("plain", "bracket", "pill"), "left": {"type": "string", "maxLength": 2}, "right": {"type": "string", "maxLength": 2}, "role": ROLE}),
         "panel": obj({"kind": enum("none", "single", "double", "round", "heavy"), "role": ROLE}),
-        "table": obj({"rule": {"type": "string", "maxLength": 2}, "role": ROLE})}),
-    "arrange": mp(mp(FRACRECT, r"^[a-z][a-z-]*(#[0-9]{1,2})?$"), r"^(std\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$")},
-    desc="the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour")
+        "table": obj({"rule": {"type": "string", "maxLength": 2}, "role": ROLE}),
+        "radar": obj({"kind": enum("dish", "hex", "rings", "wing"), "role": ROLE})}),
+    "arrange": mp(mp(FRACRECT, r"^[a-z][a-z-]*(#[0-9]{1,2})?$"), r"^(std\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$"),
+    "stacked_arrange": mp(mp(FRACRECT, r"^[a-z][a-z-]*(#[0-9]{1,2})?$"), r"^(std\.[a-z]+|[a-z][a-z0-9_.-]{0,47})$")},
+    desc="the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour; `arrange` is the wide layout's widget column and `stacked_arrange` the narrow layout's panel area, as fractions of the panel area (what the textport leaves)")
 WSKIN = {
     "bar": obj({"h": N, "r": N, "track": SCOLOR, "fill": SCOLOR, "glow": c("unit")}),
     "button": obj({"h": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]}, "color": SCOLOR, "font": S, "skewX": N}),
@@ -780,21 +813,32 @@ add("theme-pack", obj({
                  "files": arr(obj({"family": S, "path": S, "weight": S}, ["family"]), maxItems=8,
                               description="hints for clients that bundle the font; a theme pack never ships font data"),
                  "tscale": {"type": "number", "minimum": 0.5, "maximum": 1.5}, "ctscale": {"type": "number", "minimum": 0.5, "maximum": 1.5}}, ["family"]),
-    "type": obj({r: {"type": "number", "minimum": 8, "maximum": 96} for r in ("title", "heading", "body", "small", "tiny")}, desc="the typography scale in scene px"),
+    "type": obj({r: {"type": "number", "minimum": 8, "maximum": 96} for r in ("title", "heading", "body", "small", "tiny", "mono")}, desc="the typography scale in scene px; mono (default 16) is the monospace size that converts port.max_cols to pixels"),
     "density": {"type": "number", "minimum": 0.75, "maximum": 1.25, "description": "padding multiplier (1 = normal)"},
     "sharp": B, "bloom": c("unit"),
     "pal": obj({"normal": PALSET, "red": PALSET, "yellow": PALSET}, ["normal", "red"]),
     "alert_edge": obj({"color": SCOLOR, "width": {"type": "number", "minimum": 0, "maximum": 32}, "r": N}),
     "frame": arr(TSHAPE, maxItems=256),
-    "nav": obj({"items": arr(NAVITEM, maxItems=12), "x": N, "y": N, "w": N, "h": N, "dx": N, "dy": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]},
+    "nav": obj({"items": arr(NAVITEM, maxItems=16), "x": N, "y": N, "w": N, "h": N, "dx": N, "dy": N, "r": {"oneOf": [N, arr(N, minItems=4, maxItems=4)]},
                 "size": N, "align": enum("left", "center", "right"), "skewX": N, "color": SCOLOR,
                 "stroke": SCOLOR, "marker": obj({"w": N, "h": N, "x": N, "y": N, "fill": SCOLOR}), "fill": SCOLOR},
                desc="the console-switch column: decoration only, never a command and never focusable"),
     "log": obj({"x": N, "y": N, "w": N, "h": N, "r": N, "role": ROLE, "size": N, "align": enum("left", "center", "right"), "skewX": N,
                 "color": SCOLOR, "label": obj({"shrink": {"type": "string", "maxLength": 24}, "expand": {"type": "string", "maxLength": 24}})},
                desc="the LOG toggle's look and place (6.13.1)"),
-    "port": obj({"layout": enum("stacked", "side"), "compact": RECT, "rect": RECT, "expanded": RECT, "frame": obj({"role": ROLE, "r": N, "width": N, "glow": c("unit"), "inset": N})},
-                ["layout", "compact", "rect", "expanded"], desc="the textport: layout says whether the panels are stacked above it or beside it; compact (the theme's own small size, used only for the player's compact setting), rect (balanced) and expanded are the theme's preferred rectangles and MUST satisfy the 6.13.1 floors; frame is decoration outside the computed rectangle"),
+    "alert_control": obj({"x": N, "y": N, "w": N, "h": N, "r": N, "size": N, "role": ROLE, "align": enum("left", "center", "right"), "color": SCOLOR,
+                          "style": enum("pill", "plain"), "label": TEMPLATE}, ["x", "y", "w", "h"],
+                         desc="the alert control in the frame (6.15): an interactive pill showing the current alert (green/yellow/red) that opens GREEN/YELLOW/RED choices and sends alert.set; at least 80 x 28, inside the scene, outside the expanded textport rectangle"),
+    "port": obj({"side": {"enum": ["left", "right"], "default": "left", "description": "which side the TEXT sits on in the authored side layout (default left: the widgets are a column on the right); the player setting textport_layout right mirrors it"},
+                 "max_cols": {"type": "integer", "minimum": 60, "maximum": 120, "default": 80, "description": "width cap of the side-layout textport in text columns (the game output is formatted for about 78); the rest of the width goes to the widget column"},
+                 "compact": RECT, "rect": RECT, "expanded": RECT,
+                 "frame": obj({"role": ROLE, "r": N, "width": N, "glow": c("unit"), "inset": N})},
+                ["compact", "rect", "expanded"],
+                desc="the textport in the SIDE layout (wide windows: text on the left, one widget column on the right): compact (the theme's small size), rect (balanced, the default) and expanded; they MUST satisfy the 6.13.1 floors and the max_cols cap; frame is decoration outside the computed rectangle"),
+    "stacked": obj({"port": obj({"compact": RECT, "rect": RECT, "expanded": RECT}, ["compact", "rect", "expanded"]), "content": obj({"rect": RECT}, ["rect"]),
+                    "slots": mp(RECT, r"^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"),
+                    "arrange": mp(obj({"slots": mp(RECT, r"^[a-z][a-z-]*#[0-9]{1,2}$"), "order": arr({"type": "string", "pattern": r"^[a-z][a-z-]*(#[0-9]{1,2})?$"}, maxItems=32)}), r"^std\.[a-z]+$")},
+                   ["port", "content"], desc="the STACKED layout (narrow windows: panels above, text below), used when textport_layout resolves to stacked"),
     "status": arr(obj({"x": N, "y": N, "text": TEXT, "size": N, "align": enum("left", "center", "right"), "role": ROLE}, ["text"]), maxItems=16),
     "content": obj({"rect": RECT}),
     "slots": mp(RECT, r"^(picture|plot|data|controls|log)(#[0-9]{1,2})?$"),
@@ -804,7 +848,7 @@ add("theme-pack", obj({
     "motion": obj({"calm": {"type": "number", "minimum": 0, "maximum": 1, "description": "speed factor in calm mode"}, "alert_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
     "effects": mp(c("unit"), r"^(bloom|crt|cloak_shimmer|vignette|grain)$"),
     "cell": CELL, "rendition": enum("gpu", "cell"), "created": c("ts")},
-    ["format", "kind", "id", "version", "needs", "pal"], extra={"anyOf": [{"required": ["port"]}, {"required": ["cell"]}], "dependentRequired": {"port": ["log"]}}), "CMCP theme pack (format 1): a look as data. One theme id carries a gpu part (scene, frame, nav, log, port, ...) and a cell part; a rendition file carries only one of them (`rendition`).")
+    ["format", "kind", "id", "version", "needs", "pal"], extra={"anyOf": [{"required": ["port"]}, {"required": ["cell"]}], "dependentRequired": {"port": ["log", "stacked", "alert_control"]}}), "CMCP theme pack (format 1): a look as data. One theme id carries a gpu part (scene, frame, nav, log, port, ...) and a cell part; a rendition file carries only one of them (`rendition`).")
 index["documents"]["theme-pack"] = "theme-pack.json"
 
 adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])

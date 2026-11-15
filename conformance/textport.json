@@ -1,5 +1,5 @@
 {
- "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced (the DEFAULT) is at least 35% of the height (stacked) or 50% of the width (side), and at least 8 rows in cell; large at least 50% / 65%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
+ "description": "Textport geometry and the animated LOG toggle (spec 6.13.1). `area` is the content area EXCLUDING the real input line (cells for cell, scene pixels for gpu; 80x24 and 120x40 terminals lose one row to the input line). The player's setting `textport_default` (compact | balanced | large, default balanced) picks the resting state: compact is the theme's own small size (at least 20% of the height, at least 6 rows in cell) and is only offered together with the animated LOG toggle; balanced (the DEFAULT) is at least 35% of the height (stacked) or 50% of the width (side), and at least 8 rows in cell; large at least 50% / 65%. The LOG toggle moves to `expanded` (at least 80%) and back; screen-off gives the whole area. `textport` is the smallest legal rectangle and `panels` what is left for the other widgets (a one-line strip when expanded, none when off). A client may use a larger textport, never a smaller one, EXCEPT in the side layout where compact/balanced/large are CAPPED at `cap` (port.max_cols columns: cells for cell, device px for gpu from the monospace metrics 0.6 x type.mono x the scene scale; expanded is not capped): the width is then min(fraction x width, cap) and the rest goes to the widget column (text on the LEFT, widgets on the right). `layouts` resolve the textport_layout setting. `bad` lists rectangles that must be rejected; `tween` the toggle's animation; `toggles` the state machine.",
  "vectors": [
   {
    "name": "cell-80x24-stacked-compact",
@@ -10,6 +10,8 @@
    ],
    "layout": "stacked",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 6,
    "textport": [
     0,
@@ -33,6 +35,8 @@
    ],
    "layout": "stacked",
    "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 9,
    "textport": [
     0,
@@ -56,6 +60,8 @@
    ],
    "layout": "stacked",
    "state": "large",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 12,
    "textport": [
     0,
@@ -79,6 +85,8 @@
    ],
    "layout": "stacked",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 19,
    "textport": [
     0,
@@ -102,6 +110,8 @@
    ],
    "layout": "stacked",
    "state": "off",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 23,
    "textport": [
     0,
@@ -120,15 +130,17 @@
    ],
    "layout": "side",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 32,
    "textport": [
-    48,
+    0,
     0,
     32,
     23
    ],
    "panels": [
-    0,
+    32,
     0,
     48,
     23
@@ -143,15 +155,17 @@
    ],
    "layout": "side",
    "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 40,
    "textport": [
-    40,
+    0,
     0,
     40,
     23
    ],
    "panels": [
-    0,
+    40,
     0,
     40,
     23
@@ -166,15 +180,17 @@
    ],
    "layout": "side",
    "state": "large",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 52,
    "textport": [
-    28,
+    0,
     0,
     52,
     23
    ],
    "panels": [
-    0,
+    52,
     0,
     28,
     23
@@ -189,15 +205,17 @@
    ],
    "layout": "side",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 64,
    "textport": [
-    16,
+    0,
     0,
     64,
     23
    ],
    "panels": [
-    0,
+    79,
     0,
     1,
     23
@@ -212,6 +230,8 @@
    ],
    "layout": "side",
    "state": "off",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 80,
    "textport": [
     0,
@@ -230,6 +250,8 @@
    ],
    "layout": "stacked",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 8,
    "textport": [
     0,
@@ -253,6 +275,8 @@
    ],
    "layout": "stacked",
    "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 14,
    "textport": [
     0,
@@ -276,6 +300,8 @@
    ],
    "layout": "stacked",
    "state": "large",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 20,
    "textport": [
     0,
@@ -299,6 +325,8 @@
    ],
    "layout": "stacked",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 32,
    "textport": [
     0,
@@ -322,6 +350,8 @@
    ],
    "layout": "stacked",
    "state": "off",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 39,
    "textport": [
     0,
@@ -340,15 +370,17 @@
    ],
    "layout": "side",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 48,
    "textport": [
-    72,
+    0,
     0,
     48,
     39
    ],
    "panels": [
-    0,
+    48,
     0,
     72,
     39
@@ -363,15 +395,17 @@
    ],
    "layout": "side",
    "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 60,
    "textport": [
-    60,
+    0,
     0,
     60,
     39
    ],
    "panels": [
-    0,
+    60,
     0,
     60,
     39
@@ -386,15 +420,17 @@
    ],
    "layout": "side",
    "state": "large",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 78,
    "textport": [
-    42,
+    0,
     0,
     78,
     39
    ],
    "panels": [
-    0,
+    78,
     0,
     42,
     39
@@ -409,15 +445,17 @@
    ],
    "layout": "side",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 96,
    "textport": [
-    24,
+    0,
     0,
     96,
     39
    ],
    "panels": [
-    0,
+    119,
     0,
     1,
     39
@@ -432,12 +470,974 @@
    ],
    "layout": "side",
    "state": "off",
+   "max_cols": 80,
+   "cap": 80,
    "min_extent": 120,
    "textport": [
     0,
     0,
     120,
     39
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-stacked-compact-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 10,
+   "textport": [
+    0,
+    39,
+    200,
+    10
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    39
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-balanced-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 18,
+   "textport": [
+    0,
+    31,
+    200,
+    18
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    31
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-large-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 25,
+   "textport": [
+    0,
+    24,
+    200,
+    25
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    24
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-expanded-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 40,
+   "textport": [
+    0,
+    9,
+    200,
+    40
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    1
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-off-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 49,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-side-compact-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 60,
+   "textport": [
+    0,
+    0,
+    60,
+    49
+   ],
+   "panels": [
+    60,
+    0,
+    140,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-balanced-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 60,
+   "textport": [
+    0,
+    0,
+    60,
+    49
+   ],
+   "panels": [
+    60,
+    0,
+    140,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-large-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 60,
+   "textport": [
+    0,
+    0,
+    60,
+    49
+   ],
+   "panels": [
+    60,
+    0,
+    140,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-expanded-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 160,
+   "textport": [
+    0,
+    0,
+    160,
+    49
+   ],
+   "panels": [
+    199,
+    0,
+    1,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-off-max60",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 60,
+   "cap": 60,
+   "min_extent": 200,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-stacked-compact",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 10,
+   "textport": [
+    0,
+    39,
+    200,
+    10
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    39
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-balanced",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 18,
+   "textport": [
+    0,
+    31,
+    200,
+    18
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    31
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-large",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 25,
+   "textport": [
+    0,
+    24,
+    200,
+    25
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    24
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-expanded",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 40,
+   "textport": [
+    0,
+    9,
+    200,
+    40
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    1
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-off",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 49,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-side-compact",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    49
+   ],
+   "panels": [
+    80,
+    0,
+    120,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-balanced",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    49
+   ],
+   "panels": [
+    80,
+    0,
+    120,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-large",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    49
+   ],
+   "panels": [
+    80,
+    0,
+    120,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-expanded",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 160,
+   "textport": [
+    0,
+    0,
+    160,
+    49
+   ],
+   "panels": [
+    199,
+    0,
+    1,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-off",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 200,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-stacked-compact-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 10,
+   "textport": [
+    0,
+    39,
+    200,
+    10
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    39
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-balanced-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 18,
+   "textport": [
+    0,
+    31,
+    200,
+    18
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    31
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-large-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 25,
+   "textport": [
+    0,
+    24,
+    200,
+    25
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    24
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-expanded-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 40,
+   "textport": [
+    0,
+    9,
+    200,
+    40
+   ],
+   "panels": [
+    0,
+    0,
+    200,
+    1
+   ]
+  },
+  {
+   "name": "cell-200x50-stacked-off-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 49,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-200x50-side-compact-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    49
+   ],
+   "panels": [
+    80,
+    0,
+    120,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-balanced-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 100,
+   "textport": [
+    0,
+    0,
+    100,
+    49
+   ],
+   "panels": [
+    100,
+    0,
+    100,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-large-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 120,
+   "textport": [
+    0,
+    0,
+    120,
+    49
+   ],
+   "panels": [
+    120,
+    0,
+    80,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-expanded-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 160,
+   "textport": [
+    0,
+    0,
+    160,
+    49
+   ],
+   "panels": [
+    199,
+    0,
+    1,
+    49
+   ]
+  },
+  {
+   "name": "cell-200x50-side-off-max120",
+   "class": "cell",
+   "area": [
+    200,
+    49
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 120,
+   "cap": 120,
+   "min_extent": 200,
+   "textport": [
+    0,
+    0,
+    200,
+    49
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-227x62-stacked-compact",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 13,
+   "textport": [
+    0,
+    48,
+    227,
+    13
+   ],
+   "panels": [
+    0,
+    0,
+    227,
+    48
+   ]
+  },
+  {
+   "name": "cell-227x62-stacked-balanced",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 22,
+   "textport": [
+    0,
+    39,
+    227,
+    22
+   ],
+   "panels": [
+    0,
+    0,
+    227,
+    39
+   ]
+  },
+  {
+   "name": "cell-227x62-stacked-large",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 31,
+   "textport": [
+    0,
+    30,
+    227,
+    31
+   ],
+   "panels": [
+    0,
+    0,
+    227,
+    30
+   ]
+  },
+  {
+   "name": "cell-227x62-stacked-expanded",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 49,
+   "textport": [
+    0,
+    12,
+    227,
+    49
+   ],
+   "panels": [
+    0,
+    0,
+    227,
+    1
+   ]
+  },
+  {
+   "name": "cell-227x62-stacked-off",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 61,
+   "textport": [
+    0,
+    0,
+    227,
+    61
+   ],
+   "panels": null
+  },
+  {
+   "name": "cell-227x62-side-compact",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    61
+   ],
+   "panels": [
+    80,
+    0,
+    147,
+    61
+   ]
+  },
+  {
+   "name": "cell-227x62-side-balanced",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    61
+   ],
+   "panels": [
+    80,
+    0,
+    147,
+    61
+   ]
+  },
+  {
+   "name": "cell-227x62-side-large",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 80,
+   "textport": [
+    0,
+    0,
+    80,
+    61
+   ],
+   "panels": [
+    80,
+    0,
+    147,
+    61
+   ]
+  },
+  {
+   "name": "cell-227x62-side-expanded",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 182,
+   "textport": [
+    0,
+    0,
+    182,
+    61
+   ],
+   "panels": [
+    226,
+    0,
+    1,
+    61
+   ]
+  },
+  {
+   "name": "cell-227x62-side-off",
+   "class": "cell",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 80,
+   "min_extent": 227,
+   "textport": [
+    0,
+    0,
+    227,
+    61
    ],
    "panels": null
   },
@@ -450,6 +1450,8 @@
    ],
    "layout": "stacked",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 144,
    "textport": [
     0,
@@ -462,7 +1464,8 @@
     0,
     1100,
     576
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-stacked-balanced",
@@ -473,6 +1476,8 @@
    ],
    "layout": "stacked",
    "state": "balanced",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 252,
    "textport": [
     0,
@@ -485,7 +1490,8 @@
     0,
     1100,
     468
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-stacked-large",
@@ -496,6 +1502,8 @@
    ],
    "layout": "stacked",
    "state": "large",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 360,
    "textport": [
     0,
@@ -508,7 +1516,8 @@
     0,
     1100,
     360
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-stacked-expanded",
@@ -519,6 +1528,8 @@
    ],
    "layout": "stacked",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 576,
    "textport": [
     0,
@@ -531,7 +1542,8 @@
     0,
     1100,
     1
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-stacked-off",
@@ -542,6 +1554,8 @@
    ],
    "layout": "stacked",
    "state": "off",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 720,
    "textport": [
     0,
@@ -549,7 +1563,8 @@
     1100,
     720
    ],
-   "panels": null
+   "panels": null,
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-side-compact",
@@ -560,19 +1575,22 @@
    ],
    "layout": "side",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 440,
    "textport": [
-    660,
+    0,
     0,
     440,
     720
    ],
    "panels": [
-    0,
+    440,
     0,
     660,
     720
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-side-balanced",
@@ -583,19 +1601,22 @@
    ],
    "layout": "side",
    "state": "balanced",
-   "min_extent": 550,
+   "max_cols": 80,
+   "cap": 528,
+   "min_extent": 528,
    "textport": [
-    550,
     0,
-    550,
+    0,
+    528,
     720
    ],
    "panels": [
+    528,
     0,
-    0,
-    550,
+    572,
     720
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-side-large",
@@ -606,19 +1627,22 @@
    ],
    "layout": "side",
    "state": "large",
-   "min_extent": 715,
+   "max_cols": 80,
+   "cap": 528,
+   "min_extent": 528,
    "textport": [
-    385,
     0,
-    715,
+    0,
+    528,
     720
    ],
    "panels": [
+    528,
     0,
-    0,
-    385,
+    572,
     720
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-side-expanded",
@@ -629,19 +1653,22 @@
    ],
    "layout": "side",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 880,
    "textport": [
-    220,
+    0,
     0,
     880,
     720
    ],
    "panels": [
-    0,
+    1099,
     0,
     1,
     720
-   ]
+   ],
+   "scale": 0.6875
   },
   {
    "name": "gpu-1100x720-side-off",
@@ -652,6 +1679,8 @@
    ],
    "layout": "side",
    "state": "off",
+   "max_cols": 80,
+   "cap": 528,
    "min_extent": 1100,
    "textport": [
     0,
@@ -659,10 +1688,11 @@
     1100,
     720
    ],
-   "panels": null
+   "panels": null,
+   "scale": 0.6875
   },
   {
-   "name": "gpu-1600x900-stacked-compact",
+   "name": "gpu-1600x900-stacked-compact-max60",
    "class": "gpu",
    "area": [
     1600,
@@ -670,6 +1700,8 @@
    ],
    "layout": "stacked",
    "state": "compact",
+   "max_cols": 60,
+   "cap": 576,
    "min_extent": 180,
    "textport": [
     0,
@@ -682,10 +1714,11 @@
     0,
     1600,
     720
-   ]
+   ],
+   "scale": 1.0
   },
   {
-   "name": "gpu-1600x900-stacked-balanced",
+   "name": "gpu-1600x900-stacked-balanced-max60",
    "class": "gpu",
    "area": [
     1600,
@@ -693,6 +1726,8 @@
    ],
    "layout": "stacked",
    "state": "balanced",
+   "max_cols": 60,
+   "cap": 576,
    "min_extent": 315,
    "textport": [
     0,
@@ -705,10 +1740,11 @@
     0,
     1600,
     585
-   ]
+   ],
+   "scale": 1.0
   },
   {
-   "name": "gpu-1600x900-stacked-large",
+   "name": "gpu-1600x900-stacked-large-max60",
    "class": "gpu",
    "area": [
     1600,
@@ -716,6 +1752,8 @@
    ],
    "layout": "stacked",
    "state": "large",
+   "max_cols": 60,
+   "cap": 576,
    "min_extent": 450,
    "textport": [
     0,
@@ -728,10 +1766,11 @@
     0,
     1600,
     450
-   ]
+   ],
+   "scale": 1.0
   },
   {
-   "name": "gpu-1600x900-stacked-expanded",
+   "name": "gpu-1600x900-stacked-expanded-max60",
    "class": "gpu",
    "area": [
     1600,
@@ -739,6 +1778,8 @@
    ],
    "layout": "stacked",
    "state": "expanded",
+   "max_cols": 60,
+   "cap": 576,
    "min_extent": 720,
    "textport": [
     0,
@@ -751,7 +1792,258 @@
     0,
     1600,
     1
-   ]
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-off-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 900,
+   "textport": [
+    0,
+    0,
+    1600,
+    900
+   ],
+   "panels": null,
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-compact-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 576,
+   "textport": [
+    0,
+    0,
+    576,
+    900
+   ],
+   "panels": [
+    576,
+    0,
+    1024,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-balanced-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 576,
+   "textport": [
+    0,
+    0,
+    576,
+    900
+   ],
+   "panels": [
+    576,
+    0,
+    1024,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-large-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 576,
+   "textport": [
+    0,
+    0,
+    576,
+    900
+   ],
+   "panels": [
+    576,
+    0,
+    1024,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-expanded-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 1280,
+   "textport": [
+    0,
+    0,
+    1280,
+    900
+   ],
+   "panels": [
+    1599,
+    0,
+    1,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-off-max60",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 60,
+   "cap": 576,
+   "min_extent": 1600,
+   "textport": [
+    0,
+    0,
+    1600,
+    900
+   ],
+   "panels": null,
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-compact",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 180,
+   "textport": [
+    0,
+    720,
+    1600,
+    180
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    720
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-balanced",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 315,
+   "textport": [
+    0,
+    585,
+    1600,
+    315
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    585
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-large",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 450,
+   "textport": [
+    0,
+    450,
+    1600,
+    450
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    450
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-expanded",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 720,
+   "textport": [
+    0,
+    180,
+    1600,
+    720
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    1
+   ],
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-stacked-off",
@@ -762,6 +2054,8 @@
    ],
    "layout": "stacked",
    "state": "off",
+   "max_cols": 80,
+   "cap": 768,
    "min_extent": 900,
    "textport": [
     0,
@@ -769,7 +2063,8 @@
     1600,
     900
    ],
-   "panels": null
+   "panels": null,
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-side-compact",
@@ -780,19 +2075,22 @@
    ],
    "layout": "side",
    "state": "compact",
+   "max_cols": 80,
+   "cap": 768,
    "min_extent": 640,
    "textport": [
-    960,
+    0,
     0,
     640,
     900
    ],
    "panels": [
-    0,
+    640,
     0,
     960,
     900
-   ]
+   ],
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-side-balanced",
@@ -803,19 +2101,22 @@
    ],
    "layout": "side",
    "state": "balanced",
-   "min_extent": 800,
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 768,
    "textport": [
-    800,
     0,
-    800,
+    0,
+    768,
     900
    ],
    "panels": [
+    768,
     0,
-    0,
-    800,
+    832,
     900
-   ]
+   ],
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-side-large",
@@ -826,19 +2127,22 @@
    ],
    "layout": "side",
    "state": "large",
-   "min_extent": 1040,
+   "max_cols": 80,
+   "cap": 768,
+   "min_extent": 768,
    "textport": [
-    560,
     0,
-    1040,
+    0,
+    768,
     900
    ],
    "panels": [
+    768,
     0,
-    0,
-    560,
+    832,
     900
-   ]
+   ],
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-side-expanded",
@@ -849,19 +2153,22 @@
    ],
    "layout": "side",
    "state": "expanded",
+   "max_cols": 80,
+   "cap": 768,
    "min_extent": 1280,
    "textport": [
-    320,
+    0,
     0,
     1280,
     900
    ],
    "panels": [
-    0,
+    1599,
     0,
     1,
     900
-   ]
+   ],
+   "scale": 1.0
   },
   {
    "name": "gpu-1600x900-side-off",
@@ -872,6 +2179,8 @@
    ],
    "layout": "side",
    "state": "off",
+   "max_cols": 80,
+   "cap": 768,
    "min_extent": 1600,
    "textport": [
     0,
@@ -879,10 +2188,867 @@
     1600,
     900
    ],
-   "panels": null
+   "panels": null,
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-compact-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 180,
+   "textport": [
+    0,
+    720,
+    1600,
+    180
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    720
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-balanced-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 315,
+   "textport": [
+    0,
+    585,
+    1600,
+    315
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    585
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-large-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 450,
+   "textport": [
+    0,
+    450,
+    1600,
+    450
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    450
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-expanded-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 720,
+   "textport": [
+    0,
+    180,
+    1600,
+    720
+   ],
+   "panels": [
+    0,
+    0,
+    1600,
+    1
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-stacked-off-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 900,
+   "textport": [
+    0,
+    0,
+    1600,
+    900
+   ],
+   "panels": null,
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-compact-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 640,
+   "textport": [
+    0,
+    0,
+    640,
+    900
+   ],
+   "panels": [
+    640,
+    0,
+    960,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-balanced-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 800,
+   "textport": [
+    0,
+    0,
+    800,
+    900
+   ],
+   "panels": [
+    800,
+    0,
+    800,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-large-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 1040,
+   "textport": [
+    0,
+    0,
+    1040,
+    900
+   ],
+   "panels": [
+    1040,
+    0,
+    560,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-expanded-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 1280,
+   "textport": [
+    0,
+    0,
+    1280,
+    900
+   ],
+   "panels": [
+    1599,
+    0,
+    1,
+    900
+   ],
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1600x900-side-off-max120",
+   "class": "gpu",
+   "area": [
+    1600,
+    900
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 120,
+   "cap": 1152,
+   "min_extent": 1600,
+   "textport": [
+    0,
+    0,
+    1600,
+    900
+   ],
+   "panels": null,
+   "scale": 1.0
+  },
+  {
+   "name": "gpu-1920x1080-stacked-compact",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 216,
+   "textport": [
+    0,
+    864,
+    1920,
+    216
+   ],
+   "panels": [
+    0,
+    0,
+    1920,
+    864
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-stacked-balanced",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 378,
+   "textport": [
+    0,
+    702,
+    1920,
+    378
+   ],
+   "panels": [
+    0,
+    0,
+    1920,
+    702
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-stacked-large",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 540,
+   "textport": [
+    0,
+    540,
+    1920,
+    540
+   ],
+   "panels": [
+    0,
+    0,
+    1920,
+    540
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-stacked-expanded",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 864,
+   "textport": [
+    0,
+    216,
+    1920,
+    864
+   ],
+   "panels": [
+    0,
+    0,
+    1920,
+    1
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-stacked-off",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 1080,
+   "textport": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "panels": null,
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-side-compact",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 768,
+   "textport": [
+    0,
+    0,
+    768,
+    1080
+   ],
+   "panels": [
+    768,
+    0,
+    1152,
+    1080
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-side-balanced",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 922,
+   "textport": [
+    0,
+    0,
+    922,
+    1080
+   ],
+   "panels": [
+    922,
+    0,
+    998,
+    1080
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-side-large",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 922,
+   "textport": [
+    0,
+    0,
+    922,
+    1080
+   ],
+   "panels": [
+    922,
+    0,
+    998,
+    1080
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-side-expanded",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 1536,
+   "textport": [
+    0,
+    0,
+    1536,
+    1080
+   ],
+   "panels": [
+    1919,
+    0,
+    1,
+    1080
+   ],
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-1920x1080-side-off",
+   "class": "gpu",
+   "area": [
+    1920,
+    1080
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 922,
+   "min_extent": 1920,
+   "textport": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "panels": null,
+   "scale": 1.2
+  },
+  {
+   "name": "gpu-2560x1440-stacked-compact",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "stacked",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 288,
+   "textport": [
+    0,
+    1152,
+    2560,
+    288
+   ],
+   "panels": [
+    0,
+    0,
+    2560,
+    1152
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-stacked-balanced",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "stacked",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 504,
+   "textport": [
+    0,
+    936,
+    2560,
+    504
+   ],
+   "panels": [
+    0,
+    0,
+    2560,
+    936
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-stacked-large",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "stacked",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 720,
+   "textport": [
+    0,
+    720,
+    2560,
+    720
+   ],
+   "panels": [
+    0,
+    0,
+    2560,
+    720
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-stacked-expanded",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "stacked",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 1152,
+   "textport": [
+    0,
+    288,
+    2560,
+    1152
+   ],
+   "panels": [
+    0,
+    0,
+    2560,
+    1
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-stacked-off",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "stacked",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 1440,
+   "textport": [
+    0,
+    0,
+    2560,
+    1440
+   ],
+   "panels": null,
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-side-compact",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "side",
+   "state": "compact",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 1024,
+   "textport": [
+    0,
+    0,
+    1024,
+    1440
+   ],
+   "panels": [
+    1024,
+    0,
+    1536,
+    1440
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-side-balanced",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 1229,
+   "textport": [
+    0,
+    0,
+    1229,
+    1440
+   ],
+   "panels": [
+    1229,
+    0,
+    1331,
+    1440
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-side-large",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "side",
+   "state": "large",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 1229,
+   "textport": [
+    0,
+    0,
+    1229,
+    1440
+   ],
+   "panels": [
+    1229,
+    0,
+    1331,
+    1440
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-side-expanded",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "side",
+   "state": "expanded",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 2048,
+   "textport": [
+    0,
+    0,
+    2048,
+    1440
+   ],
+   "panels": [
+    2559,
+    0,
+    1,
+    1440
+   ],
+   "scale": 1.6
+  },
+  {
+   "name": "gpu-2560x1440-side-off",
+   "class": "gpu",
+   "area": [
+    2560,
+    1440
+   ],
+   "layout": "side",
+   "state": "off",
+   "max_cols": 80,
+   "cap": 1229,
+   "min_extent": 2560,
+   "textport": [
+    0,
+    0,
+    2560,
+    1440
+   ],
+   "panels": null,
+   "scale": 1.6
+  }
+ ],
+ "layouts": [
+  {
+   "name": "auto-wide-cell",
+   "setting": "auto",
+   "class": "cell",
+   "width": 120,
+   "expect": {
+    "layout": "side",
+    "side": "left"
+   }
+  },
+  {
+   "name": "auto-narrow-cell",
+   "setting": "auto",
+   "class": "cell",
+   "width": 119,
+   "expect": {
+    "layout": "stacked",
+    "side": null
+   }
+  },
+  {
+   "name": "auto-wide-gpu",
+   "setting": "auto",
+   "class": "gpu",
+   "width": 1100,
+   "expect": {
+    "layout": "side",
+    "side": "left"
+   }
+  },
+  {
+   "name": "auto-narrow-gpu",
+   "setting": "auto",
+   "class": "gpu",
+   "width": 1099,
+   "expect": {
+    "layout": "stacked",
+    "side": null
+   }
+  },
+  {
+   "name": "right-mirrors-even-when-narrow",
+   "setting": "right",
+   "class": "cell",
+   "width": 80,
+   "expect": {
+    "layout": "side",
+    "side": "right"
+   }
+  },
+  {
+   "name": "left-forces-side",
+   "setting": "left",
+   "class": "gpu",
+   "width": 900,
+   "expect": {
+    "layout": "side",
+    "side": "left"
+   }
+  },
+  {
+   "name": "stacked-forces-stacked-even-when-wide",
+   "setting": "stacked",
+   "class": "gpu",
+   "width": 2560,
+   "expect": {
+    "layout": "stacked",
+    "side": null
+   }
   }
  ],
  "bad": [
+  {
+   "name": "side-balanced-wider-than-the-cap",
+   "area": [
+    227,
+    61
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "cap": 80,
+   "class": "cell",
+   "rect": [
+    0,
+    0,
+    114,
+    61
+   ]
+  },
+  {
+   "name": "side-balanced-narrower-than-the-floor",
+   "area": [
+    120,
+    39
+   ],
+   "layout": "side",
+   "state": "balanced",
+   "cap": 80,
+   "class": "cell",
+   "rect": [
+    0,
+    0,
+    40,
+    39
+   ]
+  },
   {
    "name": "stacked-balanced-too-short",
    "area": [

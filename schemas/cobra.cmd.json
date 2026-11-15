@@ -15,6 +15,14 @@
     "args": {
       "type": "object"
     },
+    "text": {
+      "enum": [
+        "auto",
+        "none"
+      ],
+      "default": "auto",
+      "description": "auto: the server prints the verb's typed text output as usual. none: for a READ-ONLY verb with a result_doc the server sends only the result document (and the Reply) and does NOT print the text; ignored for any other verb (mutating verbs keep their text and echo)"
+    },
     "epoch": {
       "type": "integer",
       "minimum": 1,

@@ -178,7 +178,11 @@
     "text": "srs",
     "status": "live-verified",
     "args": {},
-    "rate_per_s": 1
+    "rate_per_s": 1,
+    "result_doc": {
+      "pkg": "Space.Contacts",
+      "mode": "srs"
+    }
   },
   {
     "name": "scan.lrs",
@@ -190,7 +194,10 @@
     "text": "lrs",
     "status": "live-verified",
     "args": {},
-    "rate_per_s": 1
+    "rate_per_s": 1,
+    "result_doc": {
+      "pkg": "Space.Longrange"
+    }
   },
   {
     "name": "scan.passive",
@@ -206,7 +213,12 @@
         "type": "cid"
       }
     },
-    "rate_per_s": 1
+    "rate_per_s": 1,
+    "result_doc": {
+      "pkg": "Space.Scan.Report",
+      "kind": "passive",
+      "key": "cid"
+    }
   },
   {
     "name": "scan.internal",
@@ -222,7 +234,12 @@
         "type": "cid"
       }
     },
-    "rate_per_s": 1
+    "rate_per_s": 1,
+    "result_doc": {
+      "pkg": "Space.Scan.Report",
+      "kind": "internal",
+      "key": "cid"
+    }
   },
   {
     "name": "scan.dock",
@@ -238,7 +255,12 @@
         "type": "cid"
       }
     },
-    "rate_per_s": 1
+    "rate_per_s": 1,
+    "result_doc": {
+      "pkg": "Space.Scan.Report",
+      "kind": "dock",
+      "key": "cid"
+    }
   },
   {
     "name": "target.lock",
@@ -1543,7 +1565,10 @@
   {
     "name": "alert.set",
     "consoles": [
-      "command"
+      "command",
+      "tactical",
+      "navigation",
+      "operations"
     ],
     "mutating": true,
     "text": "alert {level}",

@@ -1,0 +1,237 @@
+{
+ "description": "The alert control (spec 6.15): an interactive pill in the frame of every theme (gpu `alert_control`, cell status pill) showing the current alert; it opens GREEN / YELLOW / RED choices and sends alert.set {level}, echoing the typed form `alert red`. Enabled when the manned console is in the catalogue's consoles list for alert.set, the ship is not on AI and the view is not read-only; otherwise dim with the hint (`man tactical`; `ai off` on an AI ship). A key (cell focus-mode and F5, rebindable; gpu Alt+A) opens the chooser on the NEXT level; Enter confirms, Esc cancels.",
+ "catalogue": {
+  "alert.set": {
+   "consoles": [
+    "command",
+    "tactical",
+    "navigation",
+    "operations"
+   ],
+   "text": "alert {level}"
+  }
+ },
+ "states": [
+  {
+   "name": "console-command",
+   "console": "command",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": true,
+    "hint": null,
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-tactical",
+   "console": "tactical",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": true,
+    "hint": null,
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-navigation",
+   "console": "navigation",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": true,
+    "hint": null,
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-operations",
+   "console": "operations",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": true,
+    "hint": null,
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-engineering",
+   "console": "engineering",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": false,
+    "hint": "man command",
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-science",
+   "console": "science",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": false,
+    "hint": "man command",
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-communications",
+   "console": "communications",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": false,
+    "hint": "man command",
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-medical",
+   "console": "medical",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": false,
+    "hint": "man command",
+    "current": "green"
+   }
+  },
+  {
+   "name": "console-security",
+   "console": "security",
+   "current": "green",
+   "ai": false,
+   "expect": {
+    "enabled": false,
+    "hint": "man command",
+    "current": "green"
+   }
+  },
+  {
+   "name": "ship-on-ai-is-read-only",
+   "console": "tactical",
+   "current": "red",
+   "ai": true,
+   "expect": {
+    "enabled": false,
+    "hint": "ai off",
+    "current": "red"
+   }
+  },
+  {
+   "name": "read-only-view",
+   "console": "tactical",
+   "current": "yellow",
+   "ai": false,
+   "readonly": true,
+   "expect": {
+    "enabled": false,
+    "hint": null,
+    "current": "yellow"
+   }
+  }
+ ],
+ "choices": [
+  {
+   "current": "green",
+   "expect": [
+    {
+     "level": "green",
+     "current": true
+    },
+    {
+     "level": "yellow",
+     "current": false
+    },
+    {
+     "level": "red",
+     "current": false
+    }
+   ]
+  },
+  {
+   "current": "yellow",
+   "expect": [
+    {
+     "level": "green",
+     "current": false
+    },
+    {
+     "level": "yellow",
+     "current": true
+    },
+    {
+     "level": "red",
+     "current": false
+    }
+   ]
+  },
+  {
+   "current": "red",
+   "expect": [
+    {
+     "level": "green",
+     "current": false
+    },
+    {
+     "level": "yellow",
+     "current": false
+    },
+    {
+     "level": "red",
+     "current": true
+    }
+   ]
+  }
+ ],
+ "cycle": [
+  {
+   "current": "green",
+   "expect": "yellow"
+  },
+  {
+   "current": "yellow",
+   "expect": "red"
+  },
+  {
+   "current": "red",
+   "expect": "green"
+  }
+ ],
+ "commands": [
+  {
+   "level": "green",
+   "expect": {
+    "cmd": "alert.set",
+    "args": {
+     "level": "green"
+    },
+    "echo": "alert green"
+   }
+  },
+  {
+   "level": "yellow",
+   "expect": {
+    "cmd": "alert.set",
+    "args": {
+     "level": "yellow"
+    },
+    "echo": "alert yellow"
+   }
+  },
+  {
+   "level": "red",
+   "expect": {
+    "cmd": "alert.set",
+    "args": {
+     "level": "red"
+    },
+    "echo": "alert red"
+   }
+  }
+ ]
+}

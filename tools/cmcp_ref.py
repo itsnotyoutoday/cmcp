@@ -1472,38 +1472,79 @@ CELL_MIN_ROWS = {"compact": 6, "balanced": 8}   # a cell textport (stacked) neve
 TEXTPORT_SETTINGS = ("compact", "balanced", "large")
 
 
-def textport_min(area, layout, state, cls=None):
-    """Smallest legal textport extent (height if stacked, width if side), rounded UP to whole units. `cls` is the
-    renderer class: a cell textport keeps at least CELL_MIN_ROWS rows in the compact (6) and balanced (8) states."""
+MAX_COLS_DEFAULT, MAX_COLS_RANGE = 80, (60, 120)    # port.max_cols: the width cap of a side-layout textport, in text columns
+GLYPH_ADVANCE = 0.6                                  # monospace advance as a fraction of the font size (gpu: converts columns to px)
+MONO_DEFAULT_PX = 16                                 # type.mono default, in scene px
+WIDE_THRESHOLD = {"cell": 120, "gpu": 1100}          # textport_layout auto: side layout at or above this many columns / px of width
+
+
+def cap_units(cls, max_cols=MAX_COLS_DEFAULT, scale=1.0, mono=MONO_DEFAULT_PX):
+    """The width cap of a side-layout textport in the area's own units: cells for `cell`; for `gpu` device px, computed with the
+    monospace font metrics (max_cols x 0.6 x type.mono x the scene scale), rounded up."""
+    if cls == "cell":
+        return max_cols
+    return math.ceil(max_cols * GLYPH_ADVANCE * mono * scale - 1e-9)
+
+
+def resolve_layout(setting, cls, width):
+    """The textport_layout player setting (auto | left | right | stacked, default auto). auto: the side layout with the text on the
+    LEFT when the width is at least WIDE_THRESHOLD (cell >= 120 columns, gpu >= 1100 px), stacked below it. left/right force the side
+    layout with the text on that side (right mirrors a theme's authored left layout); stacked forces stacked."""
+    if setting == "stacked":
+        return {"layout": "stacked", "side": None}
+    if setting in ("left", "right"):
+        return {"layout": "side", "side": setting}
+    if width >= WIDE_THRESHOLD[cls]:
+        return {"layout": "side", "side": "left"}
+    return {"layout": "stacked", "side": None}
+
+
+def textport_min(area, layout, state, cls=None, cap=None):
+    """Smallest legal textport extent (height if stacked, width if side), rounded UP to whole units. `cls` is the renderer class: a
+    cell textport keeps at least CELL_MIN_ROWS rows in the compact (6) and balanced (8) states. In the side layout the
+    compact/balanced/large width never exceeds `cap` (port.max_cols in the area's units, cap_units): the minimum is then
+    min(fraction, cap); expanded is NOT capped."""
     w, h = area
     frac = TEXTPORT_MIN[(layout, state)]
     n = math.ceil(frac * (h if layout == "stacked" else w) - 1e-9)
     if cls == "cell" and layout == "stacked" and state in CELL_MIN_ROWS:
         n = max(n, CELL_MIN_ROWS[state])
+    if layout == "side" and cap is not None and state in ("compact", "balanced", "large"):
+        n = min(n, cap)
     return n
 
 
-def textport_rect(area, layout, state, strip=1, cls=None):
-    """Reference geometry: the smallest legal textport rect [x, y, w, h] and the rect left for panels (None when off).
-    Expanded leaves a one-line `strip` (a summary strip) for the panels when there is room for it."""
+def textport_rect(area, layout, state, strip=1, cls=None, cap=None, side="left"):
+    """Reference geometry: the smallest legal textport rect [x, y, w, h] and the rect left for panels (None when off). Expanded
+    leaves a one-line `strip` for the panels when there is room for it. In the side layout the text sits on `side` (left by
+    default: the widgets are a column on the right)."""
     w, h = area
-    n = textport_min(area, layout, state, cls)
+    n = textport_min(area, layout, state, cls, cap)
     if state == "off":
         return {"textport": [0, 0, w, h], "panels": None}
     full = state != "expanded"
     if layout == "stacked":
         return {"textport": [0, h - n, w, n], "panels": [0, 0, w, h - n] if full else [0, 0, w, min(strip, h - n)]}
-    return {"textport": [w - n, 0, n, h], "panels": [0, 0, w - n, h] if full else [0, 0, min(strip, w - n), h]}
+    pw = (w - n) if full else min(strip, w - n)
+    if side == "left":
+        return {"textport": [0, 0, n, h], "panels": [n, 0, pw, h] if full else [w - pw, 0, pw, h]}
+    return {"textport": [w - n, 0, n, h], "panels": [0, 0, pw, h]}
 
 
-def textport_ok(rect, area, layout, state, cls=None):
-    """True when `rect` ([x,y,w,h]) lies inside the area and is at least the stated fraction of it."""
+def textport_ok(rect, area, layout, state, cls=None, cap=None):
+    """True when `rect` ([x,y,w,h]) lies inside the area, is at least the stated fraction of it and, in the side layout, not wider
+    than the cap (compact/balanced/large)."""
     w, h = area
     x, y, rw, rh = rect
     if x < 0 or y < 0 or x + rw > w or y + rh > h:
         return False
-    need = textport_min(area, layout, state, cls)
-    return (rh if layout == "stacked" else rw) >= need
+    need = textport_min(area, layout, state, cls, cap)
+    got = rh if layout == "stacked" else rw
+    if got < need:
+        return False
+    if layout == "side" and cap is not None and state in ("compact", "balanced", "large") and rw > cap:
+        return False
+    return True
 
 
 # ---- the animated LOG toggle (6.13.1): durations, easing, stepwise cell tween, panel fade
@@ -1838,30 +1879,47 @@ def theme_problems(t, size=0):
                 out.append("%s: bad bind expression" % sid)
     if "port" in t:
         W, H = t["scene"]["w"], t["scene"]["h"]
-        lay = t["port"].get("layout", "stacked")
+        port = t["port"]
+        mc = port.get("max_cols", MAX_COLS_DEFAULT)
+        cap = cap_units("gpu", mc, 1.0, t.get("type", {}).get("mono", MONO_DEFAULT_PX))
         for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
-            r = t["port"].get(key)
+            r = port.get(key)
             if r is None:
-                if key == "compact":
-                    out.append("port.compact missing")
-                continue
-            if not textport_ok(r, [W, H], lay, state):
-                out.append("port.%s below the floors" % key)
-        pc, pr = t["port"].get("compact"), t["port"].get("rect")
-        if pc and pr and (pc[3] > pr[3] if lay == "stacked" else pc[2] > pr[2]):
-            out.append("port.compact larger than port.rect")
-        lg = t.get("log")
-        if not lg or any(k not in lg for k in ("x", "y", "w", "h")) or "label" not in lg:
-            out.append("log toggle missing or without place and labels")
+                out.append("port.%s missing" % key)
+            elif not textport_ok(r, [W, H], "side", state, None, cap):
+                out.append("port.%s below the floors or wider than the max_cols cap" % key)
+        if port["compact"][2] > port["rect"][2]:
+            out.append("port.compact wider than port.rect")
+        sp = (t.get("stacked") or {}).get("port")
+        if sp is None:
+            out.append("stacked layout missing")
         else:
-            if lg["w"] < 80 or lg["h"] < 28 or lg["x"] < 0 or lg["y"] < 0 or lg["x"] + lg["w"] > W or lg["y"] + lg["h"] > H:
-                out.append("log toggle not prominent (at least 80x28, inside the scene)")
+            for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
+                if not textport_ok(sp[key], [W, H], "stacked", state):
+                    out.append("stacked.port.%s below the floors" % key)
+            if sp["compact"][3] > sp["rect"][3]:
+                out.append("stacked.port.compact larger than stacked.port.rect")
+        lg = t.get("log")
+        al = t.get("alert_control")
+        for nm, ctl in (("log toggle", lg), ("alert control", al)):
+            if not ctl or any(k not in ctl for k in ("x", "y", "w", "h")):
+                out.append("%s missing or without place" % nm)
+                continue
+            if ctl["w"] < 80 or ctl["h"] < 28 or ctl["x"] < 0 or ctl["y"] < 0 or ctl["x"] + ctl["w"] > W or ctl["y"] + ctl["h"] > H:
+                out.append("%s not prominent (at least 80x28, inside the scene)" % nm)
+            for rr in (port["expanded"], port["rect"], (t.get("stacked") or {}).get("port", {}).get("expanded", port["expanded"])):
+                px, py, pw, ph = rr
+                if not (ctl["x"] + ctl["w"] <= px or px + pw <= ctl["x"] or ctl["y"] + ctl["h"] <= py or py + ph <= ctl["y"]):
+                    out.append("%s overlaps a textport rectangle" % nm)
+                    break
+        if lg and "label" not in lg:
+            out.append("log toggle without labels")
+        if lg:
             for k in ("shrink", "expand"):
-                if "LOG" not in lg["label"].get(k, ""):
+                if "LOG" not in lg.get("label", {}).get(k, ""):
                     out.append("log label %s must contain LOG" % k)
-            px, py, pw, ph = t["port"]["expanded"]
-            if not (lg["x"] + lg["w"] <= px or px + pw <= lg["x"] or lg["y"] + lg["h"] <= py or py + ph <= lg["y"]):
-                out.append("log toggle overlaps the expanded textport")
+        if lg and al and not (lg["x"] + lg["w"] <= al["x"] or al["x"] + al["w"] <= lg["x"] or lg["y"] + lg["h"] <= al["y"] or al["y"] + al["h"] <= lg["y"]):
+            out.append("log toggle and alert control overlap")
     return out
 
 
@@ -2012,3 +2070,109 @@ def command_state(catalogue, console, cmd):
         return ("enabled", None)
     first = next((c for c in cons if c != "*" and ":" not in c), None)
     return ("not_available", ("man " + first) if first else None)
+
+
+# ----------------------------------------------------------------------------- cell vocabulary: elbows, corners, edges (19.8)
+QUADRANT_GLYPHS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█"
+
+
+def elbow_grid(corner, w, h, bar, side, ro, ri):
+    """A large smooth LCARS elbow in sub-cell resolution: each cell is 2x2 sub-pixels drawn with the quadrant glyphs. A cell is
+    about twice as tall as wide, so radii are given in ROWS and a radius r spans r rows and 2r columns (4r sub-pixel columns,
+    2r sub-pixel rows). Geometry for corner `tl` (the others mirror the sample coordinates):
+    the filled area is the rectangle w x h cells with its outer corner rounded by `ro`, minus the empty rectangle that starts
+    `side` columns from the left and `bar` rows from the top, whose own corner is rounded by `ri` (so the inside curves too).
+    Sub-pixel (i, j) is filled when its CENTRE ((i+0.5), (j+0.5)) lies in the filled area. Returns h strings of w glyphs."""
+    SW, SH = 2 * w, 2 * h                  # sub-pixel grid
+    # work in sub-pixel units; x and y are isotropic after scaling x by 1 and y by 2 (a row is twice a column)
+    def inside_round_rect(x, y, x0, y0, x1, y1, rx, ry):
+        """is (x, y) inside the rectangle (x0,y0)-(x1,y1) whose TOP-LEFT corner is an ellipse arc of radii rx, ry?"""
+        if not (x0 <= x < x1 and y0 <= y < y1):
+            return False
+        if rx > 0 and ry > 0 and x < x0 + rx and y < y0 + ry:
+            dx, dy = (x0 + rx - x) / rx, (y0 + ry - y) / ry
+            return dx * dx + dy * dy <= 1.0
+        return True
+    ox, oy = 4 * ro, 2 * ro               # outer radius in sub-pixels (x, y)
+    ix, iy = 4 * ri, 2 * ri
+    sx, sy = 2 * side, 2 * bar
+    rows = []
+    for cy in range(h):
+        line = ""
+        for cx in range(w):
+            mask = 0
+            for k, (dx, dy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1))):
+                i, j = 2 * cx + dx, 2 * cy + dy
+                # mirror the sample coordinates for the other corners
+                x = (SW - 1 - i) if corner in ("tr", "br") else i
+                y = (SH - 1 - j) if corner in ("bl", "br") else j
+                px, py = x + 0.5, y + 0.5
+                full = inside_round_rect(px, py, 0, 0, SW, SH, ox, oy)
+                empty = inside_round_rect(px, py, sx, sy, SW, SH, ix, iy)
+                if full and not empty:
+                    mask |= 1 << k
+            line += QUADRANT_GLYPHS[mask]
+        rows.append(line)
+    return rows
+
+
+def corner_pattern(glyphs, style, corner):
+    """The rows of a corner style for `corner` (tl, tr, bl, br), mirrored from the top-left pattern with the glyph mirror maps."""
+    rows = glyphs["corners"][style]
+    mh, mv = glyphs["mirror_h"], glyphs["mirror_v"]
+    if corner in ("tr", "br"):
+        rows = ["".join(mh.get(c, c) for c in reversed(r)) for r in rows]
+    if corner in ("bl", "br"):
+        rows = ["".join(mv.get(c, c) for c in r) for r in reversed(rows)]
+    return rows
+
+
+def edge_row(glyphs, style, edge, width):
+    """One row of an edge style: the tile for `edge` (top/bottom) repeated and cut to `width` cells."""
+    tile = glyphs["edges"][style][edge]
+    return (tile * (width // len(tile) + 1))[:width]
+
+
+# ----------------------------------------------------------------------------- results as data, the alert control (spec 4.3.1, 6.15)
+def text_policy(spec, msg):
+    """4.3.1: does the server print the verb's typed text output? `text: none` suppresses it ONLY for a read-only verb that has a
+    result_doc (the result then arrives as a data document); for any other verb the field is ignored and the text (and the echo of a
+    mutating verb) is kept."""
+    if msg.get("text") == "none" and spec.get("result_doc") and not spec.get("mutating", True):
+        return "suppressed"
+    return "printed"
+
+
+def result_route(spec, msg):
+    """What the server sends for a successful verb: the typed text (or not), and the result document it must deliver."""
+    return {"text": text_policy(spec, msg), "docs": [spec["result_doc"]] if spec.get("result_doc") else []}
+
+
+ALERT_LEVELS = ("green", "yellow", "red")
+
+
+def alert_choices(current):
+    """The chooser the alert control opens: GREEN / YELLOW / RED with the current level marked."""
+    return [{"level": lv, "current": lv == current} for lv in ALERT_LEVELS]
+
+
+def alert_next(current):
+    """The key shortcut opens the chooser pre-selecting the next level (green > yellow > red > green); Enter confirms, Esc cancels."""
+    return ALERT_LEVELS[(ALERT_LEVELS.index(current) + 1) % 3] if current in ALERT_LEVELS else "yellow"
+
+
+def alert_control(catalogue, console, current, ai=False, readonly=False):
+    """6.15: the alert control's state. enabled when the manned console may send alert.set (the catalogue's consoles list), the ship is
+    not on AI and the view is not read-only; otherwise it is shown dim with the hint (`man tactical`, or `ai off`)."""
+    if ai:
+        return {"enabled": False, "hint": "ai off", "current": current}
+    if readonly:
+        return {"enabled": False, "hint": None, "current": current}
+    state, hint = command_state(catalogue, console, "alert.set")
+    return {"enabled": state == "enabled", "hint": hint, "current": current}
+
+
+def alert_command(catalogue, level):
+    """The command the control sends and the typed form it echoes."""
+    spec = catalogue["alert.set"]
+    return {"cmd": "alert.set", "args": {"level": level}, "echo": spec["text"].replace("{level}", level)}
