@@ -71,14 +71,31 @@
         "file": "ferengi/ship_destroyed.wav"
       }
     ],
-    "door_open": [
+    "hatch_open": [
       {
-        "file": "ferengi/door_open.wav"
+        "file": "ferengi/hatch_open.wav"
       }
     ],
-    "door_close": [
+    "docking_door": [
       {
-        "file": "ferengi/door_close.wav"
+        "file": "ferengi/docking_door.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "file": "ferengi/phaser_hit.wav"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "file": "ferengi/torpedo_travel.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ],
+    "hatch_close": [
+      {
+        "file": "ferengi/hatch_close.wav"
       }
     ],
     "comm_beep": [
@@ -101,16 +118,23 @@
         "file": "ferengi/warp_engage.wav"
       }
     ],
-    "warp_drop": [
+    "warp_disengage": [
       {
-        "file": "ferengi/warp_drop.wav"
+        "file": "ferengi/warp_disengage.wav"
       }
     ],
-    "engine_hum": [
+    "impulse_loop": [
       {
-        "file": "ferengi/engine_hum.wav",
+        "file": "ferengi/impulse_loop.wav",
         "loop": true,
-        "volume": 0.4
+        "volume": 0.3
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "file": "ferengi/warp_core_hum.wav",
+        "loop": true,
+        "volume": 0.3
       }
     ]
   }

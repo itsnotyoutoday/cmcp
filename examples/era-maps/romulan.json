@@ -71,14 +71,31 @@
         "file": "romulan/ship_destroyed.wav"
       }
     ],
-    "door_open": [
+    "hatch_open": [
       {
-        "file": "romulan/door_open.wav"
+        "file": "romulan/hatch_open.wav"
       }
     ],
-    "door_close": [
+    "docking_door": [
       {
-        "file": "romulan/door_close.wav"
+        "file": "romulan/docking_door.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "file": "romulan/phaser_hit.wav"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "file": "romulan/torpedo_travel.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ],
+    "hatch_close": [
+      {
+        "file": "romulan/hatch_close.wav"
       }
     ],
     "comm_beep": [
@@ -101,16 +118,23 @@
         "file": "romulan/warp_engage.wav"
       }
     ],
-    "warp_drop": [
+    "warp_disengage": [
       {
-        "file": "romulan/warp_drop.wav"
+        "file": "romulan/warp_disengage.wav"
       }
     ],
-    "engine_hum": [
+    "impulse_loop": [
       {
-        "file": "romulan/engine_hum.wav",
+        "file": "romulan/impulse_loop.wav",
         "loop": true,
-        "volume": 0.4
+        "volume": 0.3
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "file": "romulan/warp_core_hum.wav",
+        "loop": true,
+        "volume": 0.3
       }
     ]
   }

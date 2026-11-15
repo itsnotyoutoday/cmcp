@@ -429,6 +429,8 @@ sr("empty-folder-uses-pack", "An empty local folder behaves as if no era map wer
 sr("no-era-no-pack-silence", "Nothing local, no pack, no bell: silence.", "phaser_fire", ["silence"], era=None, local=[], pack=None)
 sr("bell-fallback", "A terminal client that cannot play audio but can ring the bell rings it.", "red_alert", ["bell"], era="tng", local=FULL, pack="fspace-sounds",
    caps={"play": False, "formats": [], "recipes": False, "bell": True})
+sr("bell-only-for-flagged-events", "The bell is rung only for the events flagged for it; a phaser shot is silent even on a bell-capable terminal.", "phaser_fire", ["silence"], era="tng", local=FULL, pack="fspace-sounds",
+   caps={"play": False, "formats": [], "recipes": False, "bell": True})
 sr("cannot-play-silent", "A client with no audio and no bell stays silent even if files exist.", "red_alert", ["silence"], era="tng", local=FULL, pack="fspace-sounds",
    caps={"play": False, "formats": [], "recipes": False, "bell": False})
 sr("recipes-off-skips-recipe", "A client that can play samples but not recipes skips the recipe option and finds the next sample or goes silent.", "shield_hit", ["silence"],
@@ -451,4 +453,31 @@ dump("sound-resolution.json", {"description": "Sound resolution order (spec/09):
                                    {"name": "ship-theme-ignored-when-disabled", "player_era": None, "use_ship_theme": False, "ship_theme": "klingon", "expect": "tng"},
                                    {"name": "unknown-theme-uses-default", "player_era": None, "use_ship_theme": True, "ship_theme": "mystery", "expect": "tng"},
                                    {"name": "alias-theme", "player_era": None, "use_ship_theme": True, "ship_theme": "ops", "expect": "tng"}]})
+import base64 as _b64
+RS = []
+
+
+def rle(runs):
+    return _b64.b64encode(bytes(x for cnt, idx in runs for x in (cnt, idx))).decode()
+
+
+# 4x4 image: row0 = A A B B, row1 = A C B B, row2 = T T D D, row3 = T E D T   (T = transparent)
+PAL = ["#ff0000", "#00ff00", "#0000ff", "#ffffff", "#00000000", "#808080"]
+PIX = [0, 0, 2, 2,  0, 1, 2, 2,  4, 4, 3, 3,  4, 5, 3, 4]
+runs, cur, n = [], PIX[0], 0
+for v in PIX:
+    if v == cur:
+        n += 1
+    else:
+        runs.append((n, cur)); cur, n = v, 1
+runs.append((n, cur))
+RS.append({"name": "rle-and-halfblock-4x4", "w": 4, "h": 4, "palette": PAL, "rle": rle(runs), "pixels": PIX,
+           "cells": [[[" ", None, "#ff0000"], ["\u2580", "#ff0000", "#00ff00"], [" ", None, "#0000ff"], [" ", None, "#0000ff"]],
+                     [[" ", None, None], ["\u2584", "#808080", None], [" ", None, "#ffffff"], ["\u2580", "#ffffff", None]]]})
+RS.append({"name": "odd-height-pads-transparent", "w": 2, "h": 3, "palette": ["#112233", "#445566"], "rle": rle([(2, 0), (2, 1), (2, 0)]),
+           "pixels": [0, 0, 1, 1, 0, 0],
+           "cells": [[["\u2580", "#112233", "#445566"], ["\u2580", "#112233", "#445566"]], [["\u2580", "#112233", None], ["\u2580", "#112233", None]]]})
+RS.append({"name": "bad-rle-too-few", "w": 2, "h": 2, "palette": ["#000000"], "rle": rle([(3, 0)]), "error": True})
+RS.append({"name": "bad-rle-too-many", "w": 2, "h": 2, "palette": ["#000000"], "rle": rle([(255, 0)]), "error": True})
+dump("raster.json", {"description": "Raster sprite decoding and half-block cell mapping (spec/07.4, 07.5). 'cells' is rows of [glyph, fg, bg] with null for the terminal's default colour.", "vectors": RS})
 print("conformance written")

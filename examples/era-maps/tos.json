@@ -71,14 +71,31 @@
         "file": "tos/ship_destroyed.wav"
       }
     ],
-    "door_open": [
+    "hatch_open": [
       {
-        "file": "tos/door_open.wav"
+        "file": "tos/hatch_open.wav"
       }
     ],
-    "door_close": [
+    "docking_door": [
       {
-        "file": "tos/door_close.wav"
+        "file": "tos/docking_door.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "file": "tos/phaser_hit.wav"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "file": "tos/torpedo_travel.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ],
+    "hatch_close": [
+      {
+        "file": "tos/hatch_close.wav"
       }
     ],
     "comm_beep": [
@@ -101,16 +118,23 @@
         "file": "tos/warp_engage.wav"
       }
     ],
-    "warp_drop": [
+    "warp_disengage": [
       {
-        "file": "tos/warp_drop.wav"
+        "file": "tos/warp_disengage.wav"
       }
     ],
-    "engine_hum": [
+    "impulse_loop": [
       {
-        "file": "tos/engine_hum.wav",
+        "file": "tos/impulse_loop.wav",
         "loop": true,
-        "volume": 0.4
+        "volume": 0.3
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "file": "tos/warp_core_hum.wav",
+        "loop": true,
+        "volume": 0.3
       }
     ]
   }

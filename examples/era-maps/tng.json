@@ -71,14 +71,31 @@
         "file": "tng/ship_destroyed.wav"
       }
     ],
-    "door_open": [
+    "hatch_open": [
       {
-        "file": "tng/door_open.wav"
+        "file": "tng/hatch_open.wav"
       }
     ],
-    "door_close": [
+    "docking_door": [
       {
-        "file": "tng/door_close.wav"
+        "file": "tng/docking_door.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "file": "tng/phaser_hit.wav"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "file": "tng/torpedo_travel.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ],
+    "hatch_close": [
+      {
+        "file": "tng/hatch_close.wav"
       }
     ],
     "comm_beep": [
@@ -101,16 +118,23 @@
         "file": "tng/warp_engage.wav"
       }
     ],
-    "warp_drop": [
+    "warp_disengage": [
       {
-        "file": "tng/warp_drop.wav"
+        "file": "tng/warp_disengage.wav"
       }
     ],
-    "engine_hum": [
+    "impulse_loop": [
       {
-        "file": "tng/engine_hum.wav",
+        "file": "tng/impulse_loop.wav",
         "loop": true,
-        "volume": 0.4
+        "volume": 0.3
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "file": "tng/warp_core_hum.wav",
+        "loop": true,
+        "volume": 0.3
       }
     ]
   }

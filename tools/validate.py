@@ -354,6 +354,27 @@ def run_conformance():
             fail("era-selection:%s got %r expected %r" % (v["name"], got, v["expect"]))
         else:
             ok()
+    # raster.json
+    for v in load(os.path.join(cdir, "raster.json"))["vectors"]:
+        label = "raster:" + v["name"]
+        try:
+            px = ref.decode_rle(v["w"], v["h"], v["rle"])
+            if v.get("error"):
+                fail("%s: expected a decoding error" % label)
+                continue
+            if px != v["pixels"]:
+                fail("%s: pixels differ" % label)
+                continue
+            cells = json.loads(json.dumps(ref.halfblock(v["w"], v["h"], v["palette"], px)))
+            if cells != v["cells"]:
+                fail("%s: cells %r expected %r" % (label, cells, v["cells"]))
+            else:
+                ok()
+        except ValueError:
+            if v.get("error"):
+                ok()
+            else:
+                fail("%s: unexpected decode error" % label)
     # malformed.json (frame level)
     for v in load(os.path.join(cdir, "malformed.json"))["vectors"]:
         got = ref.split_frames(bytes.fromhex(v["hex"].replace(" ", "")), max_len=v.get("max", ref.DEFAULT_MAX))

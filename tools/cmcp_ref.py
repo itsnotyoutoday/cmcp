@@ -742,6 +742,9 @@ class ClientModel:
 
 # --------------------------------------------------------------------------- sound resolution and era selection (spec/09)
 
+BELL_EVENTS = {"red_alert", "yellow_alert", "proximity_warning", "comm_beep", "hail"}
+
+
 def _guard_ok(opt: Dict[str, Any], params: Dict[str, Any]) -> bool:
     w = opt.get("when")
     return True if not w else params.get(w["param"]) in w["in"]
@@ -782,7 +785,7 @@ def resolve_sound(event: str, params: Dict[str, Any], era_map: Optional[Dict[str
                     continue
                 if "stages" in opt:
                     out = []
-                    fb = resolve_pack_event(event, params, pack, caps) or (("bell",) if caps.get("bell") else ("silence",))
+                    fb = resolve_pack_event(event, params, pack, caps) or (("bell",) if caps.get("bell") and event in BELL_EVENTS else ("silence",))
                     anyhit = False
                     for st in opt["stages"]:
                         hit = next((f for f in _era_files(st) if f in local_files), None)
@@ -797,7 +800,7 @@ def resolve_sound(event: str, params: Dict[str, Any], era_map: Optional[Dict[str
         r = resolve_pack_event(event, params, pack, caps)
         if r:
             return r
-    return ("bell",) if caps.get("bell") else ("silence",)
+    return ("bell",) if caps.get("bell") and event in BELL_EVENTS else ("silence",)
 
 
 def select_era(player_era: Optional[str], use_ship_theme: bool, ship_theme: Optional[str], theme_to_era: Dict[str, str], default: str) -> str:
@@ -807,3 +810,58 @@ def select_era(player_era: Optional[str], use_ship_theme: bool, ship_theme: Opti
     if use_ship_theme and ship_theme and ship_theme in theme_to_era:
         return theme_to_era[ship_theme]
     return default
+
+
+# --------------------------------------------------------------------------- raster sprites and half-block cells (spec/07)
+
+import base64
+
+
+def decode_rle(w: int, h: int, rle_b64: str) -> List[int]:
+    """Run-length data: pairs of bytes (count 1..255, palette index), row-major from the top left. Total must be w*h."""
+    raw = base64.b64decode(rle_b64)
+    if len(raw) % 2:
+        raise ValueError("odd length")
+    out: List[int] = []
+    for i in range(0, len(raw), 2):
+        cnt, idx = raw[i], raw[i + 1]
+        if cnt == 0:
+            raise ValueError("zero run")
+        out += [idx] * cnt
+        if len(out) > w * h:
+            raise ValueError("too many pixels")
+    if len(out) != w * h:
+        raise ValueError("too few pixels")
+    return out
+
+
+def halfblock(w: int, h: int, palette: List[str], px: List[int]) -> List[List[Tuple[str, Optional[str], Optional[str]]]]:
+    """Map pixels to character cells: cell (c, r) covers pixels (c, 2r) top and (c, 2r+1) bottom.
+
+    Colours are '#rrggbb' or '#rrggbbaa'; alpha 00 is transparent. Result rows hold (glyph, fg, bg) with None for the default colour.
+    Both opaque and different -> ('\u2580', top, bottom); both opaque and equal -> (' ', None, colour);
+    only top opaque -> ('\u2580', top, None); only bottom opaque -> ('\u2584', bottom, None); neither -> (' ', None, None).
+    An odd height is padded with a transparent bottom row.
+    """
+    def col(i: int) -> Optional[str]:
+        c = palette[i]
+        if len(c) == 9 and c[7:9].lower() == "00":
+            return None
+        return c[:7].lower()
+
+    rows = []
+    for r in range((h + 1) // 2):
+        line = []
+        for c in range(w):
+            top = col(px[(2 * r) * w + c])
+            bot = col(px[(2 * r + 1) * w + c]) if 2 * r + 1 < h else None
+            if top and bot:
+                line.append((" ", None, top) if top == bot else ("\u2580", top, bot))
+            elif top:
+                line.append(("\u2580", top, None))
+            elif bot:
+                line.append(("\u2584", bot, None))
+            else:
+                line.append((" ", None, None))
+        rows.append(line)
+    return rows

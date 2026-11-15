@@ -176,6 +176,29 @@
    ]
   },
   {
+   "name": "bell-only-for-flagged-events",
+   "desc": "The bell is rung only for the events flagged for it; a phaser shot is silent even on a bell-capable terminal.",
+   "event": "phaser_fire",
+   "era": "tng",
+   "local_files": [
+    "tng/red_alert.wav",
+    "tng/alert_clear.wav",
+    "tng/phaser_1.wav",
+    "tng/hull_hit_2.wav"
+   ],
+   "pack": "fspace-sounds",
+   "params": {},
+   "caps": {
+    "play": false,
+    "formats": [],
+    "recipes": false,
+    "bell": true
+   },
+   "expect": [
+    "silence"
+   ]
+  },
+  {
    "name": "cannot-play-silent",
    "desc": "A client with no audio and no bell stays silent even if files exist.",
    "event": "red_alert",

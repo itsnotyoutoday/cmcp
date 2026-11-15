@@ -1,0 +1,147 @@
+{
+ "description": "Raster sprite decoding and half-block cell mapping (spec/07.4, 07.5). 'cells' is rows of [glyph, fg, bg] with null for the terminal's default colour.",
+ "vectors": [
+  {
+   "name": "rle-and-halfblock-4x4",
+   "w": 4,
+   "h": 4,
+   "palette": [
+    "#ff0000",
+    "#00ff00",
+    "#0000ff",
+    "#ffffff",
+    "#00000000",
+    "#808080"
+   ],
+   "rle": "AgACAgEAAQECAgIEAgMBBAEFAQMBBA==",
+   "pixels": [
+    0,
+    0,
+    2,
+    2,
+    0,
+    1,
+    2,
+    2,
+    4,
+    4,
+    3,
+    3,
+    4,
+    5,
+    3,
+    4
+   ],
+   "cells": [
+    [
+     [
+      " ",
+      null,
+      "#ff0000"
+     ],
+     [
+      "▀",
+      "#ff0000",
+      "#00ff00"
+     ],
+     [
+      " ",
+      null,
+      "#0000ff"
+     ],
+     [
+      " ",
+      null,
+      "#0000ff"
+     ]
+    ],
+    [
+     [
+      " ",
+      null,
+      null
+     ],
+     [
+      "▄",
+      "#808080",
+      null
+     ],
+     [
+      " ",
+      null,
+      "#ffffff"
+     ],
+     [
+      "▀",
+      "#ffffff",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "odd-height-pads-transparent",
+   "w": 2,
+   "h": 3,
+   "palette": [
+    "#112233",
+    "#445566"
+   ],
+   "rle": "AgACAQIA",
+   "pixels": [
+    0,
+    0,
+    1,
+    1,
+    0,
+    0
+   ],
+   "cells": [
+    [
+     [
+      "▀",
+      "#112233",
+      "#445566"
+     ],
+     [
+      "▀",
+      "#112233",
+      "#445566"
+     ]
+    ],
+    [
+     [
+      "▀",
+      "#112233",
+      null
+     ],
+     [
+      "▀",
+      "#112233",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "bad-rle-too-few",
+   "w": 2,
+   "h": 2,
+   "palette": [
+    "#000000"
+   ],
+   "rle": "AwA=",
+   "error": true
+  },
+  {
+   "name": "bad-rle-too-many",
+   "w": 2,
+   "h": 2,
+   "palette": [
+    "#000000"
+   ],
+   "rle": "/wA=",
+   "error": true
+  }
+ ]
+}

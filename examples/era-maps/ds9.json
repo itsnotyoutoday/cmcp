@@ -71,14 +71,31 @@
         "file": "ds9/ship_destroyed.wav"
       }
     ],
-    "door_open": [
+    "hatch_open": [
       {
-        "file": "ds9/door_open.wav"
+        "file": "ds9/hatch_open.wav"
       }
     ],
-    "door_close": [
+    "docking_door": [
       {
-        "file": "ds9/door_close.wav"
+        "file": "ds9/docking_door.wav"
+      }
+    ],
+    "phaser_hit": [
+      {
+        "file": "ds9/phaser_hit.wav"
+      }
+    ],
+    "torpedo_travel": [
+      {
+        "file": "ds9/torpedo_travel.wav",
+        "loop": true,
+        "volume": 0.4
+      }
+    ],
+    "hatch_close": [
+      {
+        "file": "ds9/hatch_close.wav"
       }
     ],
     "comm_beep": [
@@ -101,16 +118,23 @@
         "file": "ds9/warp_engage.wav"
       }
     ],
-    "warp_drop": [
+    "warp_disengage": [
       {
-        "file": "ds9/warp_drop.wav"
+        "file": "ds9/warp_disengage.wav"
       }
     ],
-    "engine_hum": [
+    "impulse_loop": [
       {
-        "file": "ds9/engine_hum.wav",
+        "file": "ds9/impulse_loop.wav",
         "loop": true,
-        "volume": 0.4
+        "volume": 0.3
+      }
+    ],
+    "warp_core_hum": [
+      {
+        "file": "ds9/warp_core_hum.wav",
+        "loop": true,
+        "volume": 0.3
       }
     ]
   }
