@@ -1015,6 +1015,16 @@ dump("alert.json", {
     "choices": [{"current": c_, "expect": _ref.alert_choices(c_)} for c_ in ("green", "yellow", "red")],
     "cycle": [{"current": c_, "expect": _ref.alert_next(c_)} for c_ in ("green", "yellow", "red")],
     "commands": [{"level": lv, "expect": _ref.alert_command({"alert.set": _CATALOGUE["alert.set"]}, lv)} for lv in ("green", "yellow", "red")]})
+
+# ---- consent.json: the pack_consent policy (8.8)
+_cons = []
+for _st in ("always", "ask", "never"):
+    for _ev in ("first_use", "first_use_unsigned", "official_signed", "update_minor_same_key", "major_bump", "key_changed", "new_needs_widgets", "invalid_pack"):
+        _cons.append({"name": "%s-%s" % (_st, _ev.replace("_", "-")), "setting": _st, "event": _ev, "expect": _ref.consent_policy(_st, _ev)})
+dump("consent.json", {
+    "description": "Pack consent (spec 8.8). Setting pack_consent = always (DEFAULT) | ask | never. It applies to every kind of pack (layout, theme, sound) that PASSED every other check (origin pinned to the announced Welcome.assets origin, SHA-256 verified, size cap, schema and limits, data only): those checks never depend on the setting. always: apply automatically; a major version bump or a changed signing key from the same game also applies but prints ONE notice line (`notice`: 'Accepted interface pack <id> <version> from <host>'). ask: the prompt of 8.8 (once per pack id/version/key; an official pinned signature and a same-key minor update apply silently). never: refuse every pack, keep the built-ins, no prompt. An invalid pack is never offered or applied under any setting.",
+    "default": "always", "notice_template": "Accepted interface pack {id} {version} from {host}",
+    "notice_example": {"id": "fspace-klingon", "version": "2.0.0", "host": "game.example", "expect": _ref.consent_notice("fspace-klingon", "2.0.0", "game.example")}, "cases": _cons})
 # ---- themes.json: theme-pack parse/limits, selection, fallback, slots, templates, alert recolour, cell geometry (chapter 19)
 _big_poly = {"type": "polygon", "points": [float(i % 50) for i in range(1026)], "fill": "@p"}
 THEMES = {

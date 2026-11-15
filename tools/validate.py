@@ -1083,6 +1083,25 @@ def run_conformance():
             fail("alert command %s" % c_["level"])
         else:
             ok()
+    # consent.json (8.8)
+    cj = load(os.path.join(cdir, "consent.json"))
+    if cj["default"] != "always":
+        fail("consent: the default of pack_consent is always")
+    for c_ in cj["cases"]:
+        got = ref.consent_policy(c_["setting"], c_["event"])
+        if got != c_["expect"]:
+            fail("consent:%s got %r" % (c_["name"], got))
+        elif c_["event"] == "invalid_pack" and got["action"] != "refuse":
+            fail("consent:%s: an invalid pack is never applied" % c_["name"])
+        elif c_["setting"] == "never" and got["action"] != "refuse":
+            fail("consent:%s: never refuses everything" % c_["name"])
+        elif got["notice"] and c_["setting"] != "always":
+            fail("consent:%s: the notice line is only printed under always" % c_["name"])
+        else:
+            ok()
+    ne = cj["notice_example"]
+    if ref.consent_notice(ne["id"], ne["version"], ne["host"]) != ne["expect"]:
+        fail("consent: notice text")
     # themes.json (chapter 19)
     import copy
     tv = load(os.path.join(cdir, "themes.json"))

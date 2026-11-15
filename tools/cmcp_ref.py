@@ -2263,3 +2263,28 @@ def menu_rows(menu, cursor, current):
     """The visible rows of the screen menu (6.14): ONLY the available screens, in order; `current` marks the displayed screen and `highlight`
     the focus cursor (only while the menu area has focus). There are no dim rows and no non-screen rows."""
     return [{"screen": e["screen"], "current": e["screen"] == current, "highlight": i == cursor} for i, e in enumerate(menu)]
+
+
+# ----------------------------------------------------------------------------- pack consent policy (spec 8.8)
+CONSENT_SETTINGS = ("ask", "always", "never")
+CONSENT_EVENTS = ("first_use", "first_use_unsigned", "official_signed", "update_minor_same_key", "major_bump", "key_changed", "new_needs_widgets", "invalid_pack")
+
+
+def consent_policy(setting, event):
+    """8.8: what a client does with a pack that PASSED every check (origin pinned, hash, size, schema, limits). `setting` is pack_consent:
+    always (DEFAULT: accept packs from the game's own origin automatically), ask (prompt as before), never (refuse all, keep the built-ins).
+    Returns {"action": apply|prompt|refuse, "notice": bool}; `notice` = print the one line 'Accepted interface pack <id> <version> from
+    <host>' (only under always, for a major bump or a changed key). An invalid pack is never offered, whatever the setting."""
+    if event == "invalid_pack":
+        return {"action": "refuse", "notice": False}
+    if setting == "never":
+        return {"action": "refuse", "notice": False}
+    if setting == "always":
+        return {"action": "apply", "notice": event in ("major_bump", "key_changed")}
+    if event in ("official_signed", "update_minor_same_key"):
+        return {"action": "apply", "notice": False}
+    return {"action": "prompt", "notice": False}
+
+
+def consent_notice(pack_id, version, host):
+    return "Accepted interface pack %s %s from %s" % (pack_id, version, host)

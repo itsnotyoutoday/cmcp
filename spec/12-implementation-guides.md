@@ -102,5 +102,5 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 | key bindings | cell: Tab on an empty line or F2 enters focus mode on the screen menu (Shift+Tab: last panel), Up/Down/Enter in the menu, F3 LOG toggle, F4 screen off, F5 alert chooser, `[` `]` `1`-`9` secondary aliases; gpu: Alt+M menu, Alt+A alert, Alt+digit / Alt+`[` `]` | rebindable | 6.12-6.15 |
 | `start_collapsed` | bool | off | 6.13.1: begin with the CMCP screen hidden |
 | `era`, sound folder, `bell`, volume | | see 9.8, 10 | chapters 9 and 10 |
-| per-pack consent | ask once per pack | ask | chapter 10 |
+| `pack_consent` | `ask` \| `always` \| `never` | **`always`** | 8.8, 10: accept packs of the game's own origin automatically (still verified), ask first, or refuse all |
 | `dev_force_theme_download` | bool, developer only | **off**, absent from release builds | 19.10: prefer a downloaded theme pack of the selected id over the embedded copy regardless of version |

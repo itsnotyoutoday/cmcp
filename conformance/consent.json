@@ -1,0 +1,229 @@
+{
+ "description": "Pack consent (spec 8.8). Setting pack_consent = always (DEFAULT) | ask | never. It applies to every kind of pack (layout, theme, sound) that PASSED every other check (origin pinned to the announced Welcome.assets origin, SHA-256 verified, size cap, schema and limits, data only): those checks never depend on the setting. always: apply automatically; a major version bump or a changed signing key from the same game also applies but prints ONE notice line (`notice`: 'Accepted interface pack <id> <version> from <host>'). ask: the prompt of 8.8 (once per pack id/version/key; an official pinned signature and a same-key minor update apply silently). never: refuse every pack, keep the built-ins, no prompt. An invalid pack is never offered or applied under any setting.",
+ "default": "always",
+ "notice_template": "Accepted interface pack {id} {version} from {host}",
+ "notice_example": {
+  "id": "fspace-klingon",
+  "version": "2.0.0",
+  "host": "game.example",
+  "expect": "Accepted interface pack fspace-klingon 2.0.0 from game.example"
+ },
+ "cases": [
+  {
+   "name": "always-first-use",
+   "setting": "always",
+   "event": "first_use",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "always-first-use-unsigned",
+   "setting": "always",
+   "event": "first_use_unsigned",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "always-official-signed",
+   "setting": "always",
+   "event": "official_signed",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "always-update-minor-same-key",
+   "setting": "always",
+   "event": "update_minor_same_key",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "always-major-bump",
+   "setting": "always",
+   "event": "major_bump",
+   "expect": {
+    "action": "apply",
+    "notice": true
+   }
+  },
+  {
+   "name": "always-key-changed",
+   "setting": "always",
+   "event": "key_changed",
+   "expect": {
+    "action": "apply",
+    "notice": true
+   }
+  },
+  {
+   "name": "always-new-needs-widgets",
+   "setting": "always",
+   "event": "new_needs_widgets",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "always-invalid-pack",
+   "setting": "always",
+   "event": "invalid_pack",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-first-use",
+   "setting": "ask",
+   "event": "first_use",
+   "expect": {
+    "action": "prompt",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-first-use-unsigned",
+   "setting": "ask",
+   "event": "first_use_unsigned",
+   "expect": {
+    "action": "prompt",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-official-signed",
+   "setting": "ask",
+   "event": "official_signed",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-update-minor-same-key",
+   "setting": "ask",
+   "event": "update_minor_same_key",
+   "expect": {
+    "action": "apply",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-major-bump",
+   "setting": "ask",
+   "event": "major_bump",
+   "expect": {
+    "action": "prompt",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-key-changed",
+   "setting": "ask",
+   "event": "key_changed",
+   "expect": {
+    "action": "prompt",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-new-needs-widgets",
+   "setting": "ask",
+   "event": "new_needs_widgets",
+   "expect": {
+    "action": "prompt",
+    "notice": false
+   }
+  },
+  {
+   "name": "ask-invalid-pack",
+   "setting": "ask",
+   "event": "invalid_pack",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-first-use",
+   "setting": "never",
+   "event": "first_use",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-first-use-unsigned",
+   "setting": "never",
+   "event": "first_use_unsigned",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-official-signed",
+   "setting": "never",
+   "event": "official_signed",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-update-minor-same-key",
+   "setting": "never",
+   "event": "update_minor_same_key",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-major-bump",
+   "setting": "never",
+   "event": "major_bump",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-key-changed",
+   "setting": "never",
+   "event": "key_changed",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-new-needs-widgets",
+   "setting": "never",
+   "event": "new_needs_widgets",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  },
+  {
+   "name": "never-invalid-pack",
+   "setting": "never",
+   "event": "invalid_pack",
+   "expect": {
+    "action": "refuse",
+    "notice": false
+   }
+  }
+ ]
+}
