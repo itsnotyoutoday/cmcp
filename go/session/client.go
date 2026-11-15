@@ -66,7 +66,10 @@ type Config struct {
 	CanSubscribe func(console, pkg string) bool
 	// PrefetchAll announces every pack of Welcome.packs as wanted (default false: only the packs the
 	// active ship, screen or context names, plus sound packs when audio is on; others via WantPack).
-	PrefetchAll bool
+	// ThemeClasses lists the render classes to fetch theme files for (a peer set such as a squatter bridge
+	// serves several); empty means the class of Render.Kind.
+	ThemeClasses []string
+	PrefetchAll  bool
 	// NoContext: do not announce the context stack in Hello (the client implements it; set only to test the
 	// server's console-only path).
 	NoContext bool
@@ -460,9 +463,12 @@ func (c *Client) refreshWanted() {
 }
 
 // WantTheme asks for the announced theme pack with this id (kind "theme"). Call it only when the
-// theme was SELECTED (the player's choice, or the ship's/console's/screen's suggestion with "use the
-// ship's theme" on, spec 19.9): announcing a theme costs nothing and nothing is fetched otherwise.
-// It returns false when no theme pack with that id was announced (use the built-in theme).
+// theme was SELECTED (the player's choice, or the ship's/console's/screen's suggestion in ship mode,
+// spec 19.9): announcing a theme costs nothing and nothing is fetched otherwise. Only the rendition that
+// matches this client's render class (Hello.render.kind) is requested (19.1); a peer set that serves
+// several classes (Config.ThemeClasses, e.g. a squatter bridge) gets each distinct file once. The
+// NotePackWanted PackRef carries the chosen file's sha256/size/url. It returns false when no theme pack
+// with that id was announced, or it has no part for this client's class (use the built-in theme).
 func (c *Client) WantTheme(id string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -470,13 +476,42 @@ func (c *Client) WantTheme(id string) bool {
 		return false
 	}
 	for _, p := range c.welcome.Packs {
-		if p.Kind == "theme" && p.ID == id {
-			c.maybeWant(p)
-			c.dirty()
-			return true
+		if p.Kind != "theme" || p.ID != id {
+			continue
 		}
+		done, any := map[string]bool{}, false
+		for _, cl := range c.themeClasses() {
+			pr, ok := p.ForClass(cl)
+			if !ok {
+				continue
+			}
+			any = true
+			if !done[pr.SHA256] {
+				done[pr.SHA256] = true
+				c.maybeWant(pr)
+			}
+		}
+		if !any {
+			return false
+		}
+		c.dirty()
+		return true
 	}
 	return false
+}
+
+// themeClasses are the render classes this client needs theme files for.
+func (c *Client) themeClasses() []string {
+	if len(c.cfg.ThemeClasses) > 0 {
+		return c.cfg.ThemeClasses
+	}
+	if c.cfg.Render != nil {
+		switch c.cfg.Render.Kind {
+		case "gpu", "cell":
+			return []string{c.cfg.Render.Kind}
+		}
+	}
+	return []string{"gpu", "cell"}
 }
 
 // WantPack asks for a pack announced in Welcome.packs (or the current ship's packs) by id, even

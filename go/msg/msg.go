@@ -691,3 +691,26 @@ func Decode(pkg string, raw json.RawMessage) (any, error) {
 	}
 	return v, nil
 }
+
+// ForClass is the 19.1 rendition rule for a client of render class cls ("gpu" or "cell"): with `renditions`
+// only the matching rendition is used and a class without one yields false; without `renditions` the combined
+// file is fetched. The result is a copy whose sha256/size/inline/url describe the one file to fetch.
+func (p PackRef) ForClass(cls string) (PackRef, bool) {
+	if p.Renditions == nil {
+		return p, p.SHA256 != ""
+	}
+	var e *Rendition
+	switch cls {
+	case "gpu":
+		e = p.Renditions.GPU
+	case "cell":
+		e = p.Renditions.Cell
+	}
+	if e == nil {
+		return PackRef{}, false
+	}
+	q := p
+	q.Renditions = nil
+	q.SHA256, q.Size, q.Inline, q.URL = e.SHA256, e.Size, e.Inline, e.URL
+	return q, true
+}

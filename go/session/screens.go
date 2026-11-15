@@ -43,6 +43,21 @@ type ScreenOption struct {
 	Hint  string
 }
 
+// MenuScreens is what the screen menu shows (6.14): only the AVAILABLE screens, in menu order, the current
+// one marked Active. UI.Screens keeps the full list with the reasons for listings.
+func MenuScreens(all []ScreenOption) []ScreenOption {
+	var out []ScreenOption
+	for _, o := range all {
+		if o.Available {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// MenuScreens returns the available screens of the screen menu.
+func (u UI) MenuScreens() []ScreenOption { return MenuScreens(u.Screens) }
+
 // Screen menu errors.
 var (
 	ErrNoSuchScreen      = errors.New("session: no such screen")
@@ -207,7 +222,8 @@ func (c *Client) screenOptions(shown string) []ScreenOption {
 		seen[e.Screen] = true
 	}
 	extra := func(id, title string) {
-		if id != "" && !seen[id] {
+		// a menu entry is a screen id ("std.helm"), never a pack id ("fspace-std")
+		if _, known := infos[id]; id != "" && !seen[id] && (known || strings.Contains(id, ".")) {
 			seen[id] = true
 			entries = append(entries, MenuEntry{Screen: id, State: StateViewable})
 			if _, ok := infos[id]; !ok {

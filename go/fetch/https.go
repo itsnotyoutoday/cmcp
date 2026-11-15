@@ -64,6 +64,10 @@ type Policy struct {
 	// Welcome; "" disables the equality check only for the caller's own tests). Any other http://
 	// origin is refused exactly as before. Hash, size, timeout, redirect and consent rules are unchanged.
 	DevAllowLoopbackHTTP bool
+
+	// DevForceThemeDownload (default false) is the developer flag dev_force_theme_download: a downloaded theme
+	// pack is preferred over the embedded theme of the same id whatever the versions (theme.Registry.SetForce).
+	DevForceThemeDownload bool
 	// Announced is the assets origin of THIS connection's Cobra.Welcome; the loopback-http exception
 	// applies only to exactly this origin.
 	Announced string

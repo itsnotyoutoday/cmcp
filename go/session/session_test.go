@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -1021,5 +1022,42 @@ func TestScreenCycling(t *testing.T) {
 	}
 	if id, _ := c.PrevScreen(t0); id == "" {
 		t.Error("prev")
+	}
+}
+
+func TestWantThemeFetchesOnlyTheRenditionOfTheRenderClass(t *testing.T) {
+	ref := packRef("frontier", "theme", 9)
+	ref.SHA256, ref.Size = "", 0
+	ref.Renditions = &msg.Renditions{
+		GPU:  &msg.Rendition{SHA256: strings.Repeat("a", 64), Size: 100, Inline: true},
+		Cell: &msg.Rendition{SHA256: strings.Repeat("b", 64), Size: 50, Inline: true},
+	}
+	for _, tc := range []struct {
+		render  *msg.Render
+		classes []string
+		want    int
+		first   string
+	}{
+		{&msg.Render{Kind: "cell"}, nil, 1, strings.Repeat("b", 64)},
+		{&msg.Render{Kind: "gpu"}, nil, 1, strings.Repeat("a", 64)},
+		{&msg.Render{Kind: "gpu"}, []string{"gpu", "cell"}, 2, strings.Repeat("a", 64)},
+	} {
+		c := NewClient(Config{Name: "t", Version: "1", Kind: "gui", Render: tc.render, ThemeClasses: tc.classes})
+		c.TelnetEvent(WillGMCP, t0)
+		recv(c, t0, msg.PkgServer, msg.Server{Proto: []int{1}, Server: "x", Max: 4096})
+		recv(c, t0, msg.PkgWelcome, msg.Welcome{Proto: 1, Session: "s", Packages: []string{}, Commands: []msg.CommandSpec{}, Packs: []msg.PackRef{ref}})
+		c.Drain()
+		if !c.WantTheme("frontier") {
+			t.Fatal("WantTheme")
+		}
+		var got []string
+		for _, n := range c.Drain().Notes {
+			if n.Kind == NotePackWanted {
+				got = append(got, n.PackRef.SHA256)
+			}
+		}
+		if len(got) != tc.want || got[0] != tc.first {
+			t.Errorf("%v %v: wanted %v", tc.render, tc.classes, got)
+		}
 	}
 }
