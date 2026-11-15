@@ -1,0 +1,472 @@
+{
+  "pack": "cmcp-core-sounds",
+  "version": "1.1.0",
+  "license": "CC0-1.0",
+  "sample_rate": 44100,
+  "channels": 1,
+  "bit_depth": 16,
+  "sounds": [
+    {
+      "id": "red_alert",
+      "file": "red_alert.wav",
+      "files": [
+        "red_alert.wav",
+        "red_alert.ogg"
+      ],
+      "duration_ms": 4000,
+      "loop": true,
+      "default_volume": 0.8,
+      "category": "alert",
+      "priority": 9,
+      "description": "Loopable deep two-tone pulse: A2<->D3 (a fourth), 1 s cycle, sine+triangle body with sub, octave and FM bell accents, circular reverb."
+    },
+    {
+      "id": "yellow_alert",
+      "file": "yellow_alert.wav",
+      "files": [
+        "yellow_alert.wav",
+        "yellow_alert.ogg"
+      ],
+      "duration_ms": 3000,
+      "loop": true,
+      "default_volume": 0.6,
+      "category": "alert",
+      "priority": 7,
+      "description": "Loopable gentle pulsing G4 sine tone, one soft swell per second with a bell glint."
+    },
+    {
+      "id": "alert_off",
+      "file": "alert_off.wav",
+      "files": [
+        "alert_off.wav",
+        "alert_off.ogg"
+      ],
+      "duration_ms": 1400,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "alert",
+      "priority": 8,
+      "description": "Stand-down: three descending FM-bell notes (A5, E5, A4) with reverb tail."
+    },
+    {
+      "id": "phaser_fire",
+      "file": "phaser_fire.wav",
+      "files": [
+        "phaser_fire.wav",
+        "phaser_fire.ogg"
+      ],
+      "duration_ms": 750,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "weapon",
+      "priority": 6,
+      "description": "Crisp 'pew': 4600->1100->700 Hz swept sine with FM shimmer, airy noise and a faint doppler tail."
+    },
+    {
+      "id": "phaser_hit",
+      "file": "phaser_hit.wav",
+      "files": [
+        "phaser_hit.wav",
+        "phaser_hit.ogg"
+      ],
+      "duration_ms": 700,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "impact",
+      "priority": 6,
+      "description": "Short sizzle with ringing metallic partials (1870/2930/4210 Hz) and a small thump."
+    },
+    {
+      "id": "torpedo_launch",
+      "file": "torpedo_launch.wav",
+      "files": [
+        "torpedo_launch.wav",
+        "torpedo_launch.ogg"
+      ],
+      "duration_ms": 1800,
+      "loop": false,
+      "default_volume": 0.85,
+      "category": "weapon",
+      "priority": 6,
+      "description": "Deep 'thoom': 95->36 Hz sine thump, rising filtered-noise whoosh, resonant harmonic sweep."
+    },
+    {
+      "id": "torpedo_travel",
+      "file": "torpedo_travel.wav",
+      "files": [
+        "torpedo_travel.wav",
+        "torpedo_travel.ogg"
+      ],
+      "duration_ms": 2000,
+      "loop": true,
+      "default_volume": 0.4,
+      "category": "ambient",
+      "priority": 3,
+      "description": "Loopable gentle 2 Hz throb of detuned low sines (110/113 Hz) over pink-noise bed."
+    },
+    {
+      "id": "torpedo_hit",
+      "file": "torpedo_hit.wav",
+      "files": [
+        "torpedo_hit.wav",
+        "torpedo_hit.ogg"
+      ],
+      "duration_ms": 4000,
+      "loop": false,
+      "default_volume": 1.0,
+      "category": "impact",
+      "priority": 8,
+      "description": "Layered explosion: 78->26 Hz sub boom, mid crack, pink rumble, long reverb."
+    },
+    {
+      "id": "shield_hit",
+      "file": "shield_hit.wav",
+      "files": [
+        "shield_hit.wav",
+        "shield_hit.ogg"
+      ],
+      "duration_ms": 1200,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "impact",
+      "priority": 6,
+      "description": "Resonant 'zzzwang': 2250->1250 Hz pitch drop, inharmonic bell partials, slight downward detune."
+    },
+    {
+      "id": "shield_down",
+      "file": "shield_down.wav",
+      "files": [
+        "shield_down.wav",
+        "shield_down.ogg"
+      ],
+      "duration_ms": 2000,
+      "loop": false,
+      "default_volume": 0.85,
+      "category": "system",
+      "priority": 8,
+      "description": "Smooth falling FM-shimmer energy sweep 1300->85 Hz with fading airy noise."
+    },
+    {
+      "id": "shield_up",
+      "file": "shield_up.wav",
+      "files": [
+        "shield_up.wav",
+        "shield_up.ogg"
+      ],
+      "duration_ms": 1800,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "system",
+      "priority": 7,
+      "description": "Smooth rising FM-shimmer sweep 150->1300 Hz ending with a bell ping."
+    },
+    {
+      "id": "hull_hit",
+      "file": "hull_hit.wav",
+      "files": [
+        "hull_hit.wav",
+        "hull_hit.ogg"
+      ],
+      "duration_ms": 2000,
+      "loop": false,
+      "default_volume": 0.9,
+      "category": "impact",
+      "priority": 7,
+      "description": "Deep metallic impact: 85->38 Hz thump, resonant inharmonic partials on 140 Hz, creak, reverb tail."
+    },
+    {
+      "id": "ship_destroyed",
+      "file": "ship_destroyed.wav",
+      "files": [
+        "ship_destroyed.wav",
+        "ship_destroyed.ogg"
+      ],
+      "duration_ms": 5500,
+      "loop": false,
+      "default_volume": 1.0,
+      "category": "impact",
+      "priority": 9,
+      "description": "Four staggered layered blasts with deep sub, cracks, long rumble and 3 s reverb tail."
+    },
+    {
+      "id": "warp_engage",
+      "file": "warp_engage.wav",
+      "files": [
+        "warp_engage.wav",
+        "warp_engage.ogg"
+      ],
+      "duration_ms": 3000,
+      "loop": false,
+      "default_volume": 0.9,
+      "category": "system",
+      "priority": 7,
+      "description": "Rising swell: accelerating 60->1600 Hz harmonic stack with FM and noise, soft whoomp at 1.7 s."
+    },
+    {
+      "id": "warp_disengage",
+      "file": "warp_disengage.wav",
+      "files": [
+        "warp_disengage.wav",
+        "warp_disengage.ogg"
+      ],
+      "duration_ms": 2600,
+      "loop": false,
+      "default_volume": 0.85,
+      "category": "system",
+      "priority": 7,
+      "description": "Decelerating fall 1300->60 Hz harmonic stack with a soft opening whoomp."
+    },
+    {
+      "id": "impulse_loop",
+      "file": "impulse_loop.wav",
+      "files": [
+        "impulse_loop.wav",
+        "impulse_loop.ogg"
+      ],
+      "duration_ms": 4000,
+      "loop": true,
+      "default_volume": 0.3,
+      "category": "ambient",
+      "priority": 1,
+      "description": "Loopable ship hum: detuned 55/55.5 Hz sines (beating) plus harmonics, pink bed, slow modulation."
+    },
+    {
+      "id": "warp_core_hum",
+      "file": "warp_core_hum.wav",
+      "files": [
+        "warp_core_hum.wav",
+        "warp_core_hum.ogg"
+      ],
+      "duration_ms": 6000,
+      "loop": true,
+      "default_volume": 0.3,
+      "category": "ambient",
+      "priority": 1,
+      "description": "Loopable deep warp-core hum: detuned 48/48.5 Hz stack, 1/3 Hz throb, pink bed."
+    },
+    {
+      "id": "tractor_engage",
+      "file": "tractor_engage.wav",
+      "files": [
+        "tractor_engage.wav",
+        "tractor_engage.ogg"
+      ],
+      "duration_ms": 2000,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "system",
+      "priority": 5,
+      "description": "Smooth low-mid warble tone rising 190->330 Hz with slow growing vibrato."
+    },
+    {
+      "id": "tractor_release",
+      "file": "tractor_release.wav",
+      "files": [
+        "tractor_release.wav",
+        "tractor_release.ogg"
+      ],
+      "duration_ms": 1400,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "system",
+      "priority": 5,
+      "description": "Falling 330->170 Hz warble with fading vibrato."
+    },
+    {
+      "id": "hatch_open",
+      "file": "hatch_open.wav",
+      "files": [
+        "hatch_open.wav",
+        "hatch_open.ogg"
+      ],
+      "duration_ms": 1100,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "system",
+      "priority": 3,
+      "description": "Pneumatic 'tsss' filtered noise, soft double clunk, gentle sine servo glide 300->520 Hz."
+    },
+    {
+      "id": "hatch_close",
+      "file": "hatch_close.wav",
+      "files": [
+        "hatch_close.wav",
+        "hatch_close.ogg"
+      ],
+      "duration_ms": 1000,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "system",
+      "priority": 3,
+      "description": "Servo glide 520->300 Hz, 'tsss', soft double clunk at the end."
+    },
+    {
+      "id": "docking_door",
+      "file": "docking_door.wav",
+      "files": [
+        "docking_door.wav",
+        "docking_door.ogg"
+      ],
+      "duration_ms": 2200,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "system",
+      "priority": 4,
+      "description": "Heavy door: 'tsss', long servo glide 140->260 Hz, low double clunk."
+    },
+    {
+      "id": "comm_beep",
+      "file": "comm_beep.wav",
+      "files": [
+        "comm_beep.wav",
+        "comm_beep.ogg"
+      ],
+      "duration_ms": 1300,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "ui",
+      "priority": 6,
+      "description": "Incoming hail: two rising FM-bell chirp pairs (800->1400, 1150->1900 Hz), the repeat softer."
+    },
+    {
+      "id": "console_click",
+      "file": "console_click.wav",
+      "files": [
+        "console_click.wav",
+        "console_click.ogg"
+      ],
+      "duration_ms": 150,
+      "loop": false,
+      "default_volume": 0.5,
+      "category": "ui",
+      "priority": 2,
+      "description": "Soft rounded click: 1250+1870 Hz sine pair, 12 ms decay."
+    },
+    {
+      "id": "console_error",
+      "file": "console_error.wav",
+      "files": [
+        "console_error.wav",
+        "console_error.ogg"
+      ],
+      "duration_ms": 600,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "ui",
+      "priority": 4,
+      "description": "Dull low 'denied' two-note blip: 220 then 165 Hz, sine+triangle."
+    },
+    {
+      "id": "console_confirm",
+      "file": "console_confirm.wav",
+      "files": [
+        "console_confirm.wav",
+        "console_confirm.ogg"
+      ],
+      "duration_ms": 600,
+      "loop": false,
+      "default_volume": 0.6,
+      "category": "ui",
+      "priority": 3,
+      "description": "Glassy FM two-note confirm: 1320 then 1760 Hz bells."
+    },
+    {
+      "id": "beam_shimmer",
+      "file": "beam_shimmer.wav",
+      "files": [
+        "beam_shimmer.wav",
+        "beam_shimmer.ogg"
+      ],
+      "duration_ms": 3400,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "system",
+      "priority": 5,
+      "description": "Transporter-like: 60 glissandoing sine partials (700-4200 Hz) rising then falling, sparkle pings, chorus, reverb."
+    },
+    {
+      "id": "damage_control_assign",
+      "file": "damage_control_assign.wav",
+      "files": [
+        "damage_control_assign.wav",
+        "damage_control_assign.ogg"
+      ],
+      "duration_ms": 700,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "ui",
+      "priority": 4,
+      "description": "Soft acknowledge: 600->1000 Hz chirp then 1400 Hz bell note."
+    },
+    {
+      "id": "power_up",
+      "file": "power_up.wav",
+      "files": [
+        "power_up.wav",
+        "power_up.ogg"
+      ],
+      "duration_ms": 2400,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "system",
+      "priority": 5,
+      "description": "Smooth rising glide 60->560 Hz with harmonic stack and FM shimmer, ends with soft decay."
+    },
+    {
+      "id": "power_down",
+      "file": "power_down.wav",
+      "files": [
+        "power_down.wav",
+        "power_down.ogg"
+      ],
+      "duration_ms": 2400,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "system",
+      "priority": 5,
+      "description": "Smooth falling glide 600->40 Hz with harmonic stack, fading."
+    },
+    {
+      "id": "proximity_warning",
+      "file": "proximity_warning.wav",
+      "files": [
+        "proximity_warning.wav",
+        "proximity_warning.ogg"
+      ],
+      "duration_ms": 1600,
+      "loop": false,
+      "default_volume": 0.8,
+      "category": "alert",
+      "priority": 8,
+      "description": "Urgent clean pulsing 880 Hz tone, four soft-edged pulses."
+    },
+    {
+      "id": "lock_acquired",
+      "file": "lock_acquired.wav",
+      "files": [
+        "lock_acquired.wav",
+        "lock_acquired.ogg"
+      ],
+      "duration_ms": 1200,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "ui",
+      "priority": 6,
+      "description": "Rising A-major triad of bell pings (880/1109/1319 Hz) then a held soft 1760 Hz tone."
+    },
+    {
+      "id": "lock_lost",
+      "file": "lock_lost.wav",
+      "files": [
+        "lock_lost.wav",
+        "lock_lost.ogg"
+      ],
+      "duration_ms": 1100,
+      "loop": false,
+      "default_volume": 0.7,
+      "category": "ui",
+      "priority": 6,
+      "description": "Four descending soft bell blips (1319/1047/784/587 Hz)."
+    }
+  ]
+}
