@@ -1,0 +1,439 @@
+{
+  "format": 1,
+  "id": "marauder",
+  "kind": "ship",
+  "size_m": 120,
+  "view": "side",
+  "views": {
+    "side": {
+      "viewBox": [
+        0,
+        0,
+        200,
+        80
+      ],
+      "preserveAspect": "xMidYMid meet",
+      "layers": [
+        {
+          "id": "pylons",
+          "shapes": [
+            {
+              "type": "polygon",
+              "points": [
+                92,
+                22,
+                104,
+                22,
+                104,
+                14,
+                92,
+                14
+              ],
+              "fill": "@color.panel",
+              "stroke": {
+                "paint": "@color.dim",
+                "width": 1
+              }
+            },
+            {
+              "type": "polygon",
+              "points": [
+                92,
+                58,
+                104,
+                58,
+                104,
+                66,
+                92,
+                66
+              ],
+              "fill": "@color.panel",
+              "stroke": {
+                "paint": "@color.dim",
+                "width": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "nacelles",
+          "shapes": [
+            {
+              "type": "path",
+              "d": "M 66 6 L 132 6 L 142 14 L 66 14 Z",
+              "zone": "port_nacelle",
+              "fill": {
+                "type": "linear",
+                "x1": 0,
+                "y1": 6,
+                "x2": 0,
+                "y2": 14,
+                "stops": [
+                  [
+                    0,
+                    "#6a7a8c"
+                  ],
+                  [
+                    1,
+                    "#2c3748"
+                  ]
+                ]
+              },
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.5,
+                "join": "round"
+              }
+            },
+            {
+              "type": "path",
+              "d": "M 66 66 L 132 66 L 142 74 L 66 74 Z",
+              "zone": "starboard_nacelle",
+              "fill": {
+                "type": "linear",
+                "x1": 0,
+                "y1": 66,
+                "x2": 0,
+                "y2": 74,
+                "stops": [
+                  [
+                    0,
+                    "#6a7a8c"
+                  ],
+                  [
+                    1,
+                    "#2c3748"
+                  ]
+                ]
+              },
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.5,
+                "join": "round"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hull",
+          "shapes": [
+            {
+              "type": "path",
+              "d": "M 20 40 L 60 22 L 150 28 L 178 40 L 150 52 L 60 58 Z",
+              "zone": "hull",
+              "fill": {
+                "type": "linear",
+                "x1": 0,
+                "y1": 22,
+                "x2": 0,
+                "y2": 58,
+                "stops": [
+                  [
+                    0,
+                    "#8c9db2"
+                  ],
+                  [
+                    1,
+                    "#34404f"
+                  ]
+                ]
+              },
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.5,
+                "join": "round"
+              }
+            },
+            {
+              "type": "ellipse",
+              "cx": 100,
+              "cy": 40,
+              "rx": 34,
+              "ry": 7,
+              "fill": "none",
+              "stroke": {
+                "paint": "@color.dim",
+                "width": 0.8
+              }
+            },
+            {
+              "type": "path",
+              "d": "M 150 34 A 16 6 0 0 1 164 38 L 164 42 A 16 6 0 0 1 150 46 Z",
+              "fill": "@color.accent"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": "hull",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+          "label": "Hull"
+        },
+        {
+          "id": "port_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+          "label": "Port nacelle"
+        },
+        {
+          "id": "starboard_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+          "label": "Starboard nacelle"
+        }
+      ],
+      "glows": [
+        {
+          "id": "engine_p",
+          "x": 66,
+          "y": 10,
+          "r": 12,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        },
+        {
+          "id": "engine_s",
+          "x": 66,
+          "y": 70,
+          "r": 12,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        }
+      ]
+    },
+    "front": {
+      "viewBox": [
+        0,
+        0,
+        80,
+        60
+      ],
+      "preserveAspect": "xMidYMid meet",
+      "layers": [
+        {
+          "id": "all",
+          "shapes": [
+            {
+              "type": "rect",
+              "x": 4,
+              "y": 8,
+              "w": 18,
+              "h": 8,
+              "rx": 3,
+              "zone": "port_nacelle",
+              "fill": "#4c5b70",
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1
+              }
+            },
+            {
+              "type": "rect",
+              "x": 58,
+              "y": 8,
+              "w": 18,
+              "h": 8,
+              "rx": 3,
+              "zone": "starboard_nacelle",
+              "fill": "#4c5b70",
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1
+              }
+            },
+            {
+              "type": "ellipse",
+              "cx": 40,
+              "cy": 32,
+              "rx": 22,
+              "ry": 16,
+              "zone": "hull",
+              "fill": {
+                "type": "linear",
+                "x1": 0,
+                "y1": 16,
+                "x2": 0,
+                "y2": 48,
+                "stops": [
+                  [
+                    0,
+                    "#8c9db2"
+                  ],
+                  [
+                    1,
+                    "#34404f"
+                  ]
+                ]
+              },
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.2
+              }
+            },
+            {
+              "type": "circle",
+              "cx": 40,
+              "cy": 28,
+              "r": 4,
+              "fill": "@color.accent"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": "hull",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+          "label": "Hull"
+        },
+        {
+          "id": "port_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+          "label": "Port nacelle"
+        },
+        {
+          "id": "starboard_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+          "label": "Starboard nacelle"
+        }
+      ],
+      "glows": [
+        {
+          "id": "engine_p",
+          "x": 13,
+          "y": 12,
+          "r": 9,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        },
+        {
+          "id": "engine_s",
+          "x": 67,
+          "y": 12,
+          "r": 9,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        }
+      ]
+    },
+    "top": {
+      "viewBox": [
+        0,
+        0,
+        200,
+        100
+      ],
+      "preserveAspect": "xMidYMid meet",
+      "layers": [
+        {
+          "id": "all",
+          "shapes": [
+            {
+              "type": "path",
+              "d": "M 66 8 L 132 8 L 142 16 L 66 16 Z",
+              "zone": "port_nacelle",
+              "fill": "#4c5b70",
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.2
+              }
+            },
+            {
+              "type": "path",
+              "d": "M 66 84 L 132 84 L 142 92 L 66 92 Z",
+              "zone": "starboard_nacelle",
+              "fill": "#4c5b70",
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.2
+              }
+            },
+            {
+              "type": "path",
+              "d": "M 20 50 L 60 28 L 150 34 L 178 50 L 150 66 L 60 72 Z",
+              "zone": "hull",
+              "fill": {
+                "type": "linear",
+                "x1": 0,
+                "y1": 28,
+                "x2": 0,
+                "y2": 72,
+                "stops": [
+                  [
+                    0,
+                    "#8c9db2"
+                  ],
+                  [
+                    1,
+                    "#34404f"
+                  ]
+                ]
+              },
+              "stroke": {
+                "paint": "@color.accent2",
+                "width": 1.5
+              }
+            },
+            {
+              "type": "circle",
+              "cx": 157,
+              "cy": 50,
+              "r": 5,
+              "fill": "@color.accent"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": "hull",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:hull.cur / @Space.Damage.Stat:hull.max",
+          "label": "Hull"
+        },
+        {
+          "id": "port_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Port_Nacelle.cur / @Space.Damage.Stat:systems.Port_Nacelle.max",
+          "label": "Port nacelle"
+        },
+        {
+          "id": "starboard_nacelle",
+          "color": "@color.alert",
+          "tint": "1 - @Space.Damage.Stat:systems.Starboard_Nacelle.cur / @Space.Damage.Stat:systems.Starboard_Nacelle.max",
+          "label": "Starboard nacelle"
+        }
+      ],
+      "glows": [
+        {
+          "id": "engine_p",
+          "x": 66,
+          "y": 12,
+          "r": 12,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        },
+        {
+          "id": "engine_s",
+          "x": 66,
+          "y": 88,
+          "r": 12,
+          "color": "@color.accent2",
+          "bind": "@Space.Power:groups.6.pct / 100"
+        }
+      ]
+    }
+  },
+  "ansi": [
+    "      \u001b[36m▄▄▄▄▄▄▄▄▄▄\u001b[0m",
+    "  \u001b[36m▄▄▄\u001b[0m\u001b[37m▀▀▀▀▀▀▀▀▀▀▀▀\u001b[36m▄▄\u001b[0m",
+    " \u001b[37m▐████████████████▌\u001b[33m■\u001b[0m",
+    "  \u001b[36m▀▀▀\u001b[0m\u001b[37m▄▄▄▄▄▄▄▄▄▄▄▄\u001b[36m▀▀\u001b[0m",
+    "      \u001b[36m▀▀▀▀▀▀▀▀▀▀\u001b[0m"
+  ]
+}

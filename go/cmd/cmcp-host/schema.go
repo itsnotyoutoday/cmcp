@@ -94,9 +94,9 @@ func (s *schemaSet) Validate(name string, inst any) []string {
 }
 
 type validator struct {
-	s    *schemaSet
-	root any
-	errs []string
+	s     *schemaSet
+	root  any
+	errs  []string
 	depth int
 }
 

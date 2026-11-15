@@ -23,19 +23,19 @@ import (
 // tlsState is the persisted local PKI: a self-signed CA and a server certificate for localhost/127.0.0.1,
 // plus a "rogue" self-signed certificate (a different key, not signed by the CA) for the invalid_tls fault.
 type tlsState struct {
-	Dir        string
-	CAPath     string
-	CertPath   string
-	KeyPath    string
-	RoguePath  string
-	Cert       tls.Certificate
-	Rogue      tls.Certificate
-	CertDER    []byte
-	CADER      []byte
-	Hosts      []string
-	PinCert    string // hex SHA-256 of the server certificate DER
-	PinSPKI    string // base64 SHA-256 of the server SubjectPublicKeyInfo
-	PinCA      string // hex SHA-256 of the CA certificate DER
+	Dir       string
+	CAPath    string
+	CertPath  string
+	KeyPath   string
+	RoguePath string
+	Cert      tls.Certificate
+	Rogue     tls.Certificate
+	CertDER   []byte
+	CADER     []byte
+	Hosts     []string
+	PinCert   string // hex SHA-256 of the server certificate DER
+	PinSPKI   string // base64 SHA-256 of the server SubjectPublicKeyInfo
+	PinCA     string // hex SHA-256 of the CA certificate DER
 }
 
 func defaultStateDir() string {

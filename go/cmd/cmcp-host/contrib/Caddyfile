@@ -1,0 +1,20 @@
+# cmcp-host behind Caddy v2 (Caddyfile). Start the app first, one of:
+#   cmcp-host --mode fcgi --listen 127.0.0.1:9000 --root /path/to/content --origin https://localhost:8443 --base /cmcp/v1
+#   cmcp-host --mode http --listen 127.0.0.1:4480 --root /path/to/content --origin https://localhost:8443 --base /cmcp/v1
+# Trust /path/to/state/ca.pem in the client under test (or use "tls internal" and Caddy's own root CA instead).
+localhost:8443 {
+    tls /path/to/state/server.pem /path/to/state/server.key
+
+    handle /cmcp/v1/* {
+        # FastCGI variant: Caddy sets REQUEST_URI and the HTTP_* variables for the app
+        reverse_proxy 127.0.0.1:9000 {
+            transport fastcgi
+            flush_interval -1
+        }
+    }
+
+    # Plain-HTTP variant (use instead of the block above):
+    # handle /cmcp/v1/* {
+    #     reverse_proxy 127.0.0.1:4480 { flush_interval -1 }
+    # }
+}

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Rebuild the sample content root for cmcp-host from files already in this repository, nothing else:
+#   layout pack     examples/packs/fspace-std/pack.json         -> layout/fspace-std.json
+#   ship sprite     examples/packs/fspace-std/sprites/*.json    -> layout/sprites/
+#   sound pack      assets/sounds/sound-pack.json               -> sounds/sound-pack.json  (made by tools/build_sound_pack.py)
+#   sound files     assets/sounds/*.ogg, *.wav                  -> sounds/
+# Run from anywhere:  sh cmcp/hostroot-sample/build.sh      then:  cmcp-host --root cmcp/hostroot-sample/root
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/.." && pwd)
+out="$here/root"
+rm -rf "$out"
+mkdir -p "$out/layout/sprites" "$out/sounds"
+cp "$repo/examples/packs/fspace-std/pack.json" "$out/layout/fspace-std.json"
+cp "$repo"/examples/packs/fspace-std/sprites/*.json "$out/layout/sprites/"
+cp "$repo/assets/sounds/sound-pack.json" "$out/sounds/sound-pack.json"
+cp "$repo"/assets/sounds/*.ogg "$repo"/assets/sounds/*.wav "$out/sounds/"
+cp "$repo/assets/sounds/LICENSE" "$out/sounds/LICENSE"
+echo "wrote $out"

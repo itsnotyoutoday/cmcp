@@ -488,6 +488,6 @@ func (st *Store) buildSynth() {
 	wsum := sha256hex(wav)
 	st.Synth = append(st.Synth, synth{Mode: "too_large", Blob: &Blob{SHA: wsum, Size: int64(len(wav)), Data: wav, CType: ctWAV, Rel: "(synthetic too_large wav)", Owners: []string{"fault-too-large-sounds"}}})
 	add("too_large", jsonCompact(map[string]any{"format": 1, "id": "fault-too-large-sounds", "version": "1.0.0",
-		"files": map[string]any{"big.wav": map[string]any{"sha256": wsum, "size": len(wav), "format": "wav", "duration_ms": 1000, "source": "generated", "author": "cmcp-host", "license": "CC0-1.0"}},
+		"files":  map[string]any{"big.wav": map[string]any{"sha256": wsum, "size": len(wav), "format": "wav", "duration_ms": 1000, "source": "generated", "author": "cmcp-host", "license": "CC0-1.0"}},
 		"events": map[string]any{"big": []any{map[string]any{"sample": "big.wav"}}}}), "fault-too-large-sounds", kindSounds, true)
 }
