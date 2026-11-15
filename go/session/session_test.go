@@ -855,3 +855,21 @@ func TestTextAltEchoAndRepairPriority(t *testing.T) {
 		t.Error("9 systems accepted")
 	}
 }
+
+func TestThemePacksAreFetchedOnlyWhenSelected(t *testing.T) {
+	cfg := Config{Name: "t", Version: "1", Kind: "gui", PrefetchAll: true}
+	c := NewClient(cfg)
+	c.TelnetEvent(WillGMCP, t0)
+	recv(c, t0, msg.PkgServer, msg.Server{Proto: []int{1}, Server: "x", Max: 4096})
+	th := packRef("klingon", "theme", 9)
+	recv(c, t0, msg.PkgWelcome, msg.Welcome{Proto: 1, Session: "s", Packages: []string{}, Commands: []msg.CommandSpec{}, Packs: []msg.PackRef{th, packRef("fspace-std", "layout", 1)}})
+	if ids := wantedIDs(c.Drain()); len(ids) != 1 || ids[0] != "fspace-std" {
+		t.Errorf("themes must not be prefetched: %v", ids)
+	}
+	if c.WantTheme("nope") || !c.WantTheme("klingon") {
+		t.Fatal("WantTheme")
+	}
+	if ids := wantedIDs(c.Drain()); len(ids) != 1 || ids[0] != "klingon" {
+		t.Errorf("selected theme: %v", ids)
+	}
+}

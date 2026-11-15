@@ -302,7 +302,8 @@
           "enum": [
             "layout",
             "sounds",
-            "art"
+            "art",
+            "theme"
           ]
         },
         "version": {

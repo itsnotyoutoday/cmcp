@@ -24,4 +24,17 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("wrote %s (%d bytes)\n", *out, len(b))
+	themes, err := stdpack.Themes(*root + "/examples/themes")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	_ = os.MkdirAll("theme/builtin", 0o755)
+	for name, tb := range themes {
+		if err := os.WriteFile("theme/builtin/"+name, tb, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
+	fmt.Printf("wrote %d built-in themes\n", len(themes))
 }

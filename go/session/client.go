@@ -418,7 +418,9 @@ func (c *Client) refreshWanted() {
 	}
 	if c.cfg.PrefetchAll {
 		for i := range c.welcome.Packs {
-			c.maybeWant(c.welcome.Packs[i])
+			if c.welcome.Packs[i].Kind != "theme" {
+				c.maybeWant(c.welcome.Packs[i])
+			}
 		}
 		return
 	}
@@ -432,6 +434,9 @@ func (c *Client) refreshWanted() {
 		need[sh.ID] = true
 	}
 	for _, p := range c.welcome.Packs {
+		if p.Kind == "theme" {
+			continue // theme packs are fetched only when selected: WantTheme
+		}
 		if need[p.ID] && p.Kind != "sounds" || (c.audioOn() && p.Kind == "sounds") {
 			c.maybeWant(p)
 		}
@@ -443,6 +448,26 @@ func (c *Client) refreshWanted() {
 			}
 		}
 	}
+}
+
+// WantTheme asks for the announced theme pack with this id (kind "theme"). Call it only when the
+// theme was SELECTED (the player's choice, or the ship's/console's/screen's suggestion with "use the
+// ship's theme" on, spec 19.9): announcing a theme costs nothing and nothing is fetched otherwise.
+// It returns false when no theme pack with that id was announced (use the built-in theme).
+func (c *Client) WantTheme(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.welcome == nil {
+		return false
+	}
+	for _, p := range c.welcome.Packs {
+		if p.Kind == "theme" && p.ID == id {
+			c.maybeWant(p)
+			c.dirty()
+			return true
+		}
+	}
+	return false
 }
 
 // WantPack asks for a pack announced in Welcome.packs (or the current ship's packs) by id, even

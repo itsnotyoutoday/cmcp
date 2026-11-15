@@ -391,6 +391,7 @@
   "documents": {
     "layout-pack": "layout-pack.json",
     "sprite": "sprite.json",
+    "theme-pack": "theme-pack.json",
     "sound-recipe": "sound-recipe.json",
     "sound-pack": "sound-pack.json",
     "era-map": "era-map.json",

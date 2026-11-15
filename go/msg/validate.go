@@ -219,7 +219,7 @@ func validPackRef(p PackRef) error {
 		return fmt.Errorf("pack entry %q invalid", p.ID)
 	}
 	switch p.Kind {
-	case "layout", "sounds", "art":
+	case "layout", "sounds", "art", "theme":
 	default:
 		return fmt.Errorf("pack entry %q: kind %q", p.ID, p.Kind)
 	}

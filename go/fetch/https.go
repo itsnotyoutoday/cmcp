@@ -29,6 +29,7 @@ const (
 	MaxRedirects  = 2
 	MaxLayoutPack = 1 << 20
 	MaxSoundFile  = 2 << 20
+	MaxThemePack  = 256 << 10
 	MaxSoundPack  = 16 << 20
 	DefaultBase   = "/cmcp/v1"
 )
@@ -40,6 +41,7 @@ const (
 	KindLayout = "layout"
 	KindSounds = "sounds"
 	KindArt    = "art"
+	KindTheme  = "theme"  // a theme pack: at most 256 KiB, fetched only when selected (spec 19.1)
 	KindSample = "sample" // one audio file of a sound pack
 )
 
@@ -181,6 +183,8 @@ func capFor(kind string) (limit int, total time.Duration) {
 		return MaxSoundFile, SoundTotal
 	case KindSounds:
 		return MaxSoundPack, PackTotal
+	case KindTheme:
+		return MaxThemePack, PackTotal
 	}
 	return MaxLayoutPack, PackTotal
 }

@@ -427,3 +427,22 @@ func TestCrossOriginIsNotThePacksBusiness(t *testing.T) {
 		t.Error("a pack carrying a URL as an art ref was accepted")
 	}
 }
+
+func TestLayoutPackThemeRef(t *testing.T) {
+	pk := map[string]any{"format": 1, "id": "t", "version": "1.0.0", "needs": map[string]any{"proto": 1},
+		"theme":   map[string]any{"id": "klingon", "version": "1.0.0"},
+		"screens": map[string]any{"s": map[string]any{"title": "S", "root": map[string]any{"widget": "textport"}}}}
+	b, _ := json.Marshal(pk)
+	p, err := Parse(b, Options{})
+	if err != nil || p.Theme == nil || p.Theme.ID != "klingon" || p.Theme.Version != "1.0.0" {
+		t.Fatalf("%v %+v", err, p.Theme)
+	}
+	e, _ := ParseExpr("$t.hull > 50 && $t.power.warp < 10")
+	env := &Env{T: map[string]any{"hull": 80.0, "power": map[string]any{"warp": 5.0}}}
+	if e.Eval(env) != true {
+		t.Error("$t locals")
+	}
+	if e.Eval(&Env{}) != false {
+		t.Error("$t absent must be null/false")
+	}
+}

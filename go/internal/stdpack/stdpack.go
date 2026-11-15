@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 )
 
 // StdScreens are the screens taken from fspace-std; everything else comes from fspace-crew.
@@ -77,4 +78,24 @@ func Build(stdPath, crewPath string) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// Themes returns the seven reference theme packs (examples/themes/*.json) by file name, byte for byte.
+func Themes(themesDir string) (map[string][]byte, error) {
+	ents, err := os.ReadDir(themesDir)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]byte{}
+	for _, e := range ents {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		b, err := os.ReadFile(themesDir + "/" + e.Name())
+		if err != nil {
+			return nil, err
+		}
+		out[e.Name()] = b
+	}
+	return out, nil
 }

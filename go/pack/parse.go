@@ -58,10 +58,19 @@ type Pack struct {
 	Sprites   map[string]*Sprite
 	Scenes    map[string]*Scene
 	SoundPack *SoundPackRef
-	Sounds    json.RawMessage // inline sound map (spec 9.4), nil if absent
-	Raw       []byte          // the exact bytes parsed
-	SHA256    string          // hex SHA-256 of Raw
-	Builtin   bool            // true for the embedded std.* pack
+	// Theme is the theme pack this layout pack was designed for (spec 19.9): a hint with the same
+	// standing as suggest_theme, subject to the player's "use the ship's theme" setting. It forces nothing.
+	Theme   *ThemeRef
+	Sounds  json.RawMessage // inline sound map (spec 9.4), nil if absent
+	Raw     []byte          // the exact bytes parsed
+	SHA256  string          // hex SHA-256 of Raw
+	Builtin bool            // true for the embedded std.* pack
+}
+
+// ThemeRef is a layout pack's reference to a theme pack.
+type ThemeRef struct {
+	ID      string
+	Version string // optional
 }
 
 // Tokens returns a resolver for this pack under the given theme tokens (may be nil).
@@ -190,6 +199,9 @@ func Parse(raw []byte, opt Options) (*Pack, error) {
 		for k, v := range t {
 			p.Tokens[k] = v
 		}
+	}
+	if th, ok := root["theme"].(map[string]any); ok {
+		p.Theme = &ThemeRef{ID: str(th["id"]), Version: str(th["version"])}
 	}
 	if sp, ok := root["sound_pack"].(map[string]any); ok {
 		p.SoundPack = &SoundPackRef{ID: str(sp["id"]), Version: str(sp["version"])}
