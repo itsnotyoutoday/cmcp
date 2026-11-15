@@ -1441,23 +1441,23 @@ def redirect_ok(origin: str, location: str) -> bool:
 # (the screen-off toggle).
 TEXTPORT_MIN = {  # fraction of the stacked height / side width the textport rectangle must reach, per state
     ("stacked", "compact"): 0.20, ("side", "compact"): 0.40,        # the theme's own compact size (needs the animated LOG toggle)
-    ("stacked", "balanced"): 0.45, ("side", "balanced"): 0.60,      # the default setting
-    ("stacked", "large"): 0.60, ("side", "large"): 0.70,
+    ("stacked", "balanced"): 0.35, ("side", "balanced"): 0.50,      # the default setting
+    ("stacked", "large"): 0.50, ("side", "large"): 0.65,
     ("stacked", "expanded"): 0.80, ("side", "expanded"): 0.80,      # the LOG toggle's expanded state
     ("stacked", "off"): 1.0, ("side", "off"): 1.0,
 }
-CELL_COMPACT_MIN_ROWS = 6      # a compact cell textport never shows fewer rows than this (stacked)
+CELL_MIN_ROWS = {"compact": 6, "balanced": 8}   # a cell textport (stacked) never shows fewer rows than this in these states
 TEXTPORT_SETTINGS = ("compact", "balanced", "large")
 
 
 def textport_min(area, layout, state, cls=None):
     """Smallest legal textport extent (height if stacked, width if side), rounded UP to whole units. `cls` is the
-    renderer class: a cell textport in the compact state keeps at least CELL_COMPACT_MIN_ROWS rows."""
+    renderer class: a cell textport keeps at least CELL_MIN_ROWS rows in the compact (6) and balanced (8) states."""
     w, h = area
     frac = TEXTPORT_MIN[(layout, state)]
     n = math.ceil(frac * (h if layout == "stacked" else w) - 1e-9)
-    if cls == "cell" and state == "compact" and layout == "stacked":
-        n = max(n, CELL_COMPACT_MIN_ROWS)
+    if cls == "cell" and layout == "stacked" and state in CELL_MIN_ROWS:
+        n = max(n, CELL_MIN_ROWS[state])
     return n
 
 

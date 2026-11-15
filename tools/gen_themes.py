@@ -10,9 +10,11 @@ import math
 import os
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "themes")
-CONTENT = [240, 100, 1340, 304]           # the area above the textport, gpu scene px
-PORT = [240, 414, 1340, 410]              # 410/900 = 45.6%
-PORT_C = [240, 642, 1340, 182]            # the Lua themes' compact output area (182/900 = 20.2%): the player's "compact" setting
+CH = 399                                  # content height: 100 .. 499
+CONTENT = [240, 100, 1340, CH]            # the area above the textport, gpu scene px
+PORT = [240, 509, 1340, 315]              # balanced (the default): 315/900 = 35%
+PORT_C = [240, 642, 1340, 182]            # compact: the Lua themes' PORT_C height (182/900 = 20.2%; every Lua theme shares it): the player's "compact" setting
+# `large` (50%: 450 px) is not in the pack: the renderer computes it from the same bottom edge
 PORT_X = [240, 100, 1340, 724]            # 724/900 = 80.4%
 NAVSCR = ["std.sensors", "std.power", "std.tactical", "std.damage", "std.operations"]
 
@@ -26,25 +28,25 @@ def nav_items(rows):
 
 
 def slots(variant="std"):
-    return {"picture#0": [240, 100, 520, 304], "plot#0": [770, 100, 304, 304], "data#0": [1084, 100, 496, 170],
-            "controls#0": [1084, 278, 496, 126], "log#0": [1084, 100, 496, 304]} if variant == "std" else \
-           {"picture#0": [240, 100, 440, 304], "plot#0": [690, 100, 380, 304], "data#0": [1080, 100, 500, 170],
-            "controls#0": [1080, 278, 500, 126], "log#0": [1080, 100, 500, 304]}
+    return {"picture#0": [240, 100, 520, CH], "plot#0": [770, 100, 304, CH], "data#0": [1084, 100, 496, 220],
+            "controls#0": [1084, 328, 496, CH - 228], "log#0": [1084, 100, 496, CH]} if variant == "std" else \
+           {"picture#0": [240, 100, 440, CH], "plot#0": [690, 100, 380, CH], "data#0": [1080, 100, 500, 170],
+            "controls#0": [1080, 278, 500, 126], "log#0": [1080, 100, 500, CH]}
 
 
 def arrange(wide=False):
     pw, rw = (440, 380) if wide else (520, 304)
     return {
-        "std.sensors": {"slots": {"viewscreen#0": [240, 100, pw, 304], "radar#0": [240 + pw + 10, 100, rw, 304],
-                                  "table#0": [240 + pw + rw + 20, 100, 1340 - pw - rw - 20, 304]}},
-        "std.tactical": {"slots": {"radar#0": [240, 100, 380, 304], "viewscreen#0": [630, 100, 430, 304],
-                                   "table#0": [1070, 100, 510, 150], "bar-list#0": [1070, 258, 510, 146]}},
-        "std.damage": {"slots": {"schematic#0": [240, 100, 380, 304], "bar-list#0": [630, 100, 450, 304],
-                                 "team-assigner#0": [1090, 100, 490, 304]}},
-        "std.power": {"slots": {"bar-list#0": [240, 100, 500, 304], "slider#0": [750, 100, 330, 150],
-                                "group-picker#0": [1090, 100, 490, 304]}},
-        "std.operations": {"slots": {"table#0": [240, 100, 500, 304], "bar#0": [750, 100, 330, 60],
-                                     "button#0": [750, 170, 330, 60], "viewscreen#0": [1090, 100, 490, 304]}}}
+        "std.sensors": {"slots": {"viewscreen#0": [240, 100, pw, CH], "radar#0": [240 + pw + 10, 100, rw, CH],
+                                  "table#0": [240 + pw + rw + 20, 100, 1340 - pw - rw - 20, CH]}},
+        "std.tactical": {"slots": {"radar#0": [240, 100, 380, CH], "viewscreen#0": [630, 100, 430, CH],
+                                   "table#0": [1070, 100, 510, 190], "bar-list#0": [1070, 298, 510, CH - 198]}},
+        "std.damage": {"slots": {"schematic#0": [240, 100, 380, CH], "bar-list#0": [630, 100, 450, CH],
+                                 "team-assigner#0": [1090, 100, 490, CH]}},
+        "std.power": {"slots": {"bar-list#0": [240, 100, 500, CH], "slider#0": [750, 100, 330, 190],
+                                "group-picker#0": [1090, 100, 490, CH]}},
+        "std.operations": {"slots": {"table#0": [240, 100, 500, CH], "bar#0": [750, 100, 330, 60],
+                                     "button#0": [750, 170, 330, 60], "viewscreen#0": [1090, 100, 490, CH]}}}
 
 
 def widgets(**kw):
@@ -168,7 +170,7 @@ def soft():
 # ------------------------------------------------------------------------------------------------ ops (the bridge wall)
 def ops():
     f = [{"type": "rect", "id": "floor", "x": 0, "y": 850, "w": 1600, "h": 50, "z": -8, "fill": {"type": "linear", "angle": 180, "stops": [[0, "#e8a23a00"], [1, "#e8a23a66"]]}}]
-    glass = [("gA", 20, 100, 210, 740, -3), ("gB", 240, 100, 1340, 304, 0)]
+    glass = [("gA", 20, 100, 210, 740, -3), ("gB", 240, 100, 1340, CH, 0)]
     for id_, x, y, w, h, sk in glass:
         f.append({"type": "rect", "id": id_, "x": x, "y": y, "w": w, "h": h, "r": 12, "skewY": sk, "z": -6, "stroke": "#313a42", "width": 2,
                   "fill": {"type": "linear", "angle": 160, "stops": [[0, "#10161b"], [1, "#04060a"]]}})
@@ -176,7 +178,7 @@ def ops():
                   "fill": {"type": "linear", "angle": 115, "stops": [[0, "#ffffff22"], [0.35, "#ffffff00"], [1, "#ffffff08"]]}})
     for i, (x, w, sk) in enumerate([(236, 1344, 0), (16, 218, 0)]):
         f.append({"type": "rect", "id": "strip%d" % (i + 1), "x": x, "y": 92, "w": w, "h": 3, "fill": "@p", "glow": 0.35})
-    f += [{"type": "rect", "id": "rail1", "x": 240, "y": 408, "w": 1340, "h": 4, "fill": "@x", "opacity": 0.9},
+    f += [{"type": "rect", "id": "rail1", "x": 240, "y": 503, "w": 1340, "h": 4, "fill": "@x", "opacity": 0.9},
           {"type": "rect", "id": "rail2", "x": 240, "y": 836, "w": 1340, "h": 3, "fill": "@s", "opacity": 0.7},
           txt("bh2", 1570, 72, "SD {sd|%.1f}", 26, "@x", "right"),
           txt("bf1", 250, 862, "CONDITION {alert|upper}   HULL {hull|%d}%   CORE {core|%d}%", 22, "@k")]

@@ -1081,7 +1081,7 @@
    "expect": "limits"
   },
   {
-   "name": "port-default-below-45-percent",
+   "name": "port-balanced-below-35-percent",
    "ops": [
     {
      "op": "set",
