@@ -1,5 +1,5 @@
 {
- "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through ALL screens (wrapping), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel (a locked screen stays, the header shows the hint), Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
+ "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through the LISTED screens (wrapping; the menu lists only the screens available to the console, never a locked or non-screen entry), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel, Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
  "menu": {
   "current": "std.operations",
   "items": [
@@ -17,21 +17,11 @@
    },
    {
     "screen": "std.sensors",
-    "label": "SENSORS",
-    "locked": true,
-    "hint": "man science to use"
-   },
-   {
-    "screen": "std.tactical",
-    "label": "TACTICAL",
-    "locked": true,
-    "hint": "man tactical to use"
+    "label": "SENSORS"
    },
    {
     "screen": "std.helm",
-    "label": "HELM",
-    "locked": true,
-    "hint": "man navigation to use"
+    "label": "HELM"
    },
    {
     "screen": "std.engineering",
@@ -86,6 +76,8 @@
     "items": 3
    }
   ],
+  "std.sensors": [],
+  "std.helm": [],
   "std.engineering": []
  },
  "mnemonics": {
@@ -214,7 +206,7 @@
    ]
   },
   {
-   "name": "menu-arrows-move-the-highlight-through-all-screens-and-wrap",
+   "name": "menu-arrows-move-the-highlight-through-the-listed-screens-and-wrap",
    "steps": [
     {
      "key": "tab",
@@ -301,7 +293,7 @@
     {
      "key": "pgdn",
      "expect": [
-      "menu:std.helm"
+      "menu:std.engineering"
      ]
     },
     {
@@ -339,7 +331,7 @@
    ]
   },
   {
-   "name": "enter-on-a-locked-screen-stays-and-the-header-shows-the-hint",
+   "name": "left-and-right-do-nothing-in-the-menu",
    "steps": [
     {
      "key": "tab",
@@ -349,30 +341,17 @@
      ]
     },
     {
-     "key": "end",
+     "key": "left",
      "expect": [
-      "menu:std.engineering"
-     ]
-    },
-    {
-     "key": "up",
-     "expect": [
-      "menu:std.helm"
-     ]
-    },
-    {
-     "key": "enter",
-     "expect": [
-      "denied:man navigation to use"
+      "ignore"
      ],
-     "header": "MENU HELM - locked: man navigation to use"
+     "header": "MENU OPS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
     },
     {
-     "key": "down",
+     "key": "right",
      "expect": [
-      "menu:std.engineering"
-     ],
-     "header": "MENU ENG - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
+      "ignore"
+     ]
     }
    ]
   },
@@ -709,10 +688,10 @@
     {
      "key": "4",
      "expect": [
-      "denied:man science to use",
+      "open:std.sensors",
       "area:menu"
      ],
-     "header": "MENU SENSORS - locked: man science to use"
+     "header": "MENU SENSORS - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line"
     },
     {
      "key": "9",
@@ -723,7 +702,7 @@
    ]
   },
   {
-   "name": "alias-next-skips-locked-screens-and-wraps",
+   "name": "alias-next-and-previous-step-over-the-listed-screens-and-wrap",
    "steps": [
     {
      "key": "tab",
@@ -744,6 +723,20 @@
      "expect": [
       "open:std.damage",
       "area:teams"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.sensors",
+      "area:menu"
+     ]
+    },
+    {
+     "key": "]",
+     "expect": [
+      "open:std.helm",
+      "area:menu"
      ]
     },
     {

@@ -1342,7 +1342,7 @@ class FocusModel:
     """Key handling of the cell renderer (6.12). Focus mode has AREAS in this order: the SCREEN MENU first, then the screen's PANELS;
     the input line is outside. The input line always works: a key is taken by the focus layer only in focus mode.
 
-    menu: {"items": [{screen, label, locked?, hint?}], "current": screen}; screens: {screen: [panel, ...]} where a panel is
+    menu: {"items": [{screen, label}] (the AVAILABLE screens only), "current": screen}; screens: {screen: [panel, ...]} where a panel is
     {id, title, kind: list|table|tabs|buttons|slider, items?}. The model returns action strings the vectors compare, and exposes
     `header` (6.12.2): the line that names the area and lists the keys valid in it."""
 
@@ -1358,7 +1358,6 @@ class FocusModel:
         self.area = "input"                 # "input" | "menu" | a panel id
         self.cursor = next((i for i, it in enumerate(self.items) if it["screen"] == self.screen), 0)
         self.pos = {}                       # per panel: row / tab / button index
-        self.note = None                    # a one-line message that replaces the key list once (a locked screen's hint)
 
     # ---- helpers
     @property
@@ -1380,8 +1379,6 @@ class FocusModel:
         if self.mode == "input":
             return "INPUT - Tab or F2: screen menu   Shift+Tab: last panel"
         if self.area == "menu":
-            if self.note:
-                return "MENU %s - locked: %s" % (self._label(), self.note)
             return "MENU %s - Up/Down choose   Enter open   Home/End ends   Tab next area   Esc input line" % self._label()
         p = self._panel(self.area)
         k = p["kind"]
@@ -1395,26 +1392,15 @@ class FocusModel:
 
     def _go(self, area):
         self.area = area
-        self.note = None
         return "area:" + area
 
-    def _open(self, idx, alias=False):
+    def _open(self, idx):
         it = self.items[idx]
         self.cursor = idx
-        if it.get("locked"):
-            self.note = it["hint"]
-            out = ["denied:" + it["hint"]]
-            if alias and self.area != "menu":          # an alias pressed in a panel: focus goes to the menu so the hint is visible
-                self.area = "menu"
-                out.append("area:menu")
-            return out
         self.screen = it["screen"]
         self.pos = {}
         first = self.panels[0]["id"] if self.panels else "menu"
         return ["open:" + it["screen"], self._go(first)]
-
-    def _unlocked(self):
-        return [i for i, it in enumerate(self.items) if not it.get("locked")]
 
     # ---- keys
     def key(self, k, line_empty=True):
@@ -1429,7 +1415,6 @@ class FocusModel:
                 self.mode = "focus"
                 return ["enter_focus", self._go(self.panels[-1]["id"])]
             return ["input:" + k]
-        self.note = None
         areas = self._areas()
         i = areas.index(self.area)
         if k in ("tab", "f2"):
@@ -1441,12 +1426,11 @@ class FocusModel:
             return ["leave_focus"]
         # secondary aliases, from anywhere in focus mode
         if k in (self.prev_key, self.next_key):
-            ok_ = self._unlocked()
-            cur = ok_.index(self.cursor) if self.cursor in ok_ else 0
-            return self._open(ok_[(cur + (1 if k == self.next_key else -1)) % len(ok_)], True) if ok_ else ["ignore"]
+            n = len(self.items)
+            return self._open((self.cursor + (1 if k == self.next_key else -1)) % n) if n else ["ignore"]
         if len(k) == 1 and k in "123456789":
             n = int(k)
-            return self._open(n - 1, True) if n <= len(self.items) else ["ignore"]
+            return self._open(n - 1) if n <= len(self.items) else ["ignore"]
         if self.area == "menu":
             n = len(self.items)
             moved = {"up": (self.cursor - 1) % n, "down": (self.cursor + 1) % n, "home": 0, "end": n - 1,
@@ -2028,35 +2012,52 @@ def screen_needs(tree):
     return out
 
 
+def _screen_state(console, sid, meta, mapping, permitted, contexts):
+    m = mapping[console]
+    have = set(permitted[console])
+    if meta.get("context_only"):
+        return "context" if sid in contexts else None
+    if sid == m["own"]:
+        return "own"
+    if not set(meta["needs"]) <= have:
+        return None
+    return "alternate" if sid in m["alternates"] else "viewable"
+
+
 def available_screens(console, mapping, catalogue, permitted, console_order, contexts=()):
-    """The screen menu for the manned `console`. Entries (screen id, state, hint):
-    `own` (the console's primary screen), `alternate` (18.2.1), `viewable` (some other screen whose packages the console may
-    subscribe to), `context` (a context-only screen while its context is active), `locked` (needs a package the console may
-    NOT subscribe to: shown dimmed with the hint 'man <console> to use'). Order: own, alternates, the rest in catalogue order.
+    """The screen menu for the manned `console` (6.14): ONLY the screens available to it, nothing else (never a pack id, never a dim entry).
+    Entries (screen id, state): `own` (the console's primary screen), `alternate` (18.2.1; an alternate whose packages the console may not
+    subscribe to is not listed), `viewable` (any other built-in screen whose packages the console may subscribe to), `context` (a
+    context-only screen while its context is active). Order: own, alternates, the rest in catalogue order.
     mapping: {console: {"own": id, "alternates": [ids]}}; catalogue: {id: {"needs": [pkgs], "context_only": bool}};
     permitted: {console: [pkgs]} (the packages each console may subscribe to, Space.Ship.Status implied)."""
-    have = set(permitted[console])
     m = mapping[console]
     order = [m["own"]] + [a for a in m["alternates"] if a != m["own"]] + [i for i in catalogue if i != m["own"] and i not in m["alternates"]]
     out = []
     for sid in order:
-        meta = catalogue[sid]
-        if meta.get("context_only") and sid not in contexts:
-            continue
-        if sid == m["own"]:
-            state = "own"
-        elif sid in m["alternates"]:
-            state = "alternate"
-        elif meta.get("context_only"):
-            state = "context"
-        else:
-            state = "viewable"
-        entry = {"screen": sid, "state": state}
-        if not set(meta["needs"]) <= have and sid != m["own"] and not meta.get("context_only"):
-            who = next((c for c, mm in mapping.items() if mm["own"] == sid), None) or next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
-            entry = {"screen": sid, "state": "locked", "hint": ("man %s to use" % who) if who else "not available"}
-        out.append(entry)
+        st = _screen_state(console, sid, catalogue[sid], mapping, permitted, contexts)
+        if st is not None:
+            out.append({"screen": sid, "state": st})
     return out
+
+
+def screen_directory(console, mapping, catalogue, permitted, console_order, labels, contexts=()):
+    """Discoverability (6.14): EVERY screen with whether the manned console can use it and, if not, which console provides it. Shown on
+    request (`/cmcp screens`, the `consoles` text command), never in the menu. Returns rows {screen, label, available, hint?}."""
+    avail = {e["screen"] for e in available_screens(console, mapping, catalogue, permitted, console_order, contexts)}
+    rows = []
+    for sid, meta in catalogue.items():
+        if sid in avail:
+            rows.append({"screen": sid, "label": labels[sid], "available": True})
+            continue
+        who = next((c for c, mm in mapping.items() if mm["own"] == sid), None) or next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
+        rows.append({"screen": sid, "label": labels[sid], "available": False, "hint": ("man %s to use" % who) if who else "not available"})
+    return rows
+
+
+def directory_lines(rows):
+    """The text the directory prints: one line per screen, `  LABEL  - available` or `  LABEL  - man <console> to use`."""
+    return ["  %-9s - %s" % (r["label"], "available" if r["available"] else r["hint"]) for r in rows]
 
 
 class ScreenView:
@@ -2099,12 +2100,12 @@ class ScreenView:
 
     def man(self, console, own, implicit, needs, menu=None):
         """The manned console (or context screen) changed. Every explicit subscription of the old local view is released; the
-        view resets to the console's own screen UNLESS the player pinned it and it is still unlocked in the new console's menu
+        view resets to the console's own screen UNLESS the player pinned it and it is still in the new console's menu
         (then it stays and acquires what it now needs beyond the new implicit set)."""
         acts = ["unsubscribe:" + p for p in sorted(self.refs)]
         self.refs.clear()
         self.console, self.own = console, own
-        keep = self.pinned and self.view is not None and menu is not None and any(e["screen"] == self.view and e["state"] != "locked" for e in menu)
+        keep = self.pinned and self.view is not None and menu is not None and any(e["screen"] == self.view for e in menu)
         if keep:
             acts += self._acquire(needs.get(self.view, ()), implicit)
             acts.append("show:" + self.view)
@@ -2116,10 +2117,8 @@ class ScreenView:
 
     def select(self, screen, menu, implicit, needs):
         entry = next((e for e in menu if e["screen"] == screen), None)
-        if entry is None:
-            return ["denied:unknown"]
-        if entry["state"] == "locked":
-            return ["denied:locked", "hint:" + entry["hint"]]
+        if entry is None:                                  # not in the menu: never selectable (it is not listed)
+            return ["denied:not_listed"]
         if screen == self.view:
             return []
         acts = self._acquire(needs.get(screen, ()), implicit)           # subscribe first: no gap in the data
@@ -2129,14 +2128,14 @@ class ScreenView:
         return acts
 
     def step(self, delta, menu, implicit, needs):
-        """Previous/next screen among the UNLOCKED entries (wraps)."""
-        ok_ = [e["screen"] for e in menu if e["state"] != "locked"]
+        """Previous/next screen of the menu (wraps)."""
+        ok_ = [e["screen"] for e in menu]
         if not ok_ or self.view not in ok_:
             return []
         return self.select(ok_[(ok_.index(self.view) + delta) % len(ok_)], menu, implicit, needs)
 
     def nth(self, n, menu, implicit, needs):
-        """Digit key n (1-9): the nth entry of the menu (locked entries count, and answer with their hint)."""
+        """Digit key n (1-9): the nth entry of the menu (only available screens are listed, so only they count)."""
         if n < 1 or n > len(menu):
             return []
         return self.select(menu[n - 1]["screen"], menu, implicit, needs)
@@ -2261,6 +2260,6 @@ def alert_command(catalogue, level):
 
 
 def menu_rows(menu, cursor, current):
-    """The visible rows of the screen menu (6.14): EVERY screen of the menu in order; `current` marks the displayed screen, `dim` a locked one
-    (its hint appears in the header on Enter), `highlight` the focus cursor (only while the menu area has focus)."""
-    return [{"screen": e["screen"], "current": e["screen"] == current, "dim": e["state"] == "locked", "highlight": i == cursor} for i, e in enumerate(menu)]
+    """The visible rows of the screen menu (6.14): ONLY the available screens, in order; `current` marks the displayed screen and `highlight`
+    the focus cursor (only while the menu area has focus). There are no dim rows and no non-screen rows."""
+    return [{"screen": e["screen"], "current": e["screen"] == current, "highlight": i == cursor} for i, e in enumerate(menu)]

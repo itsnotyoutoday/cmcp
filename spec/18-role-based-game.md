@@ -42,7 +42,7 @@ Every console has one **primary pack screen** (the reference pack `fspace-crew`:
 | `medical` | medical | `fspace-crew/medical` | `std.medical` | – |
 | `security` | security | `fspace-crew/security` | `std.security` | – |
 
-**Available screens (6.14).** The mapping above is the **start** of a console's screen menu: the player may switch the *displayed* screen (never the manned console) among the console's own screen, its alternates and every other built-in screen whose packages the console may subscribe to; a screen that needs a package the console may not subscribe to is listed **locked** with the hint `man <console> to use`. The packages each console may subscribe to are in 18.3 (`command` also reads `Space.Power.Group`, `Space.Damage.Teams`, `Space.Scan.Report`, `Space.Comms` and `Space.Longrange`, so it can view nearly everything). `conformance/screens.json` has the computed menus of all nine consoles.
+**Available screens (6.14).** The mapping above is the **start** of a console's screen menu: the player may switch the *displayed* screen (never the manned console) among the console's own screen, its alternates and every other built-in screen whose packages the console may subscribe to; a screen that needs a package the console may not subscribe to is **not listed** in the menu (the directory, `/cmcp screens` and the `consoles` text command, lists every screen and which console provides it). The packages each console may subscribe to are in 18.3 (`command` also reads `Space.Power.Group`, `Space.Damage.Teams`, `Space.Scan.Report`, `Space.Comms` and `Space.Longrange`, so it can view nearly everything). `conformance/screens.json` has the computed menus of all nine consoles.
 
 The **context screens** (3.3):
 

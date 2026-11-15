@@ -850,14 +850,13 @@ dump("mnemonics.json", {
         {"name": "case-insensitive", "controls": [{"id": "x", "text": "Fire"}, {"id": "y", "text": "FUEL"}], "expect": {"x": "f", "y": "u"}}]})
 FOCUS_MENU = {"current": "std.operations", "items": [
     {"screen": "std.operations", "label": "OPS"}, {"screen": "std.power", "label": "POWER"}, {"screen": "std.damage", "label": "DAMAGE"},
-    {"screen": "std.sensors", "label": "SENSORS", "locked": True, "hint": "man science to use"}, {"screen": "std.tactical", "label": "TACTICAL", "locked": True, "hint": "man tactical to use"},
-    {"screen": "std.helm", "label": "HELM", "locked": True, "hint": "man navigation to use"}, {"screen": "std.engineering", "label": "ENG"}]}
+    {"screen": "std.sensors", "label": "SENSORS"}, {"screen": "std.helm", "label": "HELM"}, {"screen": "std.engineering", "label": "ENG"}]}
 FOCUS_SCREENS = {
     "std.operations": [{"id": "contacts", "title": "CONTACTS", "kind": "table", "items": 4}, {"id": "scan", "title": "SCAN", "kind": "tabs", "items": 5},
                        {"id": "power", "title": "POWER", "kind": "slider"}, {"id": "actions", "title": "ACTIONS", "kind": "buttons", "items": 3}],
     "std.power": [{"id": "groups", "title": "GROUPS", "kind": "list", "items": 12}, {"id": "set", "title": "SET", "kind": "slider"}],
     "std.damage": [{"id": "teams", "title": "TEAMS", "kind": "list", "items": 3}],
-    "std.engineering": []}
+    "std.sensors": [], "std.helm": [], "std.engineering": []}
 
 
 def _steps(*st):
@@ -871,7 +870,7 @@ H_TABS = "PANEL SCAN - Left/Right tab   Enter open   Tab next area   Shift+Tab b
 H_SLIDER = "PANEL POWER - Left/Right adjust   Tab next area   Shift+Tab back   Esc input line"
 H_BUTTONS = "PANEL ACTIONS - Left/Right button   Enter press   letter presses   Tab next area   Esc input line"
 dump("focus.json", {
-    "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through ALL screens (wrapping), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel (a locked screen stays, the header shows the hint), Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
+    "description": "Keyboard model of the cell renderer (spec 6.12): focus mode has AREAS, the SCREEN MENU first, then the screen's PANELS; the input line is outside. The input line always works. Tab on an EMPTY line (or F2, always) enters focus mode on the MENU; Shift+Tab on an empty line enters on the LAST panel. Tab/Shift+Tab move between areas and wrap. MENU: Up/Down move a visible highlight through the LISTED screens (wrapping; the menu lists only the screens available to the console, never a locked or non-screen entry), Home/End/PgUp/PgDn jump, Enter opens the highlighted screen and moves focus to its FIRST panel, Esc leaves to the input line. PANEL: Up/Down move within lists/tables/tab rows and stop at the ends, Left/Right move between tabs/buttons or adjust sliders, Enter activates, mnemonic letters press. `[` `]` and digits 1-9 are SECONDARY aliases (previous/next/nth screen) from anywhere in focus mode. Esc and any unbound printable key return to the input line (the key is typed). Shift/Alt arrows are never bound. `header` is the exact header/status line after the step (6.12.2): it names the area and lists the keys valid there.",
     "menu": FOCUS_MENU, "screens": FOCUS_SCREENS, "mnemonics": {"hatch": "h", "doors": "d"}, "page": 5,
     "scenarios": [
         {"name": "tab-on-empty-line-lands-on-the-menu", "steps": _steps(("tab", ["enter_focus", "area:menu"], H_MENU("OPS")))},
@@ -880,12 +879,11 @@ dump("focus.json", {
         {"name": "shift-tab-on-an-empty-line-lands-on-the-last-panel", "steps": _steps(("shift_tab", ["enter_focus", "area:actions"], H_BUTTONS))},
         {"name": "tab-cycles-areas-and-wraps", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"], H_TABLE), ("tab", ["area:scan"], H_TABS), ("tab", ["area:power"], H_SLIDER),
                                                               ("tab", ["area:actions"], H_BUTTONS), ("tab", ["area:menu"], H_MENU("OPS")), ("shift_tab", ["area:actions"], H_BUTTONS), ("shift_tab", ["area:power"]))},
-        {"name": "menu-arrows-move-the-highlight-through-all-screens-and-wrap", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("down", ["menu:std.power"], H_MENU("POWER")), ("down", ["menu:std.damage"]),
+        {"name": "menu-arrows-move-the-highlight-through-the-listed-screens-and-wrap", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("down", ["menu:std.power"], H_MENU("POWER")), ("down", ["menu:std.damage"]),
                                                                                               ("down", ["menu:std.sensors"], H_MENU("SENSORS")), ("up", ["menu:std.damage"]), ("up", ["menu:std.power"]), ("up", ["menu:std.operations"]), ("up", ["menu:std.engineering"], H_MENU("ENG")), ("down", ["menu:std.operations"]))},
-        {"name": "menu-home-end-pgup-pgdn", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("home", ["menu:std.operations"]), ("pgdn", ["menu:std.helm"]), ("pgup", ["menu:std.operations"]))},
+        {"name": "menu-home-end-pgup-pgdn", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("home", ["menu:std.operations"]), ("pgdn", ["menu:std.engineering"]), ("pgup", ["menu:std.operations"]))},
         {"name": "enter-opens-the-screen-and-focuses-its-first-panel", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("down", ["menu:std.power"]), ("enter", ["open:std.power", "area:groups"], "PANEL GROUPS - Up/Down row   Enter select   Tab next area   Shift+Tab back   Esc input line"))},
-        {"name": "enter-on-a-locked-screen-stays-and-the-header-shows-the-hint", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("up", ["menu:std.helm"]), ("enter", ["denied:man navigation to use"], "MENU HELM - locked: man navigation to use"),
-                                                                                            ("down", ["menu:std.engineering"], H_MENU("ENG")))},
+        {"name": "left-and-right-do-nothing-in-the-menu", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("left", ["ignore"], H_MENU("OPS")), ("right", ["ignore"]))},
         {"name": "opening-a-screen-without-panels-stays-on-the-menu", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("end", ["menu:std.engineering"]), ("enter", ["open:std.engineering", "area:menu"], H_MENU("ENG")), ("tab", ["area:menu"]))},
         {"name": "esc-steps-out-to-the-input-line-from-the-menu-and-from-a-panel", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("esc", ["leave_focus"], H_IN), ("enter", ["input:enter"]), ("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("esc", ["leave_focus"], H_IN))},
         {"name": "table-rows-stop-at-the-ends", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("up", ["move:0"]), ("down", ["move:1"]), ("end", ["move:3"]), ("down", ["move:3"]), ("pgup", ["move:0"]), ("enter", ["activate:contacts:0"]))},
@@ -893,8 +891,9 @@ dump("focus.json", {
         {"name": "sliders-adjust-with-arrows-and-plus-minus", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("tab", ["area:scan"]), ("tab", ["area:power"]), ("right", ["adjust:+1"]), ("left", ["adjust:-1"]), ("+", ["adjust:+1"]), ("-", ["adjust:-1"]), ("enter", ["ignore"]))},
         {"name": "buttons-move-press-and-mnemonics", "steps": _steps(("shift_tab", ["enter_focus", "area:actions"]), ("right", ["tab:1"]), ("enter", ["activate:actions:1"]), ("h", ["press:hatch"]), ("d", ["press:doors"]))},
         {"name": "bracket-keys-and-digits-are-secondary-aliases-from-anywhere", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("]", ["open:std.power", "area:groups"]), ("[", ["open:std.operations", "area:contacts"]), ("2", ["open:std.power", "area:groups"]),
-                                                                                                  ("4", ["denied:man science to use", "area:menu"], "MENU SENSORS - locked: man science to use"), ("9", ["ignore"]))},
-        {"name": "alias-next-skips-locked-screens-and-wraps", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("]", ["open:std.power", "area:groups"]), ("]", ["open:std.damage", "area:teams"]), ("]", ["open:std.engineering", "area:menu"]), ("]", ["open:std.operations", "area:contacts"]), ("[", ["open:std.engineering", "area:menu"]))},
+                                                                                                  ("4", ["open:std.sensors", "area:menu"], H_MENU("SENSORS")), ("9", ["ignore"]))},
+        {"name": "alias-next-and-previous-step-over-the-listed-screens-and-wrap", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("]", ["open:std.power", "area:groups"]), ("]", ["open:std.damage", "area:teams"]), ("]", ["open:std.sensors", "area:menu"]),
+                                                                                                ("]", ["open:std.helm", "area:menu"]), ("]", ["open:std.engineering", "area:menu"]), ("]", ["open:std.operations", "area:contacts"]), ("[", ["open:std.engineering", "area:menu"]))},
         {"name": "digits-and-brackets-are-typed-in-the-input-line", "steps": _steps(("2", ["input:2"]), ("]", ["input:]"]))},
         {"name": "zero-and-unbound-printable-keys-leave-focus-and-are-typed", "steps": _steps(("tab", ["enter_focus", "area:menu"]), ("0", ["leave_focus", "input:0"]), ("tab", ["enter_focus", "area:menu"]), ("tab", ["area:contacts"]), ("z", ["leave_focus", "input:z"]))},
         {"name": "shift-and-alt-arrows-are-never-bound", "steps": _steps(("shift_up", ["input:shift_up"]), ("tab", ["enter_focus", "area:menu"]), ("shift_up", ["ignore"]), ("alt_left", ["ignore"]))},
@@ -1180,13 +1179,13 @@ SW = []
 for _name, _console, _steps in [
     ("switch-subscribes-only-what-is-missing-then-releases", "command", [{"do": "select", "screen": "std.power"}, {"do": "select", "screen": "std.damage"}, {"do": "select", "screen": "std.command"}]),
     ("shared-packages-stay-while-either-screen-needs-them", "operations", [{"do": "select", "screen": "std.engineering"}, {"do": "select", "screen": "std.power"}]),
-    ("locked-screen-is-refused-with-a-hint", "navigation", [{"do": "select", "screen": "std.tactical"}]),
+    ("a-screen-not-in-the-menu-is-not-selectable", "navigation", [{"do": "select", "screen": "std.tactical"}]),
     ("selecting-the-current-screen-does-nothing", "navigation", [{"do": "select", "screen": "std.helm"}]),
     ("next-and-previous-wrap-over-unlocked-screens", "operations", [{"do": "step", "delta": 1}, {"do": "step", "delta": 1}, {"do": "step", "delta": 1}, {"do": "step", "delta": -1}]),
-    ("digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint", "operations", [{"do": "nth", "n": 2}, {"do": "nth", "n": 4}, {"do": "nth", "n": 99}]),
+    ("digit-keys-pick-the-nth-listed-screen", "operations", [{"do": "nth", "n": 2}, {"do": "nth", "n": 3}, {"do": "nth", "n": 99}]),
     ("reset-to-the-new-consoles-own-screen-and-release", "operations", [{"do": "select", "screen": "std.damage"}, {"do": "man", "console": "navigation"}]),
     ("pinned-view-survives-a-console-change-when-available", "command", [{"do": "select", "screen": "std.damage"}, {"do": "pin"}, {"do": "man", "console": "operations"}]),
-    ("pinned-view-resets-when-locked-on-the-new-console", "command", [{"do": "select", "screen": "std.helm"}, {"do": "pin"}, {"do": "man", "console": "medical"}]),
+    ("pinned-view-resets-when-not-available-on-the-new-console", "command", [{"do": "select", "screen": "std.helm"}, {"do": "pin"}, {"do": "man", "console": "medical"}]),
     ("unpinned-view-resets", "command", [{"do": "select", "screen": "std.helm"}, {"do": "man", "console": "operations"}]),
 ]:
     sv = _ref.ScreenView()
@@ -1211,9 +1210,12 @@ for _name, _console, _steps in [
     SW.append({"name": _name, "console": _console, "start_expect": start, "steps": stepsx})
 _COMMAND_CAT = {c["name"]: c for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "commands.catalogue.json")))}
 dump("screens.json", {
-    "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
+    "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the screen menu per console: ONLY the screens available to it (own, alternates, other viewable screens, context screens while their context is active); screens it cannot use are not listed at all, and the menu never lists a pack id or any non-screen entry. `directory`: what `/cmcp screens` and the `consoles` text command print on request: ALL screens, with `man <console> to use` for the unavailable ones. `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
     "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "implicit": _IMPL, "console_order": _G.CONSOLE_ORDER,
     "menus": _menus, "switching": SW,
+    "labels": dict(_CGLAB := {k: v for k, v in __import__("gen_cells").NAV_NAMES} | {"std.transporter": "TRANSPORT", "std.cargo": "CARGO", "std.away": "AWAY"}),
+    "directory": [{"name": "directory-" + _c, "console": _c, "contexts": [], "expect_rows": _ref.screen_directory(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, _CGLAB),
+                   "expect_lines": _ref.directory_lines(_ref.screen_directory(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, _CGLAB))} for _c in ("navigation", "operations", "command")],
     "menu_rows": [{"name": "operations-menu-highlight-on-the-third", "console": "operations", "current": "std.operations", "cursor": 2, "expect": _ref.menu_rows(_menu("operations"), 2, "std.operations")},
                   {"name": "navigation-menu-shows-locked-screens-dim", "console": "navigation", "current": "std.helm", "cursor": 0, "expect": _ref.menu_rows(_menu("navigation"), 0, "std.helm")}],
     "commands": [{"name": "command-viewing-damage-cannot-assign-teams", "console": "command", "cmd": "dmg.assign", "expect": ["not_available", "man operations"]},

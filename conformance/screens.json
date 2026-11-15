@@ -1,5 +1,5 @@
 {
- "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
+ "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the screen menu per console: ONLY the screens available to it (own, alternates, other viewable screens, context screens while their context is active); screens it cannot use are not listed at all, and the menu never lists a pack id or any non-screen entry. `directory`: what `/cmcp screens` and the `consoles` text command print on request: ALL screens, with `man <console> to use` for the unavailable ones. `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
  "catalogue": {
   "std.operations": {
    "needs": [
@@ -406,11 +406,6 @@
      "state": "own"
     },
     {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
      "screen": "std.power",
      "state": "viewable"
     },
@@ -456,56 +451,6 @@
     {
      "screen": "std.helm",
      "state": "own"
-    },
-    {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -517,56 +462,6 @@
     {
      "screen": "std.tactical",
      "state": "own"
-    },
-    {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -588,43 +483,8 @@
      "state": "alternate"
     },
     {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
      "screen": "std.engineering",
      "state": "viewable"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -642,48 +502,8 @@
      "state": "alternate"
     },
     {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
      "screen": "std.engineering",
      "state": "viewable"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -697,53 +517,8 @@
      "state": "own"
     },
     {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
      "screen": "std.helm",
      "state": "viewable"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -755,56 +530,6 @@
     {
      "screen": "std.communications",
      "state": "own"
-    },
-    {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -816,56 +541,6 @@
     {
      "screen": "std.medical",
      "state": "own"
-    },
-    {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     }
    ]
   },
@@ -877,56 +552,6 @@
     {
      "screen": "std.security",
      "state": "own"
-    },
-    {
-     "screen": "std.operations",
-     "state": "locked",
-     "hint": "man operations to use"
-    },
-    {
-     "screen": "std.power",
-     "state": "locked",
-     "hint": "man engineering to use"
-    },
-    {
-     "screen": "std.damage",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.engineering",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
     }
    ]
   },
@@ -950,43 +575,8 @@
      "state": "alternate"
     },
     {
-     "screen": "std.sensors",
-     "state": "locked",
-     "hint": "man science to use"
-    },
-    {
-     "screen": "std.tactical",
-     "state": "locked",
-     "hint": "man tactical to use"
-    },
-    {
-     "screen": "std.helm",
-     "state": "locked",
-     "hint": "man navigation to use"
-    },
-    {
-     "screen": "std.command",
-     "state": "locked",
-     "hint": "man command to use"
-    },
-    {
      "screen": "std.engineering",
      "state": "viewable"
-    },
-    {
-     "screen": "std.communications",
-     "state": "locked",
-     "hint": "man communications to use"
-    },
-    {
-     "screen": "std.medical",
-     "state": "locked",
-     "hint": "man medical to use"
-    },
-    {
-     "screen": "std.security",
-     "state": "locked",
-     "hint": "man security to use"
     },
     {
      "screen": "std.transporter",
@@ -1061,7 +651,7 @@
    ]
   },
   {
-   "name": "locked-screen-is-refused-with-a-hint",
+   "name": "a-screen-not-in-the-menu-is-not-selectable",
    "console": "navigation",
    "start_expect": [
     "show:std.helm"
@@ -1071,8 +661,7 @@
      "do": "select",
      "screen": "std.tactical",
      "expect": [
-      "denied:locked",
-      "hint:man tactical to use"
+      "denied:not_listed"
      ]
     }
    ]
@@ -1138,7 +727,7 @@
    ]
   },
   {
-   "name": "digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint",
+   "name": "digit-keys-pick-the-nth-listed-screen",
    "console": "operations",
    "start_expect": [
     "show:std.operations"
@@ -1156,10 +745,11 @@
     },
     {
      "do": "nth",
-     "n": 4,
+     "n": 3,
      "expect": [
-      "denied:locked",
-      "hint:man science to use"
+      "unsubscribe:Ship.Log",
+      "unsubscribe:Space.Power.Group",
+      "show:std.damage"
      ]
     },
     {
@@ -1229,7 +819,7 @@
    ]
   },
   {
-   "name": "pinned-view-resets-when-locked-on-the-new-console",
+   "name": "pinned-view-resets-when-not-available-on-the-new-console",
    "console": "command",
    "start_expect": [
     "show:std.command"
@@ -1281,6 +871,330 @@
    ]
   }
  ],
+ "labels": {
+  "std.operations": "OPS",
+  "std.power": "POWER",
+  "std.damage": "DAMAGE",
+  "std.sensors": "SENSORS",
+  "std.tactical": "TACTICAL",
+  "std.helm": "HELM",
+  "std.command": "COMMAND",
+  "std.engineering": "ENG",
+  "std.communications": "COMMS",
+  "std.medical": "MEDICAL",
+  "std.security": "SECURITY",
+  "std.transporter": "TRANSPORT",
+  "std.cargo": "CARGO",
+  "std.away": "AWAY"
+ },
+ "directory": [
+  {
+   "name": "directory-navigation",
+   "console": "navigation",
+   "contexts": [],
+   "expect_rows": [
+    {
+     "screen": "std.operations",
+     "label": "OPS",
+     "available": false,
+     "hint": "man operations to use"
+    },
+    {
+     "screen": "std.power",
+     "label": "POWER",
+     "available": false,
+     "hint": "man engineering to use"
+    },
+    {
+     "screen": "std.damage",
+     "label": "DAMAGE",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.sensors",
+     "label": "SENSORS",
+     "available": false,
+     "hint": "man science to use"
+    },
+    {
+     "screen": "std.tactical",
+     "label": "TACTICAL",
+     "available": false,
+     "hint": "man tactical to use"
+    },
+    {
+     "screen": "std.helm",
+     "label": "HELM",
+     "available": true
+    },
+    {
+     "screen": "std.command",
+     "label": "COMMAND",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.engineering",
+     "label": "ENG",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.communications",
+     "label": "COMMS",
+     "available": false,
+     "hint": "man communications to use"
+    },
+    {
+     "screen": "std.medical",
+     "label": "MEDICAL",
+     "available": false,
+     "hint": "man medical to use"
+    },
+    {
+     "screen": "std.security",
+     "label": "SECURITY",
+     "available": false,
+     "hint": "man security to use"
+    },
+    {
+     "screen": "std.transporter",
+     "label": "TRANSPORT",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.cargo",
+     "label": "CARGO",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.away",
+     "label": "AWAY",
+     "available": false,
+     "hint": "man command to use"
+    }
+   ],
+   "expect_lines": [
+    "  OPS       - man operations to use",
+    "  POWER     - man engineering to use",
+    "  DAMAGE    - man command to use",
+    "  SENSORS   - man science to use",
+    "  TACTICAL  - man tactical to use",
+    "  HELM      - available",
+    "  COMMAND   - man command to use",
+    "  ENG       - man command to use",
+    "  COMMS     - man communications to use",
+    "  MEDICAL   - man medical to use",
+    "  SECURITY  - man security to use",
+    "  TRANSPORT - man command to use",
+    "  CARGO     - man command to use",
+    "  AWAY      - man command to use"
+   ]
+  },
+  {
+   "name": "directory-operations",
+   "console": "operations",
+   "contexts": [],
+   "expect_rows": [
+    {
+     "screen": "std.operations",
+     "label": "OPS",
+     "available": true
+    },
+    {
+     "screen": "std.power",
+     "label": "POWER",
+     "available": true
+    },
+    {
+     "screen": "std.damage",
+     "label": "DAMAGE",
+     "available": true
+    },
+    {
+     "screen": "std.sensors",
+     "label": "SENSORS",
+     "available": false,
+     "hint": "man science to use"
+    },
+    {
+     "screen": "std.tactical",
+     "label": "TACTICAL",
+     "available": false,
+     "hint": "man tactical to use"
+    },
+    {
+     "screen": "std.helm",
+     "label": "HELM",
+     "available": false,
+     "hint": "man navigation to use"
+    },
+    {
+     "screen": "std.command",
+     "label": "COMMAND",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.engineering",
+     "label": "ENG",
+     "available": true
+    },
+    {
+     "screen": "std.communications",
+     "label": "COMMS",
+     "available": false,
+     "hint": "man communications to use"
+    },
+    {
+     "screen": "std.medical",
+     "label": "MEDICAL",
+     "available": false,
+     "hint": "man medical to use"
+    },
+    {
+     "screen": "std.security",
+     "label": "SECURITY",
+     "available": false,
+     "hint": "man security to use"
+    },
+    {
+     "screen": "std.transporter",
+     "label": "TRANSPORT",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.cargo",
+     "label": "CARGO",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.away",
+     "label": "AWAY",
+     "available": false,
+     "hint": "man command to use"
+    }
+   ],
+   "expect_lines": [
+    "  OPS       - available",
+    "  POWER     - available",
+    "  DAMAGE    - available",
+    "  SENSORS   - man science to use",
+    "  TACTICAL  - man tactical to use",
+    "  HELM      - man navigation to use",
+    "  COMMAND   - man command to use",
+    "  ENG       - available",
+    "  COMMS     - man communications to use",
+    "  MEDICAL   - man medical to use",
+    "  SECURITY  - man security to use",
+    "  TRANSPORT - man command to use",
+    "  CARGO     - man command to use",
+    "  AWAY      - man command to use"
+   ]
+  },
+  {
+   "name": "directory-command",
+   "console": "command",
+   "contexts": [],
+   "expect_rows": [
+    {
+     "screen": "std.operations",
+     "label": "OPS",
+     "available": false,
+     "hint": "man operations to use"
+    },
+    {
+     "screen": "std.power",
+     "label": "POWER",
+     "available": true
+    },
+    {
+     "screen": "std.damage",
+     "label": "DAMAGE",
+     "available": true
+    },
+    {
+     "screen": "std.sensors",
+     "label": "SENSORS",
+     "available": true
+    },
+    {
+     "screen": "std.tactical",
+     "label": "TACTICAL",
+     "available": true
+    },
+    {
+     "screen": "std.helm",
+     "label": "HELM",
+     "available": true
+    },
+    {
+     "screen": "std.command",
+     "label": "COMMAND",
+     "available": true
+    },
+    {
+     "screen": "std.engineering",
+     "label": "ENG",
+     "available": true
+    },
+    {
+     "screen": "std.communications",
+     "label": "COMMS",
+     "available": true
+    },
+    {
+     "screen": "std.medical",
+     "label": "MEDICAL",
+     "available": true
+    },
+    {
+     "screen": "std.security",
+     "label": "SECURITY",
+     "available": true
+    },
+    {
+     "screen": "std.transporter",
+     "label": "TRANSPORT",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.cargo",
+     "label": "CARGO",
+     "available": false,
+     "hint": "man command to use"
+    },
+    {
+     "screen": "std.away",
+     "label": "AWAY",
+     "available": false,
+     "hint": "man command to use"
+    }
+   ],
+   "expect_lines": [
+    "  OPS       - man operations to use",
+    "  POWER     - available",
+    "  DAMAGE    - available",
+    "  SENSORS   - available",
+    "  TACTICAL  - available",
+    "  HELM      - available",
+    "  COMMAND   - available",
+    "  ENG       - available",
+    "  COMMS     - available",
+    "  MEDICAL   - available",
+    "  SECURITY  - available",
+    "  TRANSPORT - man command to use",
+    "  CARGO     - man command to use",
+    "  AWAY      - man command to use"
+   ]
+  }
+ ],
  "menu_rows": [
   {
    "name": "operations-menu-highlight-on-the-third",
@@ -1291,67 +1205,21 @@
     {
      "screen": "std.operations",
      "current": true,
-     "dim": false,
      "highlight": false
     },
     {
      "screen": "std.power",
      "current": false,
-     "dim": false,
      "highlight": false
     },
     {
      "screen": "std.damage",
      "current": false,
-     "dim": false,
      "highlight": true
-    },
-    {
-     "screen": "std.sensors",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.tactical",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.helm",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.command",
-     "current": false,
-     "dim": true,
-     "highlight": false
     },
     {
      "screen": "std.engineering",
      "current": false,
-     "dim": false,
-     "highlight": false
-    },
-    {
-     "screen": "std.communications",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.medical",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.security",
-     "current": false,
-     "dim": true,
      "highlight": false
     }
    ]
@@ -1365,68 +1233,7 @@
     {
      "screen": "std.helm",
      "current": true,
-     "dim": false,
      "highlight": true
-    },
-    {
-     "screen": "std.operations",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.power",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.damage",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.sensors",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.tactical",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.command",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.engineering",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.communications",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.medical",
-     "current": false,
-     "dim": true,
-     "highlight": false
-    },
-    {
-     "screen": "std.security",
-     "current": false,
-     "dim": true,
-     "highlight": false
     }
    ]
   }

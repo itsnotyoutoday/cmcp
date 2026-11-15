@@ -945,8 +945,8 @@ def run_conformance():
         got = ref.available_screens(mv["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], mv["contexts"])
         if got != mv["expect"]:
             fail("screens:%s" % mv["name"])
-        elif mv["expect"][0]["state"] != "own" or any(e["state"] == "locked" and "hint" not in e for e in mv["expect"]):
-            fail("screens:%s: own screen first, locked entries carry a hint" % mv["name"])
+        elif mv["expect"][0]["state"] != "own" or any(e["state"] not in ("own", "alternate", "viewable", "context") or not e["screen"].startswith("std.") for e in mv["expect"]):
+            fail("screens:%s: own screen first, only available std.* screens (no locked or non-screen entries)" % mv["name"])
         else:
             ok()
     for sc_ in sj["switching"]:
@@ -975,6 +975,16 @@ def run_conformance():
                 fail("screens:switching:%s step %d got %r" % (sc_["name"], i_ + 1, r))
             else:
                 ok()
+    for c_ in sj["directory"]:
+        rows_ = ref.screen_directory(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], sj["labels"], c_["contexts"])
+        if rows_ != c_["expect_rows"] or ref.directory_lines(rows_) != c_["expect_lines"] or len(rows_) != len(sj["catalogue"]):
+            fail("screens:directory:%s" % c_["name"])
+        else:
+            ok()
+        listed = {r_["screen"] for r_ in rows_ if r_["available"]}
+        menu_ = {e["screen"] for e in ref.available_screens(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], c_["contexts"])}
+        if listed != menu_ or any(not r_["available"] and not r_["hint"].startswith("man ") and r_["hint"] != "not available" for r_ in rows_):
+            fail("screens:directory:%s disagrees with the menu" % c_["name"])
     for c_ in sj["menu_rows"]:
         mn_ = ref.available_screens(c_["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], [])
         if ref.menu_rows(mn_, c_["cursor"], c_["current"]) != c_["expect"] or len(c_["expect"]) != len(mn_):
