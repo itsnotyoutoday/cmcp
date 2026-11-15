@@ -1,6 +1,8 @@
 package session
 
 import (
+	"time"
+
 	"github.com/itsnotyoutoday/cmcp/msg"
 )
 
@@ -72,6 +74,15 @@ type SoundRequest struct {
 	FadeMS int
 }
 
+// StackEntry is one context of the stack as the UI sees it.
+type StackEntry struct {
+	msg.ContextEntry
+	Priority int       // effective priority (explicit or by kind)
+	Expires  time.Time // zero: no ttl
+	Active   bool      // the top entry: it alone decides Screen and Commands
+	arrival  int64
+}
+
 // UI is the model the clients render. It is an immutable snapshot: maps and slices are never
 // modified after UI() returned them (documents are shared persistent structures, see package data).
 type UI struct {
@@ -97,8 +108,16 @@ type UI struct {
 	// Theme suggestions, to be applied only if the player's "use the ship's theme" setting is on (spec 6.6).
 	ShipTheme, ConsoleTheme string
 
+	// Stack is the context stack ordered by priority ascending: the LAST entry is the active one
+	// (spec 3.3). Console and the effective fields below derive from it: Screen, Commands, Readonly,
+	// Title and ConsoleTheme come from the active entry; Subs is the union of the held packages.
+	Stack []StackEntry
+
 	Screen   ScreenRef
 	Commands []string // verbs allowed now (empty when Readonly)
+	// CatalogueComplete is false while parts of a multi-part command catalogue are missing
+	// (Welcome.commands_parts); no command is offered until it is complete (spec 4.8).
+	CatalogueComplete bool
 
 	// Catalogue is Welcome.commands by name; clients build buttons from it, never hard-coding verbs.
 	Catalogue map[string]msg.CommandSpec

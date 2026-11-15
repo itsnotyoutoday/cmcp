@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -56,6 +57,9 @@ type Config struct {
 	// LayerSendsGate: the telnet layer already sends Core.Hello and Core.Supports.Set ["Cobra 1"]
 	// when GMCP turns on (SquatClient's engine does); the Client then does not send them again.
 	LayerSendsGate bool
+	// NoContext: do not announce the context stack in Hello (the client implements it; set only to test the
+	// server's console-only path).
+	NoContext bool
 	// Logf receives diagnostics (frame errors, dropped messages). May be nil.
 	Logf func(format string, args ...any)
 }
@@ -105,13 +109,17 @@ type Client struct {
 	mu  sync.Mutex
 	cfg Config
 
-	state   State
-	gmcpOn  bool
-	proto   int
-	server  *msg.Server
-	welcome *msg.Welcome
-	catalog map[string]msg.CommandSpec
-	maxSend int // server's Cobra.Server.max: bodies we send must stay below
+	state           State
+	gmcpOn          bool
+	proto           int
+	server          *msg.Server
+	welcome         *msg.Welcome
+	catalog         map[string]msg.CommandSpec
+	catalogOrder    []string
+	catalogParts    int
+	catalogGot      map[int]bool
+	catalogComplete bool
+	maxSend         int // server's Cobra.Server.max: bodies we send must stay below
 
 	m          *Model
 	rev        uint64
@@ -307,7 +315,7 @@ func (c *Client) Receive(now time.Time, f frame.Frame) {
 }
 
 func isCMCP(pkg string) bool {
-	return strings.HasPrefix(pkg, "Cobra.") || strings.HasPrefix(pkg, "Space.") || strings.HasPrefix(pkg, "Sound.")
+	return strings.HasPrefix(pkg, "Cobra.") || strings.HasPrefix(pkg, "Sound.") || msg.IsData(pkg) || pkg == msg.PkgScanReport
 }
 
 func (c *Client) hello() msg.Hello {
@@ -320,6 +328,7 @@ func (c *Client) hello() msg.Hello {
 		Theme:   c.cfg.Theme,
 		Audio:   c.cfg.Audio,
 		Peers:   c.cfg.Peers,
+		Context: !c.cfg.NoContext,
 	}
 	if c.cfg.MaxBody != 0 {
 		h.Max = frame.ClampMax(c.cfg.MaxBody)
@@ -373,9 +382,14 @@ func (c *Client) onWelcome(now time.Time, w *msg.Welcome) {
 	}
 	c.welcome = w
 	c.catalog = make(map[string]msg.CommandSpec, len(w.Commands))
+	c.catalogOrder = nil
+	c.catalogGot = map[int]bool{}
 	for _, cs := range w.Commands {
 		c.catalog[cs.Name] = cs
+		c.catalogOrder = append(c.catalogOrder, cs.Name)
 	}
+	c.catalogParts = w.CommandsParts
+	c.catalogComplete = w.CommandsParts <= 1
 	first := c.state != StateReady
 	c.setState(StateReady)
 	c.note(Note{Kind: NoteReady})
@@ -406,13 +420,16 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 	switch m := v.(type) {
 	case *msg.Console:
 		c.onConsole(now, m)
+	case *msg.Context:
+		c.applyActions(c.m.OnContext(m, now))
+		c.note(Note{Kind: NoteConsole})
+		c.dirty()
+	case *msg.Commands:
+		c.onCommands(m)
 	case *msg.Data:
 		c.onData(now, pkg, m)
 	case *msg.Subscribed:
-		dropped := c.m.SetGranted(m.Subs)
-		for _, d := range dropped {
-			c.note(Note{Kind: NoteData, Pkg: d})
-		}
+		c.applyActions(c.m.SetGranted(m.Subs))
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
 	case *msg.Reply:
@@ -460,10 +477,21 @@ func (c *Client) onSoundPlay(now time.Time, m *msg.SoundPlay) {
 }
 
 func (c *Client) onConsole(now time.Time, m *msg.Console) {
-	acts := c.m.OnConsole(m)
+	acts := c.m.OnConsole(m, now)
 	if len(acts) == 1 && acts[0] == ActIgnoreOldConsole {
 		return
 	}
+	c.applyActions(acts)
+	if m.Ship.Pack != nil {
+		c.wantShipPack(m)
+	}
+	c.note(Note{Kind: NoteConsole})
+	c.dirty()
+}
+
+// applyActions turns model actions into client-side effects: a ship reset clears everything tied to
+// the old ship, a dropped package becomes a data note.
+func (c *Client) applyActions(acts []string) {
 	for _, a := range acts {
 		switch {
 		case a == ActResetShip:
@@ -482,10 +510,30 @@ func (c *Client) onConsole(now time.Time, m *msg.Console) {
 			c.note(Note{Kind: NoteData, Pkg: strings.TrimPrefix(a, ActDropState)})
 		}
 	}
-	if m.Ship.Pack != nil {
-		c.wantShipPack(m)
+}
+
+// onCommands merges part 2..n of a multi-part catalogue (spec 4.8). No command is offered until
+// every part has arrived.
+func (c *Client) onCommands(m *msg.Commands) {
+	if c.welcome == nil || c.catalogComplete {
+		return
 	}
-	c.note(Note{Kind: NoteConsole})
+	if m.Parts != c.catalogParts && c.catalogParts != 0 {
+		c.logf("cmcp: Cobra.Commands parts changed from %d to %d", c.catalogParts, m.Parts)
+		return
+	}
+	c.catalogParts = m.Parts
+	if c.catalogGot[m.Part] {
+		return
+	}
+	c.catalogGot[m.Part] = true
+	for _, cs := range m.Commands {
+		c.catalog[cs.Name] = cs
+		c.catalogOrder = append(c.catalogOrder, cs.Name)
+	}
+	if len(c.catalogGot) >= c.catalogParts-1 {
+		c.catalogComplete = true
+	}
 	c.dirty()
 }
 
@@ -557,6 +605,11 @@ func (c *Client) Tick(now time.Time) {
 	if c.state != StateReady {
 		return
 	}
+	if acts := c.m.OnTick(now); len(acts) > 0 {
+		c.applyActions(acts)
+		c.note(Note{Kind: NoteConsole})
+		c.dirty()
+	}
 	for _, r := range c.m.Store().Due(now) {
 		c.send(msg.PkgResync, r)
 	}
@@ -595,10 +648,7 @@ func (c *Client) Subscribe(now time.Time, subs ...msg.SubSpec) error {
 		max = c.welcome.Limits.MaxSubs
 	}
 	total := map[string]bool{}
-	for _, s := range c.m.implicit {
-		total[s.Pkg] = true
-	}
-	for p := range c.m.explicit {
+	for p := range c.m.Refcounts() {
 		total[p] = true
 	}
 	for _, s := range subs {
@@ -625,9 +675,7 @@ func (c *Client) Unsubscribe(now time.Time, pkgs ...string) error {
 	if c.state != StateReady {
 		return ErrNotReady
 	}
-	for _, d := range c.m.RemoveExplicit(pkgs) {
-		c.note(Note{Kind: NoteData, Pkg: d})
-	}
+	c.applyActions(c.m.RemoveExplicit(pkgs))
 	c.send(msg.PkgUnsubscribe, msg.Unsubscribe{Pkgs: pkgs})
 	c.dirty()
 	return nil
@@ -705,10 +753,10 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	if !ok {
 		return Ticket{}, ErrUnknownVerb
 	}
-	if !c.m.CanSend(name) {
+	if !c.catalogComplete || !c.m.CanSend(name) {
 		return Ticket{}, ErrNotAllowed
 	}
-	norm, err := ValidateArgs(spec, args, c.m.Store().Doc(msg.PkgContacts))
+	norm, err := ValidateArgs(spec, args, CIDsFromContacts(c.m.Store().Doc(msg.PkgContacts)))
 	if err != nil {
 		return Ticket{}, err
 	}
@@ -790,14 +838,15 @@ func (c *Client) UI() *UI {
 	if c.snap != nil && len(c.out.Sounds) == 0 {
 		return c.snap
 	}
+	act := c.m.ActiveEntry()
 	u := &UI{
 		Rev: c.rev, Generation: c.generation, State: c.state, Proto: c.proto,
 		Server: c.server, Welcome: c.welcome,
-		Ship: c.m.shipInfo, HaveShip: c.m.have, Console: c.m.console, ConsoleRev: c.m.rev,
-		Reason: c.m.reason, Readonly: c.m.readonly, AI: c.m.ai, Title: c.m.title,
-		ShipTheme: c.m.shipInfo.Theme, ConsoleTheme: c.m.conTheme,
+		Ship: c.m.shipInfo, HaveShip: c.m.have, Console: c.m.consoleRef(), ConsoleRev: c.m.rev,
+		Reason: c.m.reason, AI: c.m.ai, ShipTheme: c.m.shipInfo.Theme,
+		Stack:     c.m.StackSnapshot(),
 		Screen:    c.m.ResolveScreen(func(id string) bool { return c.avail[id] }),
-		Catalogue: c.catalog, Alert: c.alert,
+		Catalogue: c.catalog, CatalogueComplete: c.catalogComplete, Alert: c.alert,
 		Docs: c.m.Store().Docs(), Seqs: map[string]int64{},
 		Events:  append([]msg.Event(nil), c.events...),
 		Sounds:  append([]SoundRequest(nil), c.out.Sounds...),
@@ -808,12 +857,14 @@ func (c *Client) UI() *UI {
 			u.Seqs[p] = info.Last
 		}
 	}
-	if !c.m.readonly && c.m.console != nil {
-		if c.m.commands != nil {
-			u.Commands = append([]string(nil), c.m.commands...)
-		} else {
-			for n := range c.catalog {
-				u.Commands = append(u.Commands, n)
+	if act != nil {
+		u.Title, u.ConsoleTheme = act.Title, act.Theme
+		u.Readonly = act.Readonly || c.m.ai
+		if !u.Readonly && c.catalogComplete {
+			if act.Commands != nil {
+				u.Commands = append([]string(nil), act.Commands...)
+			} else {
+				u.Commands = append([]string(nil), c.catalogOrder...)
 			}
 		}
 	}
@@ -827,12 +878,26 @@ func (c *Client) UI() *UI {
 func (c *Client) subs() []Sub {
 	var out []Sub
 	seen := map[string]bool{}
-	for _, s := range c.m.implicit {
-		out = append(out, Sub{Pkg: s.Pkg, RateMS: s.RateMS, Source: "console", OK: true})
-		seen[s.Pkg] = true
+	for _, e := range c.m.StackSnapshot() {
+		src := "context"
+		if e.Key == "console" {
+			src = "console"
+		}
+		for _, sp := range e.Subscribe {
+			if !seen[sp.Pkg] {
+				out = append(out, Sub{Pkg: sp.Pkg, RateMS: sp.RateMS, Source: src, OK: true})
+				seen[sp.Pkg] = true
+			}
+		}
 	}
-	for p, s := range c.m.explicit {
+	var ex []string
+	for p := range c.m.explicit {
+		ex = append(ex, p)
+	}
+	sort.Strings(ex)
+	for _, p := range ex {
 		if !seen[p] {
+			s := c.m.explicit[p]
 			sub := Sub{Pkg: p, RateMS: s.RateMS, Source: "client", OK: true}
 			if g, ok := c.m.granted[p]; ok {
 				sub.OK, sub.Err = g.OK, g.Err

@@ -104,6 +104,37 @@ func Validate(v any) error {
 			}
 		}
 		return nil
+	case *Commands:
+		return need(m.Part >= 2 && m.Parts >= m.Part && m.Parts <= 16, "part/parts invalid")
+	case *Context:
+		if m.Rev < 1 || m.Ship.ID == "" || m.Ship.Epoch < 1 {
+			return errors.New("rev and ship required")
+		}
+		switch m.Op {
+		case "push":
+			if m.Context == nil {
+				return errors.New("push needs a context")
+			}
+			return validContextEntry(m.Context)
+		case "pop":
+			return need(m.Key != "" && m.Ctx >= 1, "pop needs key and ctx")
+		case "clear":
+			return nil
+		case "set":
+			if m.Stack == nil {
+				return errors.New("set needs a stack")
+			}
+			if len(m.Stack) > 16 {
+				return errors.New("stack over 16 entries")
+			}
+			for i := range m.Stack {
+				if err := validContextEntry(&m.Stack[i]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		return fmt.Errorf("op %q", m.Op)
 	case *Subscribe:
 		if len(m.Subs) == 0 {
 			return errors.New("subs: need at least one")
@@ -200,3 +231,31 @@ func validPackRef(p PackRef) error {
 
 // ValidatePackRef validates a pack entry (used by session and fetch).
 func ValidatePackRef(p PackRef) error { return validPackRef(p) }
+
+var reCtxKey = regexp.MustCompile(`^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$`)
+
+func validContextEntry(e *ContextEntry) error {
+	if len(e.Key) > 64 || !reCtxKey.MatchString(e.Key) || e.Ctx < 1 || e.ID == "" || !reID.MatchString(e.ID) {
+		return fmt.Errorf("context entry %q malformed", e.Key)
+	}
+	switch e.Kind {
+	case "console", "room", "away", "dock", "event":
+	default:
+		return fmt.Errorf("context kind %q", e.Kind)
+	}
+	if !ValidScreenID(e.Screen) {
+		return fmt.Errorf("context screen %q", e.Screen)
+	}
+	if e.Priority != nil && (*e.Priority < 0 || *e.Priority > 200) {
+		return errors.New("priority out of range")
+	}
+	if e.TTLS < 0 || e.TTLS > 86400 {
+		return errors.New("ttl_s out of range")
+	}
+	for _, s := range e.Subscribe {
+		if !frame.ValidPackage(s.Pkg) {
+			return fmt.Errorf("subscribe pkg %q", s.Pkg)
+		}
+	}
+	return nil
+}

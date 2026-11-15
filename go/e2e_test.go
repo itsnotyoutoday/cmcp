@@ -20,8 +20,9 @@ type game struct {
 	ran     []string
 }
 
-func (g *game) ShipEpoch() (int, bool, bool)  { return g.epoch, true, g.ai }
-func (g *game) ConsoleFor() (string, bool)    { return g.console, false }
+func (g *game) Player() session.Player {
+	return session.Player{Epoch: g.epoch, Aboard: true, AI: g.ai, Held: []string{g.console}}
+}
 func (g *game) Permitted(string) bool         { return true }
 func (g *game) CanSubscribe(p string) bool    { return p != "Space.Weapons" }
 func (g *game) Snapshot(p string) (any, bool) { d, ok := g.docs[p]; return d, ok }

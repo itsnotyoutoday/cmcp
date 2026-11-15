@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ func init() {
 	register("expr.json", runExpr)
 	register("seq.json", runScenarios)
 	register("scenarios.json", runScenarios)
+	register("contexts.json", runScenarios)
 	register("handshake.json", runHandshake)
 }
 
@@ -153,13 +155,17 @@ func runExpr(root string, raw []byte, rep *Report) {
 }
 
 type step struct {
-	Msg       []json.RawMessage `json:"msg"`
-	Expect    []string          `json:"expect"`
-	State     map[string]any    `json:"state"`
-	CanSend   map[string]bool   `json:"can_send"`
-	Stack     []string          `json:"stack"`
-	Active    *string           `json:"active"`
-	Refcounts map[string]int    `json:"refcounts"`
+	Msg         []json.RawMessage `json:"msg"`
+	Advance     *float64          `json:"advance"`
+	Subscribe   []string          `json:"subscribe"`
+	Unsubscribe []string          `json:"unsubscribe"`
+	Disconnect  bool              `json:"disconnect"`
+	Expect      []string          `json:"expect"`
+	State       map[string]any    `json:"state"`
+	CanSend     map[string]bool   `json:"can_send"`
+	Stack       *[]string         `json:"stack"`
+	Active      *string           `json:"active"`
+	Refcounts   map[string]int    `json:"refcounts"`
 }
 
 func runScenarios(root string, raw []byte, rep *Report) {
@@ -173,52 +179,84 @@ func runScenarios(root string, raw []byte, rep *Report) {
 		rep.Fail("parse", "%v", err)
 		return
 	}
-	now := time.Unix(1_000_000, 0)
 	for _, sc := range f.Scenarios {
+		now := time.Unix(1_000_000, 0)
 		m := session.NewModel()
 		ok := true
+		failf := func(label, format string, a ...any) { rep.Fail(label, format, a...); ok = false }
 		for i, st := range sc.Steps {
-			label := sc.Name + " step " + string(rune('1'+i))
-			if len(st.Msg) != 2 {
-				continue
-			}
-			var pkg string
-			_ = json.Unmarshal(st.Msg[0], &pkg)
+			label := fmt.Sprintf("%s step %d", sc.Name, i+1)
 			var acts []string
-			if pkg == msg.PkgConsole {
+			have := false
+			switch {
+			case len(st.Msg) == 2:
+				have = true
+				var pkg string
+				_ = json.Unmarshal(st.Msg[0], &pkg)
 				v, err := msg.Decode(pkg, st.Msg[1])
-				if err != nil {
-					rep.Fail(label, "%v", err)
-					ok = false
+				if err != nil || v == nil {
+					failf(label, "decode %s: %v", pkg, err)
 					continue
 				}
-				acts = m.OnConsole(v.(*msg.Console))
-			} else if msg.IsData(pkg) {
-				v, err := msg.Decode(pkg, st.Msg[1])
-				if err != nil {
-					rep.Fail(label, "%v", err)
-					ok = false
-					continue
+				switch pkg {
+				case msg.PkgConsole:
+					acts = m.OnConsole(v.(*msg.Console), now)
+				case msg.PkgContext:
+					acts = m.OnContext(v.(*msg.Context), now)
+				default:
+					r := m.OnData(pkg, v.(*msg.Data), now)
+					for _, a := range r.Actions {
+						acts = append(acts, string(a))
+					}
 				}
-				r := m.OnData(pkg, v.(*msg.Data), now)
-				for _, a := range r.Actions {
-					acts = append(acts, string(a))
+			case st.Advance != nil:
+				have = true
+				now = now.Add(time.Duration(*st.Advance * float64(time.Second)))
+				acts = m.OnTick(now)
+			case st.Subscribe != nil:
+				have = true
+				var subs []msg.SubSpec
+				for _, p := range st.Subscribe {
+					subs = append(subs, msg.SubSpec{Pkg: p})
 				}
+				m.AddExplicit(subs)
+			case st.Unsubscribe != nil:
+				have = true
+				acts = m.RemoveExplicit(st.Unsubscribe)
+			case st.Disconnect:
+				have = true
+				acts = m.Disconnect()
 			}
-			if strings.Join(acts, ",") != strings.Join(st.Expect, ",") {
-				rep.Fail(label, "actions %v, want %v", acts, st.Expect)
-				ok = false
+			if have && st.Expect != nil || have && len(acts) > 0 {
+				if strings.Join(acts, ",") != strings.Join(st.Expect, ",") {
+					failf(label, "actions %v, want %v", acts, st.Expect)
+				}
 			}
 			for k, want := range st.State {
 				if !data.Equal(m.Store().Doc(k), want) {
-					rep.Fail(label, "state[%s] = %v, want %v", k, m.Store().Doc(k), want)
-					ok = false
+					failf(label, "state[%s] = %v, want %v", k, m.Store().Doc(k), want)
 				}
 			}
 			for cmd, want := range st.CanSend {
 				if m.CanSend(cmd) != want {
-					rep.Fail(label, "can_send(%s) should be %v", cmd, want)
-					ok = false
+					failf(label, "can_send(%s) should be %v", cmd, want)
+				}
+			}
+			if st.Stack != nil && strings.Join(m.StackKeys(), ",") != strings.Join(*st.Stack, ",") {
+				failf(label, "stack %v, want %v", m.StackKeys(), *st.Stack)
+			}
+			if st.Active != nil && m.ActiveScreen() != *st.Active {
+				failf(label, "active %q, want %q", m.ActiveScreen(), *st.Active)
+			}
+			if st.Refcounts != nil {
+				got := m.Refcounts()
+				for k, v := range got {
+					if v == 0 {
+						delete(got, k)
+					}
+				}
+				if fmt.Sprint(got) != fmt.Sprint(st.Refcounts) {
+					failf(label, "refcounts %v, want %v", got, st.Refcounts)
 				}
 			}
 		}

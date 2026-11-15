@@ -28,11 +28,9 @@ const OfferTimeout = 10 * time.Second
 // CobraMUSH implement their own side in Python and C; this interface exists so the reference
 // behaviour of spec 4.3 is executable in Go tests and in the squatter.
 type Game interface {
-	// ShipEpoch returns the epoch of the player's ship, whether the player is aboard, and the AI flag.
-	ShipEpoch() (epoch int, aboard, ai bool)
-	// ConsoleFor reports the console the player mans ("" = none) and whether it is read-only
-	// because another player took it.
-	ConsoleFor() (id string, taken bool)
+	// Player returns the commanding player's ship, console and context state (Ready is set by the
+	// server). A Backend with no notion of ships returns Player{Aboard: true, Epoch: 1}.
+	Player() Player
 	// Permitted applies flags and locks (step 7 of 4.3).
 	Permitted(cmd string) bool
 	// CanSubscribe reports whether the current console may subscribe to pkg (spec 5.3).
@@ -190,11 +188,17 @@ func (s *Server) Receive(now time.Time, f frame.Frame) {
 	if s.state == SrvOff || !strings.HasPrefix(f.Package, "Cobra.") {
 		return
 	}
+	if f.Package == msg.PkgCmd {
+		var c *msg.Cmd
+		if v, err := msg.Decode(f.Package, f.Payload); err == nil {
+			c = v.(*msg.Cmd)
+		}
+		s.onCmd(now, f.Payload, c)
+		return
+	}
 	v, err := msg.Decode(f.Package, f.Payload)
 	if err != nil {
 		if f.Package == msg.PkgHello {
-			s.send(msg.PkgError, msg.Error{Code: msg.ErrBadRequest})
-		} else if f.Package == msg.PkgCmd {
 			s.send(msg.PkgError, msg.Error{Code: msg.ErrBadRequest})
 		}
 		return
@@ -204,8 +208,6 @@ func (s *Server) Receive(now time.Time, f frame.Frame) {
 		s.onHello(now, m)
 	case *msg.Bye:
 		s.state = SrvClosed
-	case *msg.Cmd:
-		s.onCmd(now, m)
 	case *msg.Subscribe:
 		s.onSubscribe(now, m)
 	case *msg.Unsubscribe:
@@ -295,72 +297,46 @@ func (s *Server) reply(now time.Time, r msg.Reply) {
 	s.send(msg.PkgReply, r)
 }
 
-// onCmd follows the processing order of spec 4.3 exactly.
-func (s *Server) onCmd(now time.Time, c *msg.Cmd) {
+// onCmd follows the processing order of spec 4.3 exactly (Authorize does steps 1 to 8).
+func (s *Server) onCmd(now time.Time, raw json.RawMessage, c *msg.Cmd) {
 	// 4.7 idempotence: a repeated id within 60 s answers with the original reply
 	for id, sv := range s.cmds {
 		if now.Sub(sv.at) > 60*time.Second {
 			delete(s.cmds, id)
 		}
 	}
-	if sv, ok := s.cmds[c.ID]; ok {
-		s.send(msg.PkgReply, sv.reply)
-		return
+	if c != nil {
+		if sv, ok := s.cmds[c.ID]; ok {
+			s.send(msg.PkgReply, sv.reply)
+			return
+		}
 	}
 	g := s.cfg.Backend
-	if s.state != SrvReady { // 1
-		s.send(msg.PkgError, msg.Error{Code: msg.ErrNotReady})
-		return
-	}
-	// 2 is guaranteed by msg.Decode (id and cmd present)
-	spec := s.cmdSpec(c.Cmd)
+	p := Player{Aboard: true, Epoch: 1}
+	var permitted func(string) bool
+	var known CIDSet
 	if g != nil {
-		epoch, aboard, ai := g.ShipEpoch()
-		if c.Epoch != 0 && c.Epoch != epoch { // 3
-			s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrStaleShip})
+		p = g.Player()
+		permitted = g.Permitted
+		if doc, ok := g.Snapshot(msg.PkgContacts); ok {
+			known = CIDsFromContacts(doc)
+		}
+	}
+	p.Ready = s.state == SrvReady
+	cat := make(map[string]msg.CommandSpec, len(s.cfg.Commands))
+	for _, cs := range s.cfg.Commands {
+		cat[cs.Name] = cs
+	}
+	v, cmd := Authorize(cat, p, raw, permitted, known)
+	if !v.OK {
+		if cmd == nil { // steps 1 and 2 answer with Cobra.Error
+			s.send(msg.PkgError, msg.Error{Code: v.Err})
 			return
 		}
-		if spec == nil { // 4
-			s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrUnknownCmd})
-			return
-		}
-		if !aboard || ai { // 5
-			r := msg.Reply{ID: c.ID, Err: msg.ErrShipOnAI}
-			if ai {
-				r.HintCmd = "ai off"
-			}
-			s.reply(now, r)
-			return
-		}
-		con, taken := g.ConsoleFor() // 6
-		if taken {
-			s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrConsoleTaken})
-			return
-		}
-		if !consoleAllows(spec, con) {
-			s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrNotAvailable, Hint: "That function is not available from this console."})
-			return
-		}
-		if !g.Permitted(c.Cmd) { // 7
-			s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrNotPermitted})
-			return
-		}
-	} else if spec == nil {
-		s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrUnknownCmd})
+		s.reply(now, msg.Reply{ID: cmd.ID, Err: v.Err, Hint: v.Hint, HintCmd: v.HintCmd})
 		return
 	}
-	var contacts any
-	if g != nil {
-		contacts, _ = g.Snapshot(msg.PkgContacts)
-	}
-	if _, err := ValidateArgs(*spec, c.Args, contacts); err != nil { // 8
-		r := msg.Reply{ID: c.ID, Err: msg.ErrBadArgs}
-		if ae, ok := err.(*ArgError); ok {
-			r.Hint = ae.Arg
-		}
-		s.reply(now, r)
-		return
-	}
+	spec := cat[cmd.Cmd]
 	// 9 rate limits
 	limited := false
 	if spec.RatePerS > 0 {
@@ -377,30 +353,18 @@ func (s *Server) onCmd(now time.Time, c *msg.Cmd) {
 		limited = true
 	}
 	if limited {
-		s.reply(now, msg.Reply{ID: c.ID, Err: msg.ErrRateLimited})
+		s.reply(now, msg.Reply{ID: cmd.ID, Err: msg.ErrRateLimited})
 		return
 	}
 	s.lastCmd[spec.Name] = now
 	s.cmdWin = append(s.cmdWin, now)
 	if g == nil {
-		s.reply(now, msg.Reply{ID: c.ID, OK: true})
+		s.reply(now, msg.Reply{ID: cmd.ID, OK: true})
 		return
 	}
-	r := g.Execute(c) // 10
-	r.ID = c.ID
+	r := g.Execute(cmd) // 10
+	r.ID = cmd.ID
 	s.reply(now, r)
-}
-
-func consoleAllows(spec *msg.CommandSpec, console string) bool {
-	if len(spec.Consoles) == 0 {
-		return true
-	}
-	for _, c := range spec.Consoles {
-		if c == console {
-			return true
-		}
-	}
-	return false
 }
 
 // SetConsole sends a Cobra.Console (rev is assigned here) and updates the implicit set. When the

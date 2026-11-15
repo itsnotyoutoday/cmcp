@@ -26,6 +26,8 @@ const (
 	PkgSubscribed  = "Cobra.Subscribed"
 	PkgUnsubscribe = "Cobra.Unsubscribe"
 	PkgResync      = "Cobra.Resync"
+	PkgCommands    = "Cobra.Commands"
+	PkgContext     = "Cobra.Context"
 	PkgCmd         = "Cobra.Cmd"
 	PkgReply       = "Cobra.Reply"
 	PkgEvent       = "Cobra.Event"
@@ -150,22 +152,25 @@ type Peer struct {
 
 // Hello is Cobra.Hello (spec 2.3).
 type Hello struct {
-	Proto   int             `json:"proto"`
-	Client  ClientInfo      `json:"client"`
-	Max     int             `json:"max,omitempty"`
-	Render  *Render         `json:"render,omitempty"`
-	Widgets map[string]int  `json:"widgets,omitempty"`
-	Themes  []string        `json:"themes,omitempty"`
-	Theme   string          `json:"theme,omitempty"`
-	Audio   *Audio          `json:"audio,omitempty"`
-	Packs   *HelloPacks     `json:"packs,omitempty"`
+	Proto   int            `json:"proto"`
+	Client  ClientInfo     `json:"client"`
+	Max     int            `json:"max,omitempty"`
+	Render  *Render        `json:"render,omitempty"`
+	Widgets map[string]int `json:"widgets,omitempty"`
+	Themes  []string       `json:"themes,omitempty"`
+	Theme   string         `json:"theme,omitempty"`
+	Audio   *Audio         `json:"audio,omitempty"`
+	Packs   *HelloPacks    `json:"packs,omitempty"`
+	// Context: the client implements the context stack (Cobra.Context, spec 3.3). Without it the server
+	// sends only Cobra.Console.
+	Context bool            `json:"context,omitempty"`
 	Voice   json.RawMessage `json:"voice,omitempty"` // reserved (spec 17); ignored by v1
 	Peers   []Peer          `json:"peers,omitempty"`
 }
 
 // ArgSpec describes one command argument (spec 4.2).
 type ArgSpec struct {
-	Type     string   `json:"type"` // int number string bool enum cid
+	Type     string   `json:"type"` // int number string text id bool enum cid pos list
 	Min      *float64 `json:"min,omitempty"`
 	Max      *float64 `json:"max,omitempty"`
 	MaxLen   int      `json:"maxlen,omitempty"`
@@ -173,6 +178,8 @@ type ArgSpec struct {
 	Pattern  string   `json:"pattern,omitempty"`
 	Required *bool    `json:"required,omitempty"` // default true
 	Doc      string   `json:"doc,omitempty"`
+	Items    *ArgSpec `json:"items,omitempty"`    // list: element spec
+	MaxItems int      `json:"maxitems,omitempty"` // list: at most this many elements
 }
 
 // IsRequired applies the default (true).
@@ -262,11 +269,14 @@ type Welcome struct {
 	Ship     *WelcomeShip   `json:"ship,omitempty"`
 	Packages []string       `json:"packages"`
 	Commands []CommandSpec  `json:"commands"`
-	Consoles []ConsoleDesc  `json:"consoles,omitempty"`
-	Limits   *Limits        `json:"limits,omitempty"`
-	Assets   *Assets        `json:"assets,omitempty"`
-	Packs    []PackRef      `json:"packs,omitempty"`
-	Features []string       `json:"features,omitempty"`
+	// CommandsParts: the catalogue is split over this many messages; Welcome carries part 1 and
+	// Cobra.Commands parts 2..n (absent or 1: complete here).
+	CommandsParts int           `json:"commands_parts,omitempty"`
+	Consoles      []ConsoleDesc `json:"consoles,omitempty"`
+	Limits        *Limits       `json:"limits,omitempty"`
+	Assets        *Assets       `json:"assets,omitempty"`
+	Packs         []PackRef     `json:"packs,omitempty"`
+	Features      []string      `json:"features,omitempty"`
 }
 
 // Command returns the spec for a verb, or nil.
@@ -475,9 +485,85 @@ type ScanReport struct {
 	T             int64          `json:"t,omitempty"`
 }
 
-// IsData reports whether pkg is a Space.* package carrying the data envelope.
+// DataNamespaces are the namespaces whose packages carry the data envelope (spec 3.2.1):
+// Space (chapter 5) and the role-game packages of chapter 18.
+var DataNamespaces = []string{"Space.", "Ship.", "Crew.", "Comms.", "Mission."}
+
+// IsData reports whether pkg is a package carrying the data envelope {seq, ship, epoch, full, d}.
+// Space.Scan.Report is an event with its own shape and is not one.
 func IsData(pkg string) bool {
-	return len(pkg) > 6 && pkg[:6] == "Space." && pkg != PkgScanReport
+	if pkg == PkgScanReport {
+		return false
+	}
+	for _, ns := range DataNamespaces {
+		if len(pkg) > len(ns) && pkg[:len(ns)] == ns {
+			return true
+		}
+	}
+	return false
+}
+
+// Commands is Cobra.Commands: parts 2..n of a catalogue that does not fit one body (spec 4.8).
+type Commands struct {
+	Part     int           `json:"part"`
+	Parts    int           `json:"parts"`
+	Commands []CommandSpec `json:"commands"`
+}
+
+// ContextEntry is one entry of the context stack (spec 3.3, schemas/cobra.context.json).
+type ContextEntry struct {
+	Key       string    `json:"key"`  // identity within the stack: "console", "room:transporter", "away:alpha", "event:boarding"
+	Ctx       int64     `json:"ctx"`  // instance serial, increasing per push on this connection
+	Kind      string    `json:"kind"` // console room away dock event
+	ID        string    `json:"id"`
+	Name      string    `json:"name,omitempty"`
+	Screen    string    `json:"screen"`
+	Title     string    `json:"title,omitempty"`
+	Priority  *int      `json:"priority,omitempty"` // default by kind: console 100, event 80, away 60, room 50, dock 40
+	Subscribe []SubSpec `json:"subscribe,omitempty"`
+	Commands  []string  `json:"commands,omitempty"`
+	Readonly  bool      `json:"readonly,omitempty"`
+	MannedBy  string    `json:"manned_by,omitempty"`
+	TTLS      float64   `json:"ttl_s,omitempty"` // the client removes the context by itself after this many seconds
+	Theme     string    `json:"theme,omitempty"`
+}
+
+// DefaultPriority returns the priority of an entry: explicit, else by kind.
+func (e ContextEntry) DefaultPriority() int {
+	if e.Priority != nil {
+		return *e.Priority
+	}
+	switch e.Kind {
+	case "console":
+		return 100
+	case "event":
+		return 80
+	case "away":
+		return 60
+	case "room":
+		return 50
+	case "dock":
+		return 40
+	}
+	return 50
+}
+
+// ContextShip is the ship reference of a Cobra.Context message.
+type ContextShip struct {
+	ID    string `json:"id"`
+	Epoch int    `json:"epoch"`
+}
+
+// Context is Cobra.Context: the context stack changed.
+type Context struct {
+	Rev     int            `json:"rev"`
+	Ship    ContextShip    `json:"ship"`
+	Op      string         `json:"op"` // push pop clear set
+	Reason  string         `json:"reason,omitempty"`
+	Context *ContextEntry  `json:"context,omitempty"`
+	Key     string         `json:"key,omitempty"`
+	Ctx     int64          `json:"ctx,omitempty"`
+	Stack   []ContextEntry `json:"stack,omitempty"`
 }
 
 // DecodeError describes a message that decoded as JSON but has the wrong shape.
@@ -513,6 +599,10 @@ func Decode(pkg string, raw json.RawMessage) (any, error) {
 			v = new(Error)
 		case PkgConsole:
 			v = new(Console)
+		case PkgContext:
+			v = new(Context)
+		case PkgCommands:
+			v = new(Commands)
 		case PkgSubscribe:
 			v = new(Subscribe)
 		case PkgSubscribed:
