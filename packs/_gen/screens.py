@@ -181,8 +181,19 @@ def helm(c, pid):
         lab(bind="'Quadrant ' + coalesce(@Space.Nav:position.quadrant, '-')"),
         N("bar-list", id="fuel", props={"label": "Fuel"}, bind={"rows": "@Space.Fuel:tanks"}, layout={"weight": 1}),
     ], weight=1)
-    stick = N("joystick", id="stick", props={"label": T["helm_label"]}, on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}},
-                                                                            "release": {"cmd": "helm.stick", "args": {"yaw": 0, "pitch": 0, "throttle": "=$value.throttle"}}}, layout={"weight": 1})
+    stick = N("joystick", id="stick", props={"label": T["helm_label"]},
+              bind={"bearing": "@Space.Nav:bearing", "warp": "@Space.Nav:warp", "speed_mps": "@Space.Nav:speed_mps", "contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
+              on={"change": {"cmd": "helm.stick", "args": {"yaw": "=$value.yaw", "pitch": "=$value.pitch", "throttle": "=$value.throttle"}},
+                  "release": {"cmd": "helm.stick", "args": {"yaw": 0, "pitch": 0, "throttle": "=$value.throttle"}},
+                  "heading": {"cmd": "helm.heading", "args": {"az": "=$value.az", "mark": "=$value.mark"}},
+                  "speed": {"cmd": "helm.speed", "args": {"pct": "=$value"}},
+                  "warp": {"cmd": "helm.warp", "args": {"factor": "=$value"}},
+                  "stop": {"cmd": "helm.stop"},
+                  "engage": {"cmd": "nav.engage", "args": {"mode": "=$value"}},
+                  "course": {"cmd": "nav.plot_to", "args": {"cid": "=$value"}},
+                  "dock": {"cmd": "helm.dock", "args": {"cid": "=$value"}},
+                  "undock": {"cmd": "helm.undock"}},
+              layout={"weight": 1}, fallback=["helm-controls"], label="Helm controls")
     cols = [N("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}), box([stick, info], weight=1)]
     if c.get("flip"): cols = cols[::-1]
     return {"title": T["helm"], "console": "navigation", "suggest_theme": c["theme"],

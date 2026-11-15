@@ -59,8 +59,16 @@ def node(n, label, tp, vs):
         if pd.get("required") and pn not in given and w != "label": fail("%s: %s lacks required prop %s" % (label, w, pn))
     for pn, e in (n.get("bind") or {}).items(): expr(e, "%s %s.bind.%s" % (label, w, pn))
     if n.get("show_if"): expr(n["show_if"], label + " show_if")
+    chain = set(spec["events"])
+    for fb in n.get("fallback", []):
+        if fb in catalogue: chain |= set(catalogue[fb]["events"])
+    if not spec.get("core", True) and w != "lights" and not any(catalogue.get(fb, {}).get("core", False) for fb in n.get("fallback", [])):
+        fail("%s: optional widget %s needs a fallback chain that reaches a core widget" % (label, w))
+    if "helm-controls" in n.get("fallback", []):
+        miss = [e for e in catalogue["helm-controls"]["events"] if e not in (n.get("on") or {})]
+        if miss: fail("%s: helm must be operable with helm-controls alone; missing handlers for %s" % (label, miss))
     for ev, a in (n.get("on") or {}).items():
-        if ev not in spec["events"]: fail("%s: %s has no event %s" % (label, w, ev))
+        if ev not in chain: fail("%s: %s (or its fallbacks) has no event %s" % (label, w, ev))
         for x in (a if isinstance(a, list) else [a]): act(x, label)
     for ch in n.get("children", []): node(ch, label, tp, vs)
 
