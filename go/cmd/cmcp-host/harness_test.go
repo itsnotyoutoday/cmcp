@@ -152,7 +152,7 @@ var stdSHA, stdSize = func() (string, int64) {
 	return sha256hex(b), int64(len(b))
 }()
 
-const staleHint = "the sample root is stale: run `sh cmcp/hostroot-sample/build.sh` and commit hostroot-sample/"
+const staleHint = "the sample root is stale: run `sh cmcp/hostroot-sample/build.sh` and commit hostroot-sample/ (or run the tests once with CMCP_REBUILD_SAMPLE=1)"
 
 // expectedPacks is what the index must list: the std pack, the empire packs and the theme versions of the repo.
 func expectedPacks(t testing.TB) (layouts, themes int) {
