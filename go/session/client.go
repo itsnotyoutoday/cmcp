@@ -13,6 +13,7 @@ import (
 	"github.com/itsnotyoutoday/cmcp/frame"
 	"github.com/itsnotyoutoday/cmcp/msg"
 	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/pulse"
 )
 
 // TelnetEvent is a change of the state of telnet option 201 (GMCP).
@@ -160,6 +161,9 @@ type Client struct {
 	wanted      map[string]bool // sha256 already reported as wanted
 	lastNow     time.Time
 	notices     notice.Queue
+	alertSince  time.Time
+	pulseCfg    *PulseConfig
+	shownPulse  pulse.State
 	shownNotice *notice.Notice
 
 	snap  *UI
@@ -725,7 +729,9 @@ func (c *Client) onData(now time.Time, pkg string, m *msg.Data) {
 		if a == data.ApplyFull || a == data.ApplyDelta {
 			c.note(Note{Kind: NoteData, Pkg: pkg})
 			if pkg == msg.PkgShipStatus {
-				c.alert = alertOf(c.m.Store().Doc(pkg))
+				if a := alertOf(c.m.Store().Doc(pkg)); a != c.alert {
+					c.alert, c.alertSince = a, now // the pulse restarts at every level change
+				}
 			}
 			c.dirty()
 		}
@@ -761,6 +767,9 @@ func (c *Client) Tick(now time.Time) {
 	defer c.mu.Unlock()
 	c.lastNow = now
 	if c.tickNotices(now) {
+		c.dirty()
+	}
+	if c.tickPulse(now) {
 		c.dirty()
 	}
 	if c.state != StateReady {
@@ -1055,6 +1064,7 @@ func (c *Client) UI() *UI {
 		Pending: len(c.pend),
 		Scans:   copyScans(c.scans),
 		Notice:  c.shownNotice,
+		Pulse:   c.shownPulse,
 	}
 	for _, p := range c.m.Store().Packages() {
 		if info, ok := c.m.Store().Info(p); ok && info.HaveLast {

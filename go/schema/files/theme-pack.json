@@ -327,6 +327,44 @@
         "red"
       ]
     },
+    "alert_recolour": {
+      "enum": [
+        "full",
+        "edge",
+        "off"
+      ],
+      "default": "full",
+      "description": "how the theme recolours on alert (19.3): full = the whole palette switches to the red set; edge = only the frame edge/border, the alert pill (role r) and the title accent (role x); off = never. Yellow alert is edge-style in every theme. The player setting alert_recolour (theme|full|edge|off) overrides it."
+    },
+    "alert_pulse": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "period_ms": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 4000,
+          "default": 1000
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8,
+          "default": 0.35
+        },
+        "yellow": {
+          "enum": [
+            "gentle",
+            "off"
+          ],
+          "default": "gentle"
+        }
+      },
+      "description": "red alert PULSES by default in every theme (19.3): the alert pill, the alert edge/frame and the roles r and x dim and brighten with this period (cell: at least 1000 ms, 50% duty) and depth; yellow is slower and gentler (or off); calm mode doubles the period; reduced motion is steady. The player setting alert_pulse (theme|on|off) overrides it."
+    },
     "alert_edge": {
       "type": "object",
       "properties": {

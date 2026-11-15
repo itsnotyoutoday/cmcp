@@ -115,6 +115,10 @@ type Pack struct {
 	AlertLabel           string
 	// Cell is the typed cell rendition (nil when the file has no cell part).
 	Cell *Cell
+	// AlertRecolour is the theme's alert_recolour (full|edge|off, default full); AlertPulse its alert_pulse
+	// tuning with defaults (red alert pulses by default).
+	AlertRecolour string
+	AlertPulse    Pulse
 	// AlertMS is motion.alert_ms (default 800); Calm is motion.calm (default 0.4).
 	AlertMS int
 	Calm    float64
@@ -241,6 +245,18 @@ func Parse(raw []byte) (*Pack, error) {
 			}
 			p.Pal[set] = m
 		}
+	}
+	p.AlertRecolour = RecolourFull
+	if m, _ := doc["alert_recolour"].(string); m != "" {
+		p.AlertRecolour = m
+	}
+	p.AlertPulse = DefaultPulse()
+	if raw, ok := doc["alert_pulse"]; ok {
+		pp, err := parsePulse(raw)
+		if err != nil {
+			return nil, &Error{KindSchema, []string{err.Error()}}
+		}
+		p.AlertPulse = pp
 	}
 	p.AlertMS, p.Calm = 800, 0.4
 	if m, ok := doc["motion"].(map[string]any); ok {

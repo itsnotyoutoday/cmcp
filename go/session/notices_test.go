@@ -6,6 +6,7 @@ import (
 	"github.com/itsnotyoutoday/cmcp/fetch"
 	"github.com/itsnotyoutoday/cmcp/msg"
 	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/pulse"
 )
 
 func TestNoticeLifecycle(t *testing.T) {
@@ -30,5 +31,27 @@ func TestNoticeLifecycle(t *testing.T) {
 	c2 := NewClient(Config{PackConsent: fetch.ConsentNever})
 	if d := c2.PackVerified(t0, ref, "h", fetch.EventFirstUse); d.Action != fetch.ConsentRefuse {
 		t.Fatal(d)
+	}
+}
+
+func TestPulseRestartsOnAlertChange(t *testing.T) {
+	c := NewClient(Config{Name: "t", Version: "1", Kind: "tui"})
+	c.SetPulse(&PulseConfig{Class: "cell", Tuning: pulse.Default(), Mode: "full"})
+	c.alert, c.alertSince = "red", t0
+	if st := c.Pulse(t0.Add(400e6)); !st.Active || st.Phase != "on" {
+		t.Fatal(st)
+	}
+	if st := c.Pulse(t0.Add(600e6)); st.Phase != "dim" {
+		t.Fatal(st)
+	}
+	c.Tick(t0.Add(600e6))
+	r := c.UI().Rev
+	c.Tick(t0.Add(700e6))
+	if c.UI().Rev != r {
+		t.Fatal("no phase flip, no repaint")
+	}
+	c.Tick(t0.Add(1100e6))
+	if c.UI().Rev == r {
+		t.Fatal("phase flip must dirty the UI")
 	}
 }

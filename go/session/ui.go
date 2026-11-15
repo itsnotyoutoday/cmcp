@@ -2,6 +2,7 @@ package session
 
 import (
 	"github.com/itsnotyoutoday/cmcp/notice"
+	"github.com/itsnotyoutoday/cmcp/pulse"
 	"time"
 
 	"github.com/itsnotyoutoday/cmcp/msg"
@@ -148,6 +149,10 @@ type UI struct {
 	// Notice is the one-line notice to show (pack downloads, accepted packs, warnings); nil when none. It follows
 	// the last Tick/Notify time; Client.Notice(now) is exact.
 	Notice *notice.Notice
+
+	// Pulse is the red-alert pulse as of the last Tick (see SetPulse). For a cell client Tick marks the UI dirty on
+	// every phase flip; a gpu client calls Client.Pulse(now) per frame.
+	Pulse pulse.State
 	// Pending counts commands sent and not yet answered.
 	Pending int
 }
