@@ -189,36 +189,49 @@ def helm(c, pid):
             "root": box([head(T["helm"].upper(), " + '   speed ' + fmt(@Space.Nav:speed_mps, 1) + ' m/s'"), box(cols, "row", weight=1), textport(140)])}
 
 # ----------------------------------------------------------------------------------------------- transporter
-# PROVISIONAL contract (spec chapters 3/5/18 had not landed when this was written; adjust when they do):
-#   Space.Transporter: {state:'idle|locking|energizing|aborted', progress_pct, power_pct, pattern_pct, lock:{quality_pct, dest}|null,
-#                       pads:{"1".."6":{occupant|null, kind:'person|cargo', state}}, destinations:{id:{name, distance_m, distance_text, status:'ready|blocked', reason}}}
-#   commands: transporter.lock {dest}, transporter.power {value 0..100}, transporter.energize {dest, pads}, transporter.abort, transporter.recall
+# Bound to schemas/states.json#transporter (Space.Transporter) and the transporter.* verbs of the commands catalogue (spec chapter 18).
 def transporter(c, pid):
     T = c["t"]
-    pad_view = N("schematic", id="pads", props={"sprite": "transporter-pad", "view": "top"}, on={"click": {"set": "ui.pad", "to": "=$value"}}, layout={"weight": 3}, fallback=["table"], label="Transporter pad diagram")
-    occupants = N("table", id="occupants", props={"columns": [{"key": "occupant", "title": "OCCUPANT"}, {"key": "kind", "title": "KIND"}, {"key": "state", "title": "STATE"}], "selectable": True},
-                  bind={"rows": "@Space.Transporter:pads"}, on={"select": {"set": "ui.pad", "to": "='pad_' + $value"}}, layout={"weight": 2})
-    left = box([sect(T["pads"]), pad_view, occupants], weight=3)
-    dest = N("table", id="dests", props={"columns": [{"key": "name", "title": "DESTINATION"}, {"key": "distance_text", "title": "RANGE"}, {"key": "status", "title": "STATUS"}, {"key": "reason", "title": "REASON"}], "selectable": True},
-             bind={"rows": "@Space.Transporter:destinations"},
-             on={"select": [{"set": "ui.dest", "to": "=$value"}, {"cmd": "transporter.lock", "args": {"dest": "=$value"}}]}, layout={"weight": 1})
-    ctrl = box([
-        sect(T["destinations"]), dest,
-        lab(bind="'Selected: ' + coalesce($ui.dest, 'none') + '   Pad: ' + coalesce($ui.pad, 'all')"),
-        N("gauge", id="lock", props={"label": T["lock"]}, bind={"value": "coalesce(@Space.Transporter:lock.quality_pct, 0)", "max": "100"}),
-        N("slider", id="power", props={"min": 0, "max": 100, "step": 5, "label": "Transporter power"}, bind={"value": "coalesce(@Space.Transporter:power_pct, 0)"},
-          on={"change": {"cmd": "transporter.power", "args": {"value": "=fmt($value, 0)"}}}),
-        N("bar", id="pattern", props={"label": T["pattern"], "tone": "ok"}, bind={"value": "coalesce(@Space.Transporter:pattern_pct, 0)", "max": "100"}),
+    zmap = "".join("$value == 'pad_%d' ? %d : " % (i, i) for i in range(1, 9)) + "null"
+    platform = N("schematic", id="platform", props={"sprite": "transporter-pad", "view": "top"}, on={"click": {"set": "ui.pad", "to": "=" + zmap}},
+                 layout={"weight": 1}, fallback=["table"], label="Transporter platform")
+    diagram = N("pad-diagram", id="pads", bind={"pads": "@Space.Transporter:pads", "selected": "$ui.pad", "progress": "coalesce(@Space.Transporter:progress.pct, 0)"},
+                on={"select": {"set": "ui.pad", "to": "=$value"}}, layout={"weight": 1}, fallback=["table"], label="Pads and occupants")
+    left = box([sect(T["pads"]), box([platform, diagram], "row", weight=1),
+                lab(bind="'Selected pad: ' + coalesce($ui.pad, 'none') + '   Team: ' + coalesce($ui.team, 'none')"),
+                box([btn("ASSIGN PAD", "transporter.assign", {"pad": "=$ui.pad", "team": "=$ui.team"}, show_if="has($ui.pad) && has($ui.team)"),
+                     btn("CLEAR PAD", "transporter.assign", {"pad": "=$ui.pad"}, show_if="has($ui.pad)", tone="warn")], "row")], weight=3)
+    tune = box([
+        sect(T["tune"]),
+        N("slider", id="power", props={"min": 0, "max": 100, "step": 1, "label": "Power allocation %"}, bind={"value": "coalesce(@Space.Transporter:tune.power_pct, 50)"},
+          on={"change": {"cmd": "transporter.tune", "args": {"param": "power", "value": "=$value"}}}),
+        N("slider", id="pattern", props={"min": 0, "max": 100, "step": 1, "label": "Pattern integrity bias %"}, bind={"value": "coalesce(@Space.Transporter:tune.pattern_pct, 50)"},
+          on={"change": {"cmd": "transporter.tune", "args": {"param": "pattern", "value": "=$value"}}}),
+        N("bar", id="draw", props={"label": "Power draw"}, bind={"value": "coalesce(@Space.Transporter:power.draw_w, 0)", "max": "coalesce(@Space.Transporter:power.available_w, 1)",
+                                                                 "text": "coalesce(@Space.Transporter:power.allocated_pct, 0) + '% allocated'"}),
+        N("gauge", id="lock", bind={"value": "coalesce(@Space.Transporter:lock.quality, 0) * 100", "max": "100", "label": "'%s: ' + upper(coalesce(@Space.Transporter:lock.state, 'none'))" % T["lock"]}),
+        N("bar", id="buffer", props={"label": "Pattern buffer"}, bind={"value": "coalesce(@Space.Transporter:buffer.level, 0) * 100", "max": "100"}),
+        N("bar", id="integrity", props={"label": T["pattern"], "tone": "ok"}, bind={"value": "coalesce(@Space.Transporter:buffer.integrity, 0) * 100", "max": "100"}),
     ], weight=2)
-    cols = [left, ctrl]
+    cols = [left, tune]
     if c.get("flip"): cols = cols[::-1]
-    bottom = box([
-        btn(T["energize"], acts=[{"sound": "transporter_energize"}, {"cmd": "transporter.energize", "args": {"dest": "=$ui.dest", "pads": "=coalesce($ui.pad, 'all')"}}], tone="alert"),
-        btn("ABORT", acts=[{"sound": "transporter_abort"}, {"cmd": "transporter.abort"}], tone="warn"),
-        btn("RECALL", acts=[{"sound": "transporter_energize"}, {"cmd": "transporter.recall"}], tone="accent"),
-    ], "row", size=44)
-    prog = N("bar", id="progress", props={"label": T["progress"], "tone": "accent"}, bind={"value": "coalesce(@Space.Transporter:progress_pct, 0)", "max": "100", "text": "upper(coalesce(@Space.Transporter:state, 'idle'))"}, layout={"size": 30})
+    dest = N("table", id="dest", props={"columns": [{"key": "name", "title": "DESTINATION"}, {"key": "distance_m", "title": "DIST m"}, {"key": "status", "title": "STATUS"},
+                                                     {"key": "reasons", "title": "BLOCKED BY"}, {"key": "lock_quality", "title": "LOCK"}], "selectable": True},
+             bind={"rows": "@Space.Transporter:destinations"}, on={"select": [{"set": "ui.cid", "to": "=$value"}, {"cmd": "transporter.select", "args": {"cid": "=$value"}}]}, layout={"weight": 1})
+    away = box([sect("AWAY TEAMS"),
+                N("table", id="teams", props={"columns": [{"key": "name", "title": "TEAM"}, {"key": "members", "title": "N"}, {"key": "state", "title": "STATE"}], "selectable": True},
+                  bind={"rows": "@Crew.Away:teams"}, on={"select": {"set": "ui.team", "to": "=$value"}}, layout={"weight": 1}),
+                btn("RECALL TEAM", "transporter.recall", {"team": "=$ui.team"}, tone="alert", show_if="has($ui.team)")], weight=1)
+    mid = box([box([sect(T["destinations"]), dest], weight=3), away], "row", size=150)
+    prog = N("bar", id="progress", props={"label": T["progress"], "tone": "accent"},
+             bind={"value": "coalesce(@Space.Transporter:progress.pct, 0)", "max": "100",
+                   "text": "upper(coalesce(@Space.Transporter:progress.phase, 'idle')) + (@Space.Transporter:progress.eta_s > 0 ? '  eta ' + fmt(@Space.Transporter:progress.eta_s, 0) + ' s' : '')"}, layout={"size": 30})
+    def go(txt, d, tone): return N("button", props={"text": "%s %s" % (T["energize"], txt), "tone": tone, "hold_ms": 1500},
+                                   on={"click": [{"sound": "transporter_energize"}, {"cmd": "transporter.energize", "args": {"direction": d}}]})
+    bottom = box([go("DOWN", "down", "alert"), go("UP", "up", "warn"), go("SWAP", "swap", "warn"), btn("LOCK", "transporter.lock"),
+                  btn("ABORT", tone="alert", acts=[{"sound": "transporter_abort"}, {"cmd": "transporter.abort"}])], "row", size=44)
     return {"title": T["transporter"], "console": "operations", "suggest_theme": c["theme"],
-            "root": box([head(T["transporter"].upper(), " + '   ' + upper(coalesce(@Space.Transporter:state, 'idle'))"), box(cols, "row", weight=1), prog, bottom, textport(120)])}
+            "root": box([head(T["transporter"].upper(), " + '   ' + upper(coalesce(@Space.Transporter:state, 'offline')) + '   range ' + si(coalesce(@Space.Transporter:range_m, 0), 'm') + (@Space.Transporter:cooldown_s > 0 ? '   cooldown ' + fmt(@Space.Transporter:cooldown_s, 0) + ' s' : '')"),
+                         box(cols, "row", weight=1), mid, prog, bottom, textport(110)])}
 
 BUILDERS = dict(operations=operations, power=power, damage=damage, sensors=sensors, tactical=tactical, helm=helm, transporter=transporter)

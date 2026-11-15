@@ -3,9 +3,9 @@
 
     python3 packs/_gen/add_transporter.py examples/packs/fspace-std/pack.json
 
-NOT run by default: tools/validate.py rejects unknown commands, so the transporter.* verbs must first be in
-examples/commands.catalogue.json (spec chapters being written), and tools/gen_examples.py must then refresh the pack hash
-in examples/constants.json and Cobra.Welcome. The contract used is PROVISIONAL (see screens.py)."""
+Binds to schemas/states.json#transporter and the transporter.* verbs of examples/commands.catalogue.json. Not run on
+fspace-std by P (examples/ is the spec writer's; changing it changes the pack hash in examples/constants.json and Cobra.Welcome,
+so run tools/gen_examples.py afterwards)."""
 import json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build, screens
@@ -16,6 +16,8 @@ c = dict(t=e["t"], theme="tng", classes=e["labels"], flagship_sprite="marauder",
 pk["screens"]["transporter"] = screens.transporter(c, pk["id"])
 pk.setdefault("sprites", {})["transporter-pad"] = build.pad_sprite("round")
 for t in ("color.bg",):
+    pk["tokens"].setdefault(t, e["tokens"][t])
+for t in ("color.accent2", "color.accent", "color.dim", "color.panel"):
     pk["tokens"].setdefault(t, e["tokens"][t])
 json.dump(pk, open(p, "w"), indent=2)
 print("added transporter to", p)

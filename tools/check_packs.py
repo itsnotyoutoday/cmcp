@@ -3,8 +3,7 @@
 
     python3 tools/check_packs.py          (needs jsonschema + referencing, like tools/validate.py)
 
-Checks beyond the schema: every expression parses; every cmd is in examples/commands.catalogue.json (or is a PROVISIONAL
-transporter.* command, see below); exactly one textport per screen; the screen ids equal fspace-std's plus 'transporter';
+Checks beyond the schema: every expression parses; every cmd is in examples/commands.catalogue.json ; exactly one textport per screen; the screen ids equal fspace-std's plus 'transporter';
 required widget props; sprite cross-checks (zone tags, views share zone/glow ids, limits of spec 7.2.2); every @token
 resolves in the pack's tokens; scene art names sprites the pack carries; schematic sprites exist; sound pack and era
 exist. Exit status 0 only when everything passes.
@@ -17,8 +16,6 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-# transporter.* is defined by the spec chapters that were still being written; checked against this table until they land
-PROVISIONAL = {"transporter.lock", "transporter.power", "transporter.energize", "transporter.abort", "transporter.recall"}
 fails, checks = [], 0
 def fail(m): fails.append(m); print("FAIL", m)
 def ok():
@@ -32,7 +29,7 @@ for p in glob.glob(os.path.join(ROOT, "schemas", "*.json")):
     s = load(p); schemas[os.path.basename(p)] = s
     reg = reg.with_resource(s["$id"], Resource.from_contents(s, default_specification=DRAFT202012))
 catalogue = load(os.path.join(ROOT, "schemas", "widgets.catalogue.json"))["widgets"]
-cmds = {c["name"] for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))} | PROVISIONAL
+cmds = {c["name"] for c in load(os.path.join(ROOT, "examples", "commands.catalogue.json"))}
 std = load(os.path.join(ROOT, "examples", "packs", "fspace-std", "pack.json"))
 eras = load(os.path.join(ROOT, "examples", "era-maps", "index.json"))["theme_to_era"]
 LIM = dict(sprite_bytes=256 * 1024, pack_bytes=1024 * 1024, layers=64, shapes=4096, zones_glows=256)

@@ -33,7 +33,7 @@ EMPIRES = {
         t=dict(operations="Operations", power="Power and Engineering", damage="Damage Control", sensors="Sensors", tactical="Tactical", helm="Helm", transporter="Transporter",
                hatch="HATCH", to_transporter="OPEN TRANSPORTER CONSOLE", main100="MAIN 100%", aux100="AUX 100%", teams="DAMAGE CONTROL TEAMS", stats="Damage statistics",
                weapons="Weapons", shields="Shield facings", fire="FIRE PHASERS", torp_short="PHOTON", helm_label="HELM", pads="Transporter pads", destinations="Destinations",
-               lock="Lock quality", pattern="Pattern integrity", energize="ENERGIZE", progress="Transport progress")),
+               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="ENERGIZE", progress="Transport progress")),
     "klingon": dict(
         id="fspace-klingon", title="Frontier Space: Karath Hegemony consoles (Klingon-like)", theme="klingon", mod=klingon,
         classes=["cruiser", "frigate", "scout", "station"],
@@ -47,7 +47,7 @@ EMPIRES = {
         t=dict(operations="Operations Deck", power="Engine Room", damage="Repair Crews", sensors="Scan Hold", tactical="War Table", helm="Helm Deck", transporter="Beam Chamber",
                hatch="HATCH", to_transporter="OPEN BEAM CHAMBER", main100="CORE 100%", aux100="IMPULSE 100%", teams="REPAIR CREWS", stats="Damage tally",
                weapons="Weapons", shields="Shield facings", fire="FIRE DISRUPTORS", torp_short="HEAVY", helm_label="HELM", pads="Beam platform", destinations="Targets and landings",
-               lock="Lock quality", pattern="Pattern integrity", energize="BEAM", progress="Beam progress")),
+               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="BEAM", progress="Beam progress")),
     "romulan": dict(
         id="fspace-romulan", title="Frontier Space: Vael Star Empire consoles (Romulan-like)", theme="romulan", mod=romulan,
         classes=["warbird", "frigate", "scout", "station"],
@@ -61,7 +61,7 @@ EMPIRES = {
         t=dict(operations="Operations", power="Core Control", damage="Repair Detail", sensors="Sensor Veil", tactical="Weapons Control", helm="Navigation", transporter="Transport Bay",
                hatch="HATCH", to_transporter="OPEN TRANSPORT BAY", main100="CORE 100%", aux100="AUX 100%", teams="REPAIR DETAIL", stats="Damage figures",
                weapons="Lances and mounts", shields="Shield facings", fire="FIRE LANCES", torp_short="PLASMA", helm_label="NAV", pads="Transport pads", destinations="Destinations",
-               lock="Lock quality", pattern="Pattern integrity", energize="TRANSPORT", progress="Transport progress"),
+               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="TRANSPORT", progress="Transport progress"),
         ops_extra=[S.lab(bind="'Cloak: ' + (has(@Space.Damage.Stat:systems.Cloaking_Device) ? fmt(pct(@Space.Damage.Stat:systems.Cloaking_Device.cur, @Space.Damage.Stat:systems.Cloaking_Device.max), 0) + '% integrity' : 'not fitted')")]),
     "ferengi": dict(
         id="fspace-ferengi", title="Frontier Space: Ferrin Combine consoles (Ferengi-like)", theme="ferengi", mod=ferengi,
@@ -76,47 +76,50 @@ EMPIRES = {
         t=dict(operations="Operations Ledger", power="Power Accounts", damage="Damage Assessment", sensors="Market Sensors", tactical="Armament Ledger", helm="Helm", transporter="Transport Pads",
                hatch="HATCH", to_transporter="OPEN TRANSPORT PADS", main100="MAIN 100%", aux100="AUX 100%", teams="REPAIR CREWS", stats="Cost of damage",
                weapons="Armament", shields="Shield facings", fire="FIRE PULSE CANNONS", torp_short="SLUG", helm_label="HELM", pads="Transport pads", destinations="Counterparties",
-               lock="Lock quality", pattern="Pattern integrity", energize="CLOSE THE DEAL", progress="Transfer progress"),
+               lock="Lock", tune="Tuning", pattern="Pattern integrity", energize="CLOSE THE DEAL", progress="Transfer progress"),
         ops_extra=[S.sect("CARGO AND FUEL"), S.N("bar-list", id="fuel", props={"label": "Tanks"}, bind={"rows": "@Space.Fuel:tanks"}, layout={"weight": 1})]),
 }
 
 def pad_sprite(style):
-    """transporter pad diagram: one top view; zones pad_1..pad_6 tinted when occupied; a beam glow bound to progress"""
+    """transporter platform: one top view; zones pad_1..pad_8 (7 around, 8 in the centre) tinted when that pad has occupants
+    (Space.Transporter pads.N.occupants); a beam glow bound to progress.pct"""
     L = []
     cx = cy = 100
     if style == "round":
-        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=92, fill=dict(type="radial", cx=100, cy=90, r=110, stops=[[0, "#2a2a3a"], [1, "@color.panel"]]), stroke=dict(paint="@color.accent", width=3)),
-                                              dict(type="circle", cx=cx, cy=cy, r=78, fill="none", stroke=dict(paint="@color.dim", width=1.2))]))
+        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=94, fill=dict(type="radial", cx=100, cy=90, r=110, stops=[[0, "#2a2a3a"], [1, "@color.panel"]]), stroke=dict(paint="@color.accent", width=3)),
+                                              dict(type="circle", cx=cx, cy=cy, r=84, fill="none", stroke=dict(paint="@color.dim", width=1.2))]))
     elif style == "angular":
-        pts = [100 + 92 * math.cos(math.radians(22.5 + 45 * i)) for i in range(8)]
-        poly = [v for i in range(8) for v in (100 + 92 * math.cos(math.radians(22.5 + 45 * i)), 100 + 92 * math.sin(math.radians(22.5 + 45 * i)))]
-        inner = [v for i in range(8) for v in (100 + 76 * math.cos(math.radians(22.5 + 45 * i)), 100 + 76 * math.sin(math.radians(22.5 + 45 * i)))]
-        L.append(dict(id="platform", shapes=[dict(type="polygon", points=[n(v) for v in poly], fill="@color.panel", stroke=dict(paint="@color.accent", width=3)),
-                                              dict(type="polygon", points=[n(v) for v in inner], fill="none", stroke=dict(paint="@color.accent2", width=1.4))]))
+        def ng(r): return [n(v) for i in range(8) for v in (100 + r * math.cos(math.radians(22.5 + 45 * i)), 100 + r * math.sin(math.radians(22.5 + 45 * i)))]
+        L.append(dict(id="platform", shapes=[dict(type="polygon", points=ng(96), fill="@color.panel", stroke=dict(paint="@color.accent", width=3)),
+                                              dict(type="polygon", points=ng(82), fill="none", stroke=dict(paint="@color.accent2", width=1.4))]))
     elif style == "curve":
-        arcs = [dict(type="path", d="M %s %s A 86 86 0 0 1 %s %s" % (n(100 + 86 * math.cos(math.radians(a))), n(100 + 86 * math.sin(math.radians(a))), n(100 + 86 * math.cos(math.radians(a + 100))), n(100 + 86 * math.sin(math.radians(a + 100)))),
+        arcs = [dict(type="path", d="M %s %s A 90 90 0 0 1 %s %s" % (n(100 + 90 * math.cos(math.radians(a))), n(100 + 90 * math.sin(math.radians(a))), n(100 + 90 * math.cos(math.radians(a + 100))), n(100 + 90 * math.sin(math.radians(a + 100)))),
                      fill="none", stroke=dict(paint="@color.accent", width=4, cap="round")) for a in (-80, 40, 160)]
-        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=80, fill="@color.panel", stroke=dict(paint="@color.dim", width=1.5))] + arcs))
+        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=84, fill="@color.panel", stroke=dict(paint="@color.dim", width=1.5))] + arcs))
     else:
-        dots = [dict(type="circle", cx=n(100 + 90 * math.cos(math.radians(7.5 * i))), cy=n(100 + 90 * math.sin(math.radians(7.5 * i))), r=1.8, fill="@color.accent2") for i in range(48)]
-        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=94, fill="@color.panel", stroke=dict(paint="@color.accent", width=4)),
-                                              dict(type="circle", cx=cx, cy=cy, r=82, fill="none", stroke=dict(paint="@color.accent2", width=1.5))] + dots))
-    pads = [(1, 100, 48), (2, 149.5, 84), (3, 130.6, 142), (4, 69.4, 142), (5, 50.5, 84), (6, 100, 100)]
-    shp = []
-    zones = []
+        dots = [dict(type="circle", cx=n(100 + 92 * math.cos(math.radians(7.5 * i))), cy=n(100 + 92 * math.sin(math.radians(7.5 * i))), r=1.8, fill="@color.accent2") for i in range(48)]
+        L.append(dict(id="platform", shapes=[dict(type="circle", cx=cx, cy=cy, r=96, fill="@color.panel", stroke=dict(paint="@color.accent", width=4)),
+                                              dict(type="circle", cx=cx, cy=cy, r=84, fill="none", stroke=dict(paint="@color.accent2", width=1.5))] + dots))
+    pads = [(i + 1, 100 + 60 * math.sin(math.radians(360 * i / 7)), 100 - 60 * math.cos(math.radians(360 * i / 7))) for i in range(7)] + [(8, 100, 100)]
+    shp, zones, marks = [], [], []
     for i, x, y in pads:
-        r = 17 if i != 6 else 19
+        r = 15 if i != 8 else 19
         shp.append(dict(type="circle", cx=n(x), cy=n(y), r=r, fill="@color.bg", stroke=dict(paint="@color.accent2", width=2), zone="pad_%d" % i))
-        shp.append(dict(type="circle", cx=n(x), cy=n(y), r=r * .45, fill="none", stroke=dict(paint="@color.accent", width=1.2), zone="pad_%d" % i))
-        zones.append(dict(id="pad_%d" % i, color="@color.accent2", tint="has(@Space.Transporter:pads.%d.occupant) ? 1 : 0" % i, label="Pad %d" % i))
+        shp.append(dict(type="circle", cx=n(x), cy=n(y), r=n(r * .45), fill="none", stroke=dict(paint="@color.accent", width=1.2), zone="pad_%d" % i))
+        zones.append(dict(id="pad_%d" % i, color="@color.accent2", tint="len(@Space.Transporter:pads.%d.occupants) > 0 ? 1 : 0" % i, label="Pad %d" % i))
     L.append(dict(id="pads", shapes=shp))
     return dict(format=1, id="transporter-pad", kind="icon", size_m=3, viewBox=[0, 0, 200, 200], preserveAspect="xMidYMid meet", layers=L, zones=zones,
-                glows=[dict(id="beam", x=100, y=100, r=70, color="@color.accent2", intensity=.15, bind="coalesce(@Space.Transporter:progress_pct, 0) / 100")])
+                glows=[dict(id="beam", x=100, y=100, r=80, color="@color.accent2", intensity=.15, bind="coalesce(@Space.Transporter:progress.pct, 0) / 100")])
 
 def scene(e):
     art = {}
+    emp = e["id"].split("-")[1]
+    for lbl, sid in e["labels"]:
+        k = lbl.lower().replace(" ", "_")
+        art[k] = sid                 # contact `class` (any empire)
+        art[k + "." + emp] = sid     # contact `class` + `empire` (schema: class.empire)
     for k in e["classes"]:
-        art[k] = k; art[k.capitalize()] = k
+        art[k] = k; art[k + "." + emp] = k
     ef = e["effects"]
     return {"main": {"fov_deg": 60, "backdrop": e["backdrop"],
             "contacts": {"art": art, "default": "marker", "min_px": 3, "views": {"blend": True, "perspective": False}},
@@ -135,6 +138,7 @@ def make_pack(key, e):
             "needs": {"proto": 1}, "tokens": e["tokens"],
             "screens": {sid: b(c, pid) for sid, b in S.BUILDERS.items()},
             "scenes": scene(e), "sprites": {},
+            "sounds": {"events": {"transporter_energize": [{"recipe": "transporter_energize"}, {"sample": "transporter_energize.ogg"}], "transporter_abort": [{"recipe": "transporter_abort"}, {"sample": "transporter_abort.ogg"}]}},
             "sound_pack": {"id": e["sound"][0], "version": e["sound"][1]}}
     for cls in e["classes"]:
         parts, zones, glows = e["mod"].make(cls)
