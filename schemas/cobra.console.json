@@ -13,7 +13,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id",
+          "description": "the ship's id; the sentinel `none` means the player is aboard NO ship (3.1.1)"
         },
         "name": {
           "type": "string"
@@ -27,7 +28,7 @@
         "epoch": {
           "type": "integer",
           "minimum": 1,
-          "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to"
+          "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to; the `none` ship carries the retired ship's epoch + 1"
         },
         "ai": {
           "type": "boolean",
@@ -145,5 +146,50 @@
     "rev",
     "ship",
     "console"
-  ]
+  ],
+  "if": {
+    "properties": {
+      "ship": {
+        "properties": {
+          "id": {
+            "const": "none"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "required": [
+      "ship"
+    ]
+  },
+  "then": {
+    "properties": {
+      "ship": {
+        "properties": {
+          "ai": {
+            "const": false
+          }
+        }
+      },
+      "console": {
+        "type": "null"
+      },
+      "subscribe": {
+        "maxItems": 0
+      },
+      "commands": {
+        "maxItems": 0
+      },
+      "readonly": {
+        "const": false
+      }
+    },
+    "not": {
+      "required": [
+        "screen"
+      ]
+    }
+  }
 }

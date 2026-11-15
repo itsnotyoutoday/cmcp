@@ -52,7 +52,23 @@ Client behaviour (normative; vectors in `conformance/scenarios.json`, run by `Cl
 4. `readonly` (or `ship.ai`) → the UI MUST NOT offer commands; the screen stays, data keeps updating.
 5. A command not in `commands` MUST NOT be sent (the server would answer `not_available`).
 
-Server behaviour: `Cobra.Console` MUST be sent (a) after `Welcome` when the player is already manning (reason `resume`), (b) on every `man`, `unman`, board, AI change, or when another player takes the console, (c) before any data of the new set. The server MUST NOT push packages outside the union of the implicit set, the client's explicit subscriptions, and `Space.Ship.Status`.
+Server behaviour: `Cobra.Console` MUST be sent (a) after `Welcome` **always**: with the ship the player is aboard (reason `resume` when already manning), or with the **no-ship sentinel** when the player is not aboard any ship (3.1.1), (b) on every `man`, `unman`, board, AI change, or when another player takes the console, (c) before any data of the new set. The server MUST NOT push packages outside the union of the implicit set, the client's explicit subscriptions, and `Space.Ship.Status`.
+
+### 3.1.1 The "no ship" state (normative)
+
+A player can stop being aboard any ship without any message from the client: a forced move (`@tel`), a transporter to a place that is not a ship, an evacuation or escape pod, the ship's destruction, an `unboard`. Nothing else tells the client to drop its ship, and a client that inferred "aboard" from a **retained** ship or `Space.Ship.Status` stayed stuck in a ship-room frame. The server therefore tells it explicitly with the **"no ship" state**:
+
+```json
+{"rev":23,"ship":{"id":"none","name":"No ship","epoch":2,"ai":false},"console":null,"reason":"unmanned","subscribe":[],"commands":[]}   // Cobra.Console
+```
+
+- **The sentinel.** `ship.id` is **`none`** (it is never the id of a real ship). `ship.epoch` is the **retired ship's epoch + 1** (1 on a fresh connection); the next ship the player boards has the epoch **after** that (the epoch increases by one at every change of ship, chapter 16). `console` is `null`, `subscribe` and `commands` are empty, there is no `screen`, `readonly` is not true, `ai` is false, `reason` is `unmanned`. (`schemas/cobra.console.json` enforces the shape.)
+- **When the server MUST send it.** On **every way of leaving a ship** (forced move, transporter, evacuation, destruction, `unboard`, being moved to a room that belongs to no ship), **and after `Welcome` whenever the player is not aboard** (a login while not aboard gets it with epoch 1): the server never leaves a connection without either a real ship or `none`.
+- **Order.** To a client that announced `Hello.context` the server first **pops every context** on the stack with reason **`left`** (the special rooms first, the generic `room:shiproom` last, each naming the **old ship's id and epoch**), then sends the sentinel. A **context-less** client gets the sentinel `Cobra.Console` alone (the server computes its stack, 3.3).
+- **What the client MUST do** on the sentinel, **whether or not the pops came first**: drop the ship model, **every `Space.*`, `Ship.*`, `Crew.*`, `Comms.*` and `Mission.*` document**, all subscriptions (explicit ones too) and **all contexts**; show **no CMCP screen** (the normal text UI; the notice line and screen off keep working); stop offering commands. It remembers the retired ship id and epoch and **ignores any late message that names that ship at that epoch or lower** (`ignore_retired_ship`); data documents of the old ship are dropped as stale (`drop_stale`). A repeated sentinel changes nothing.
+- **A client MUST NEVER treat a retained ship, ship id or `Space.Ship.Status` as proof of being aboard.** The player is aboard **only** when the most recent `Cobra.Console` or `Cobra.Context` of this connection names a real ship (id not `none`), and that is the only fact the ship-room frame, the alert ambience (6.17.1), the hit shake (6.18) and the alert sound depend on (`ClientModel.aboard`). `Space.Ship.Status` is "always on" only while aboard.
+- **Commands.** With no ship, a verb that needs a console, a room or a team fails with `not_available` (hint: *You are not aboard a ship*); verbs usable anywhere (`board`, `ai`, `man` that boards...) still work (4.3). Boarding again sends the new ship's `Cobra.Console` as usual (16.3).
+- Vectors: `contexts.json: no-ship-*` (the pops, the sentinel, late messages of the old ship, login not aboard, idempotence, a console cleared with the sentinel alone).
 
 ## 3.2 Plane c: live data
 

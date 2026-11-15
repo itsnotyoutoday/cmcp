@@ -702,6 +702,7 @@ msg("Cobra.Cmd", "alert-set", {"id": 33, "cmd": "alert.set", "args": {"level": "
 msg("Cobra.Context.Close", "console", {"id": 41, "key": "console", "ctx": 4, "kind": "console", "reason": "user"})
 msg("Cobra.Context.Close", "special-room", {"id": 42, "key": "room:transporter", "ctx": 3, "kind": "room"})
 msg("Cobra.Reply", "close-refused", {"id": 43, "ok": False, "err": "not_permitted", "hint": "Hold position: boarders are on deck 4."})
+msg("Cobra.Console", "no-ship", {"rev": 23, "ship": {"id": "none", "name": "No ship", "epoch": 2, "ai": False}, "console": None, "reason": "unmanned", "subscribe": [], "commands": []})
 msg("Cobra.Reply", "ok", {"id": 17, "ok": True})
 msg("Cobra.Reply", "text-suppressed", {"id": 31, "ok": True, "text": "suppressed"})
 msg("Cobra.Reply", "not-available", {"id": 21, "ok": False, "err": "not_available", "hint": "That function is not available from this console.", "hint_cmd": "man opera"})

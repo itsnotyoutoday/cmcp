@@ -677,6 +677,7 @@ class ClientEndpoint:
 
 # --------------------------------------------------------------------------- client model: ships, consoles, the context stack (spec/03, spec/16)
 
+NO_SHIP_ID = "none"      # the sentinel ship id of the "no ship" state (3.1.1)
 DEFAULT_PRIORITY = {"console": 100, "event": 80, "away": 60, "room": 50, "dock": 40}
 
 
@@ -698,8 +699,16 @@ class ClientModel:
         self.ai = False
         self.now = 0.0
         self.deadlines: Dict[str, float] = {}
+        self.retired: Dict[str, int] = {}          # ship id -> the epoch the player left it at (late messages for it are ignored)
 
     # ---- derived views
+    @property
+    def aboard(self) -> bool:
+        """True only while the server has told this connection that the player is aboard a ship (a Cobra.Console / Cobra.Context naming a real
+        ship). The sentinel ship id `none` (3.1.1) and a connection with no ship message yet are NOT aboard. A retained Space.Ship.Status or a
+        cached ship is never proof of being aboard."""
+        return self.ship not in (None, NO_SHIP_ID)
+
     def active(self) -> Optional[Dict[str, Any]]:
         if not self.stack:
             return None
@@ -814,6 +823,20 @@ class ClientModel:
             if p["rev"] <= self.rev:
                 return ["ignore_old_console"]
             self.rev = p["rev"]
+            sh0 = p["ship"]
+            if sh0["id"] != NO_SHIP_ID and sh0["epoch"] <= self.retired.get(sh0["id"], 0):
+                return ["ignore_retired_ship"]
+            if sh0["id"] == NO_SHIP_ID:
+                # 3.1.1: the "no ship" state. Drop the ship model, every Space.*/Ship.* document, all subscriptions and ALL contexts; draw nothing.
+                acts = []
+                if self.ship not in (None, NO_SHIP_ID):
+                    self.retired[self.ship] = max(self.retired.get(self.ship, 0), self.epoch)
+                if (self.ship, self.epoch) != (NO_SHIP_ID, sh0["epoch"]) or self.stack or self.explicit:
+                    self._reset_state()
+                    acts.append("reset_ship")
+                self.ship, self.epoch, self.ai = NO_SHIP_ID, sh0["epoch"], False
+                acts += ["no_ship", "show:none"]
+                return acts
             acts = self._ship_check(p["ship"])
             before = self._live()
             sh = p["ship"]
@@ -836,6 +859,8 @@ class ClientModel:
             if p["rev"] <= self.rev:
                 return ["ignore_old_context"]
             self.rev = p["rev"]
+            if p["ship"]["id"] in self.retired and p["ship"]["epoch"] <= self.retired[p["ship"]["id"]]:
+                return ["ignore_retired_ship"]
             acts = self._ship_check(p["ship"])
             before = self._live()
             before_active = self.active()
@@ -892,6 +917,7 @@ class ClientModel:
         self.rev = 0
         self.ship, self.epoch = None, 0
         self.ai = False
+        self.retired = {}
         return ["clear_all"]
 
 

@@ -2533,6 +2533,456 @@
      "refcounts": {}
     }
    ]
+  },
+  {
+   "name": "no-ship-forced-move-drops-everything",
+   "desc": "A forced move (@tel, a transporter, an evacuation) leaves the ship: the server pops every context (reason left, the generic room:shiproom LAST, with the old ship's id and epoch) and then sends Cobra.Console with the sentinel ship `none` (epoch old+1, console null, no subscribe, no commands, reason unmanned). The client drops the ship model, every Space.*/Ship.* document, all subscriptions and all contexts and draws no CMCP screen; a late message of the old ship is ignored; a retained Ship.Status is NOT proof of being aboard.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "boarded",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 1,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35
+       }
+      }
+     ],
+     "expect": [
+      "push:room:shiproom",
+      "show:std.shiproom"
+     ],
+     "aboard": true
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "entered",
+       "context": {
+        "key": "room:transporter",
+        "ctx": 2,
+        "kind": "room",
+        "id": "transporter",
+        "screen": "p/transporter",
+        "subscribe": [
+         {
+          "pkg": "Space.Transporter"
+         }
+        ],
+        "commands": []
+       }
+      }
+     ],
+     "expect": [
+      "push:room:transporter",
+      "show:p/transporter"
+     ]
+    },
+    {
+     "msg": [
+      "Space.Ship.Status",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "name": "SS Booty King",
+        "alert": "green"
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ],
+     "state": {
+      "Space.Ship.Status": {
+       "name": "SS Booty King",
+       "alert": "green"
+      }
+     }
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 4,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "pop",
+       "reason": "left",
+       "key": "room:transporter",
+       "ctx": 2
+      }
+     ],
+     "expect": [
+      "pop:room:transporter",
+      "drop_state:Space.Transporter",
+      "show:std.shiproom"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 5,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "pop",
+       "reason": "left",
+       "key": "room:shiproom",
+       "ctx": 1
+      }
+     ],
+     "expect": [
+      "pop:room:shiproom",
+      "show:none"
+     ],
+     "stack": [],
+     "aboard": true
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 6,
+       "ship": {
+        "id": "none",
+        "name": "No ship",
+        "epoch": 2,
+        "ai": false
+       },
+       "console": null,
+       "reason": "unmanned",
+       "subscribe": [],
+       "commands": []
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "no_ship",
+      "show:none"
+     ],
+     "aboard": false,
+     "stack": [],
+     "refcounts": {},
+     "state": {
+      "Space.Ship.Status": null
+     }
+    },
+    {
+     "msg": [
+      "Cobra.Context",
+      {
+       "rev": 7,
+       "ship": {
+        "id": "ss-booty-king",
+        "epoch": 1
+       },
+       "op": "push",
+       "reason": "entered",
+       "context": {
+        "key": "room:shiproom",
+        "ctx": 3,
+        "kind": "room",
+        "id": "shiproom",
+        "screen": "std.shiproom",
+        "subscribe": [],
+        "commands": [],
+        "priority": 35
+       }
+      }
+     ],
+     "expect": [
+      "ignore_retired_ship"
+     ],
+     "aboard": false,
+     "stack": []
+    },
+    {
+     "msg": [
+      "Space.Ship.Status",
+      {
+       "seq": 2,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": false,
+       "d": {
+        "name": "SS Booty King",
+        "alert": "red"
+       }
+      }
+     ],
+     "expect": [
+      "drop_stale"
+     ],
+     "aboard": false
+    }
+   ]
+  },
+  {
+   "name": "no-ship-on-login-when-not-aboard",
+   "desc": "A player who logs in while not aboard any ship gets the sentinel straight after Welcome: Cobra.Console with ship `none` (epoch 1). Nothing is drawn; there is no ship.",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "none",
+        "name": "No ship",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "reason": "unmanned",
+       "subscribe": [],
+       "commands": []
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "no_ship",
+      "show:none"
+     ],
+     "aboard": false,
+     "stack": []
+    }
+   ]
+  },
+  {
+   "name": "no-ship-is-idempotent-and-boarding-leaves-it",
+   "desc": "A repeated sentinel changes nothing; boarding a ship afterwards starts fresh (new ship id and epoch).",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "none",
+        "name": "No ship",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "reason": "unmanned",
+       "subscribe": [],
+       "commands": []
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "no_ship",
+      "show:none"
+     ],
+     "aboard": false
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "none",
+        "name": "No ship",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "reason": "unmanned",
+       "subscribe": [],
+       "commands": []
+      }
+     ],
+     "expect": [
+      "no_ship",
+      "show:none"
+     ],
+     "aboard": false
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "s2",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 2,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ],
+     "aboard": true
+    }
+   ]
+  },
+  {
+   "name": "no-ship-after-a-console-clears-the-console-too",
+   "desc": "Leaving the ship while manning a console: the console context and its subscriptions go with the sentinel even if the server sent no pops (a context-less client gets only Cobra.Console).",
+   "steps": [
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 1,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": null,
+       "subscribe": [],
+       "commands": [],
+       "screen": "p/console"
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "show:none"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 2,
+       "ship": {
+        "id": "ss-booty-king",
+        "name": "SS Booty King",
+        "class": "Marauder",
+        "empire": "federation",
+        "epoch": 1,
+        "ai": false
+       },
+       "console": {
+        "id": "operations",
+        "name": "Operations"
+       },
+       "subscribe": [
+        {
+         "pkg": "Space.Power"
+        }
+       ],
+       "commands": [],
+       "screen": "p/o"
+      }
+     ],
+     "expect": [
+      "show:p/o"
+     ],
+     "aboard": true
+    },
+    {
+     "msg": [
+      "Space.Power",
+      {
+       "seq": 1,
+       "ship": "ss-booty-king",
+       "epoch": 1,
+       "full": true,
+       "d": {
+        "a": 1
+       }
+      }
+     ],
+     "expect": [
+      "apply_full"
+     ]
+    },
+    {
+     "msg": [
+      "Cobra.Console",
+      {
+       "rev": 3,
+       "ship": {
+        "id": "none",
+        "name": "No ship",
+        "epoch": 2,
+        "ai": false
+       },
+       "console": null,
+       "reason": "unmanned",
+       "subscribe": [],
+       "commands": []
+      }
+     ],
+     "expect": [
+      "reset_ship",
+      "no_ship",
+      "show:none"
+     ],
+     "aboard": false,
+     "stack": [],
+     "refcounts": {},
+     "state": {
+      "Space.Power": null
+     }
+    }
+   ]
   }
  ]
 }

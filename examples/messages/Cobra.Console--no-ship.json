@@ -1,0 +1,16 @@
+{
+  "package": "Cobra.Console",
+  "payload": {
+    "rev": 23,
+    "ship": {
+      "id": "none",
+      "name": "No ship",
+      "epoch": 2,
+      "ai": false
+    },
+    "console": null,
+    "reason": "unmanned",
+    "subscribe": [],
+    "commands": []
+  }
+}

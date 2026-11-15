@@ -683,6 +683,32 @@ sc("shiproom-ship-hop-clears-it", "A ship hop (epoch change) clears every contex
     START,
     {"msg": op(2, "push", reason="boarded", context=cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=SRM)), "expect": ["push:room:shiproom", "show:std.shiproom"]},
     {"msg": con(3, shipid="s2", epoch=2), "expect": ["reset_ship", "show:none"], "stack": [], "refcounts": {}}], CTXS)
+
+def NOSHIP_CON(rev, epoch=2):
+    return ["Cobra.Console", {"rev": rev, "ship": {"id": "none", "name": "No ship", "epoch": epoch, "ai": False}, "console": None, "reason": "unmanned", "subscribe": [], "commands": []}]
+
+
+sc("no-ship-forced-move-drops-everything", "A forced move (@tel, a transporter, an evacuation) leaves the ship: the server pops every context (reason left, the generic room:shiproom LAST, with the old ship's id and epoch) and then sends Cobra.Console with the sentinel ship `none` (epoch old+1, console null, no subscribe, no commands, reason unmanned). The client drops the ship model, every Space.*/Ship.* document, all subscriptions and all contexts and draws no CMCP screen; a late message of the old ship is ignored; a retained Ship.Status is NOT proof of being aboard.", [
+    START,
+    {"msg": op(2, "push", reason="boarded", context=cx("room:shiproom", 1, kind="room", screen="std.shiproom", ident="shiproom", prio=35)), "expect": ["push:room:shiproom", "show:std.shiproom"], "aboard": True},
+    {"msg": op(3, "push", reason="entered", context=cx("room:transporter", 2, screen="p/transporter", subs=["Space.Transporter"])), "expect": ["push:room:transporter", "show:p/transporter"]},
+    {"msg": d("Space.Ship.Status", 1, {"name": "SS Booty King", "alert": "green"}, True), "expect": ["apply_full"], "state": {"Space.Ship.Status": {"name": "SS Booty King", "alert": "green"}}},
+    {"msg": op(4, "pop", reason="left", key="room:transporter", ctx=2), "expect": ["pop:room:transporter", "drop_state:Space.Transporter", "show:std.shiproom"]},
+    {"msg": op(5, "pop", reason="left", key="room:shiproom", ctx=1), "expect": ["pop:room:shiproom", "show:none"], "stack": [], "aboard": True},
+    {"msg": NOSHIP_CON(6), "expect": ["reset_ship", "no_ship", "show:none"], "aboard": False, "stack": [], "refcounts": {}, "state": {"Space.Ship.Status": None}},
+    {"msg": op(7, "push", reason="entered", context=cx("room:shiproom", 3, kind="room", screen="std.shiproom", ident="shiproom", prio=35)), "expect": ["ignore_retired_ship"], "aboard": False, "stack": []},
+    {"msg": d("Space.Ship.Status", 2, {"name": "SS Booty King", "alert": "red"}), "expect": ["drop_stale"], "aboard": False}], CTXS)
+sc("no-ship-on-login-when-not-aboard", "A player who logs in while not aboard any ship gets the sentinel straight after Welcome: Cobra.Console with ship `none` (epoch 1). Nothing is drawn; there is no ship.", [
+    {"msg": NOSHIP_CON(1, 1), "expect": ["reset_ship", "no_ship", "show:none"], "aboard": False, "stack": []}], CTXS)
+sc("no-ship-is-idempotent-and-boarding-leaves-it", "A repeated sentinel changes nothing; boarding a ship afterwards starts fresh (new ship id and epoch).", [
+    {"msg": NOSHIP_CON(1, 1), "expect": ["reset_ship", "no_ship", "show:none"], "aboard": False},
+    {"msg": NOSHIP_CON(2, 1), "expect": ["no_ship", "show:none"], "aboard": False},
+    {"msg": con(3, shipid="s2", epoch=2), "expect": ["reset_ship", "show:none"], "aboard": True}], CTXS)
+sc("no-ship-after-a-console-clears-the-console-too", "Leaving the ship while manning a console: the console context and its subscriptions go with the sentinel even if the server sent no pops (a context-less client gets only Cobra.Console).", [
+    START,
+    {"msg": con(2, cid="operations", screen="p/o", subs=["Space.Power"]), "expect": ["show:p/o"], "aboard": True},
+    {"msg": d("Space.Power", 1, {"a": 1}, True), "expect": ["apply_full"]},
+    {"msg": NOSHIP_CON(3), "expect": ["reset_ship", "no_ship", "show:none"], "aboard": False, "stack": [], "refcounts": {}, "state": {"Space.Power": None}}], CTXS)
 dump("contexts.json", {"description": "The context stack (spec/03.3). Steps feed a client model: 'msg' is a Cobra.Console/Cobra.Context/data message, 'advance' moves the clock (ttl_s), 'subscribe'/'unsubscribe' are the client's explicit subscriptions, 'disconnect' ends the connection. 'expect' is the exact list of actions; optional 'stack' (keys in push order), 'active' (the active screen id), 'refcounts' (packages and how many holders), 'state' (merged documents) and 'can_send' are checked after the step.",
                        "scenarios": CTXS})
 

@@ -36,6 +36,8 @@ Evennia also has a WebSocket GMCP wire format (`gmcp.mudstandards.org`, `wire_fo
 
 **Static files.** See 8.9 and chapter 13.
 
+**Leaving a ship (3.1.1).** On every way out of a ship (`@tel`/teleport hooks, the transporter's non-ship destinations, evacuation, destruction, `unboard`) send, in this order: a `Cobra.Context` `pop` with reason `left` for every context on the player's stack (special rooms first, `room:shiproom` last, with the OLD ship's id and epoch), then `Cobra.Console` with `ship:{id:"none",name:"No ship",epoch:<old epoch>+1,ai:false}`, `console:null`, `subscribe:[]`, `commands:[]`, `reason:"unmanned"`; and after `Welcome` send the same sentinel (epoch 1) when the player is not aboard. Keep a per-connection epoch counter that the next boarding continues. A context-less client gets only the `Cobra.Console`. Stop all `Space.*`/`Ship.*` pushes for that connection.
+
 **Handling `Cobra.Context.Close`** (3.3.4, `cmcp/session.py` / `commands.py`): look up the context by `key` and `ctx`; unknown or stale → `Reply not_found`; a manned console → run the same code path as `unman` (then send `Cobra.Console` null and pop), a special room/dock/away/event → send the `Cobra.Context` `pop` with reason `closed` and remember a **suppression** for that context (a room: until the player leaves and re-enters; the generic `room:shiproom`: until the next ordinary room; a dock: until the next dock; away: until the next event) so the normal push logic does not immediately re-send it; if the game wants the screen to stay, answer `not_permitted` with a hint. Always send exactly one `Cobra.Reply` with the request `id`.
 
 ## 12.2 CobraMUSH (C)

@@ -45,7 +45,7 @@ For each `Cobra.Cmd` the server MUST proceed in this order and answer with the f
 2. well-formed (`id`, `cmd` present), else `Cobra.Error{bad_request}`;
 3. `epoch` matches the player's current ship epoch (when given), else `stale_ship`;
 4. verb known, else `unknown_cmd`;
-5. the player is aboard a ship that is not on AI, else `ship_on_ai` (with `hint_cmd:"ai off"` when the player may take control);
+5. the player is aboard a ship (the **no-ship** state of 3.1.1 answers `not_available`, hint *You are not aboard a ship*, for every verb whose `consoles` list is not empty) that is not on AI, else `ship_on_ai` (with `hint_cmd:"ai off"` when the player may take control);
 6. the player **holds** a console or context that may use the verb (the console they man, a room they are in, an away team they belong to; `*` accepts any manned console), else `not_available` (hint: the game's own text, e.g. "That function is not available from this console.", and `hint_cmd` such as `man opera`); if the console is read-only because someone else took it, `console_taken`;
 7. the player is permitted (flags, roles), else `not_permitted`;
 8. arguments valid per the spec, else `bad_args` (`hint` names the first bad argument);

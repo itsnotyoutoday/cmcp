@@ -639,6 +639,11 @@ def run_conformance():
                         fail("%s: stack %r, expected %r" % (label, list(cm.stack.keys()), step["stack"]))
                     else:
                         ok()
+                if "aboard" in step:
+                    if cm.aboard != step["aboard"]:
+                        fail("%s: aboard %r, expected %r" % (label, cm.aboard, step["aboard"]))
+                    else:
+                        ok()
                 if "active" in step:
                     if cm.screen != step["active"]:
                         fail("%s: active screen %r, expected %r" % (label, cm.screen, step["active"]))

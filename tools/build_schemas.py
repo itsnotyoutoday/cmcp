@@ -205,8 +205,8 @@ add("cobra.error", obj({"code": c("errcode"), "text": S, "ref": S}, ["code"]),
     "Cobra.Error: a message could not be processed (no id to reply to)", "Cobra.Error", "s2c", "control")
 
 SHIPREF = obj({
-    "id": c("id"), "name": S, "class": S, "empire": c("ident"),
-    "epoch": {"type": "integer", "minimum": 1, "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to"},
+    "id": {"$ref": BASE + "common.json#/$defs/id", "description": "the ship's id; the sentinel `none` means the player is aboard NO ship (3.1.1)"}, "name": S, "class": S, "empire": c("ident"),
+    "epoch": {"type": "integer", "minimum": 1, "description": "increases by one every time the player's ship changes (boarding, reconnect to another ship); data packages carry the epoch they belong to; the `none` ship carries the retired ship's epoch + 1"},
     "ai": {"type": "boolean", "description": "true while the ship is under AI control"},
     "theme": {"type": "string", "description": "the ship's suggested theme; followed by default (the player's setting theme_mode is ship), ignored when the player sets theme_mode fixed"},
     "pack": obj({"id": c("id"), "version": c("semver"), "sha256": c("sha256")}, ["id", "version", "sha256"],
@@ -223,7 +223,11 @@ add("cobra.console", obj({
     "screen": c("screen_id"), "title": S, "theme": {"type": "string", "description": "a suggestion; overrides the ship's theme for this console only; followed in theme_mode ship, ignored in fixed"},
     "subscribe": arr(c("subspec"), description="packages the server will push while this console is active (implicit subscription)"),
     "commands": arr(c("cmdname"), description="commands accepted while this console is active")},
-    ["rev", "ship", "console"]), "Cobra.Console: the active ship or console changed (plane b)", "Cobra.Console", "s2c", "console")
+    ["rev", "ship", "console"],
+    extra={"if": {"properties": {"ship": {"properties": {"id": {"const": "none"}}, "required": ["id"]}}, "required": ["ship"]},
+           "then": {"properties": {"ship": {"properties": {"ai": {"const": False}}}, "console": {"type": "null"},
+                                   "subscribe": {"maxItems": 0}, "commands": {"maxItems": 0}, "readonly": {"const": False}},
+                    "not": {"required": ["screen"]}}}), "Cobra.Console: the active ship or console changed (plane b)", "Cobra.Console", "s2c", "console")
 
 CTXDEF = obj({
     "key": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$", "maxLength": 64,

@@ -29,6 +29,10 @@ Sequence on the wire (the player types `board bortas`, or clicks a `ship.board` 
 
 The same sequence is used when the player's own ship changes for any reason (respawn, transfer, an admin move).
 
+### 16.3.1 Leaving a ship without boarding another: the no-ship state
+
+Leaving a ship for no ship (a forced move, a transporter to a non-ship place, evacuation, destruction, `unboard`) is **not** a ship hop: it sends the **no-ship sentinel** `Cobra.Console` (3.1.1: ship id `none`, epoch old+1), after popping every context. The client drops the whole ship model and draws no CMCP screen; **it never keeps a retained ship as proof of being aboard**. Boarding a ship afterwards is a normal hop (16.3) with the next epoch. The same sentinel is sent after `Welcome` when the player logs in while not aboard.
+
 ## 16.4 AI mode on and off
 
 - **AI on** (`ship.ai on`, or an admin/the game): the server sends `Cobra.Console` with the same ship and epoch, `ship.ai: true`, `readonly: true`, `reason: "ai_on"`, `console` = the current console with `manned_by: "AI"` (or `null` if the player had none), and `commands: []`. The screen **stays open** and its data **keeps updating** (the player watches the AI fly), but the client offers no commands. Any `Cobra.Cmd` that still arrives (a click raced the message) is answered `ship_on_ai` with `hint_cmd: "ai off"`.
@@ -59,7 +63,7 @@ A scripted session per client: connect, `man opera` (Federation-like ship, epoch
 
 ## 16.9 Contexts, crews and the stack across ship changes
 
-- **The context stack is per ship and per connection.** Boarding another ship (16.3) clears the whole stack and every package before the new ship's first `Cobra.Console`/`Cobra.Context` applies; the new ship's server state (rooms the player is in, consoles they man) is announced afresh with increasing serials (3.3.2 rule 7).
+- **The context stack is per ship and per connection.** Boarding another ship (16.3), or leaving for no ship (16.3.1, the no-ship state of 3.1.1), clears the whole stack and every package before the new ship's first `Cobra.Console`/`Cobra.Context` applies; the new ship's server state (rooms the player is in, consoles they man) is announced afresh with increasing serials (3.3.2 rule 7).
 - **The generic ship room** (`room:shiproom`, 3.3.3) belongs to the ship the player is aboard: boarding pushes it for the new ship (after the stack is cleared), unboarding or a hop removes it with the rest of the stack.
 - **Crews are per ship.** `Crew.Roster`, `Ship.Orders`, `Ship.Log`, `Ship.Target`, `Ship.Viewscreen` and the other `Ship.*`/`Crew.*` documents describe the ship the player is aboard; after a hop they restart at `seq` 1 with the new epoch. Boarding a ship whose roles are all AI-held puts the player in the role they man (18.5); orders given on the previous ship are gone with it.
 - **AI mode of a whole ship** (`ship.ai`, 16.4) is separate from the **AI crew** of a role (18.5): a ship on AI is flown entirely by the game; a ship with AI crew is flown by players with AI filling empty stations.
