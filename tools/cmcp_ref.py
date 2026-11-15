@@ -1377,3 +1377,58 @@ class FocusModel:
             self.mode = "input"
             return ["leave_focus", "input:" + k]
         return ["ignore"]  # shift_up, alt_left, ... are never bound
+
+
+# --------------------------------------------------------------------------- asset origins: https, and loopback http under the developer flag (spec/08.4)
+
+import ipaddress
+from urllib.parse import urlsplit
+
+
+def _is_loopback_host(host: str, resolves_to: Optional[List[str]] = None) -> bool:
+    h = host.strip("[]").lower()
+    if h == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        pass
+    if resolves_to:
+        try:
+            return all(ipaddress.ip_address(a).is_loopback for a in resolves_to)
+        except ValueError:
+            return False
+    return False
+
+
+def origin_decision(origin: str, game_host: str, welcome_origin: str, dev_allow_loopback_http: bool = False,
+                    allowed_origins: Optional[List[str]] = None, resolves_to: Optional[List[str]] = None,
+                    game_resolves_to: Optional[List[str]] = None) -> str:
+    """May the client fetch packs from `origin`? Returns 'accept' or a refusal reason.
+
+    https: the host must be the game host or an origin the player allowed. http: only under the developer flag, only when the origin's host is
+    a loopback address (localhost, 127.0.0.0/8, ::1, or a name whose every address is loopback), only when the game connection's own host is
+    loopback too, and only when the origin is exactly the one announced in this connection's Welcome."""
+    u = urlsplit(origin)
+    host = u.hostname or ""
+    if origin != welcome_origin:
+        return "not_the_announced_origin"
+    if u.scheme == "https":
+        if host.lower() == game_host.lower() or origin in (allowed_origins or []):
+            return "accept"
+        return "wrong_host"
+    if u.scheme == "http":
+        if not dev_allow_loopback_http:
+            return "http_refused"
+        if not _is_loopback_host(host, resolves_to):
+            return "http_not_loopback"
+        if not _is_loopback_host(game_host, game_resolves_to):
+            return "http_game_not_loopback"
+        return "accept"
+    return "bad_scheme"
+
+
+def redirect_ok(origin: str, location: str) -> bool:
+    """A redirect is followed only when its target has the same scheme, host and port as the origin (at most two redirects: counted by the caller)."""
+    a, b = urlsplit(origin), urlsplit(location)
+    return (a.scheme, (a.hostname or "").lower(), a.port) == (b.scheme, (b.hostname or "").lower(), b.port)

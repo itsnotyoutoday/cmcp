@@ -399,6 +399,8 @@ fault("expired-url", "expired_url", "Returns 403 for a signed URL whose exp is i
 fault("http-500", "http_5xx", "Returns 500, then 503", ALL, "Retry at most twice with backoff of 2 s and 8 s; then give up until the next login.")
 fault("not-found", "http_404", "Returns 404 for the content-addressed blob", ALL, "Report as not_found in the log; do not retry in this session.")
 fault("too-large", "too_large", "Announces size above the per-kind limit (packs 1 MiB, sound files 2 MiB, whole sound pack 16 MiB)", ALL, "Refuse before downloading when the announced size is over the limit.")
+fault("http-origin-refused", "http_origin", "Welcome announces assets.origin http://assets.example (a non-loopback host)", ["drop_download", "keep_playing", "fallback_builtin"],
+      "Plain http:// is never accepted for a non-loopback host, with or without the developer flag (conformance/origin.json).")
 fault("invalid-tls", "invalid_tls", "Presents a certificate the client does not trust (self-signed)", ["drop_download", "keep_playing", "fallback_builtin"],
       "Only a dev flag may allow loopback self-signed certificates (spec/08 section on cmcp-host).")
 fault("bad-pack-json", "bad_pack", "Serves bytes with the right hash that are not valid against schemas/layout-pack.json", ALL + ["no_consent_prompt"],
@@ -864,4 +866,38 @@ dump("focus.json", {
         {"name": "shift-and-alt-arrows-are-never-bound", "steps": [{"key": "shift_up", "expect": ["input:shift_up"]}, {"key": "tab", "expect": ["enter_focus", "focus:orders"]},
                                                                   {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
         {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
+ORIGIN = []
+
+
+def og(name, desc, origin, expect, game_host="game.example", welcome=None, **kw):
+    v = {"name": name, "desc": desc, "origin": origin, "game_host": game_host, "welcome_origin": welcome or origin, "expect": expect}
+    v.update(kw)
+    ORIGIN.append(v)
+
+
+og("https-same-host", "The ordinary case: https on the game host.", "https://game.example:4443", "accept")
+og("https-other-host-refused", "https on another host that the player has not allowed.", "https://cdn.example", "wrong_host")
+og("https-allowed-by-the-player", "https on another host the player allowed for this game.", "https://cdn.example", "accept", allowed_origins=["https://cdn.example"])
+og("http-origin-refused", "A non-loopback http:// origin is refused, even with the developer flag.", "http://assets.example", "http_refused", game_host="assets.example")
+og("http-non-loopback-refused-with-flag", "The same with the flag on.", "http://assets.example", "http_not_loopback", game_host="assets.example", dev_allow_loopback_http=True)
+og("loopback-http-needs-the-flag", "Loopback http without the developer flag: refused.", "http://127.0.0.1:4102", "http_refused", game_host="127.0.0.1")
+og("loopback-http-accepted-with-the-flag", "Loopback http with the flag, to a loopback game host, announced in this Welcome.", "http://127.0.0.1:4102", "accept", game_host="127.0.0.1", dev_allow_loopback_http=True)
+og("localhost-name", "The name localhost counts as loopback.", "http://localhost:4102", "accept", game_host="localhost", dev_allow_loopback_http=True)
+og("ipv6-loopback", "[::1] counts as loopback.", "http://[::1]:4102", "accept", game_host="::1", dev_allow_loopback_http=True)
+og("127-8-range", "Any 127.0.0.0/8 address is loopback.", "http://127.5.4.3:4102", "accept", game_host="127.0.0.1", dev_allow_loopback_http=True)
+og("name-resolving-to-loopback", "A name whose every address is loopback is accepted.", "http://dev.test:4102", "accept", game_host="127.0.0.1", dev_allow_loopback_http=True, resolves_to=["127.0.0.1", "::1"])
+og("name-resolving-partly-elsewhere", "A name with any non-loopback address is refused.", "http://dev.test:4102", "http_not_loopback", game_host="127.0.0.1", dev_allow_loopback_http=True, resolves_to=["127.0.0.1", "10.0.0.5"])
+og("remote-game-announcing-loopback", "A remote game must not make the client contact the developer's own machine: the game connection itself must be loopback.", "http://127.0.0.1:4102", "http_game_not_loopback",
+   game_host="game.example", dev_allow_loopback_http=True)
+og("origin-not-the-announced-one", "Only the origin announced in THIS connection's Welcome counts.", "http://127.0.0.1:4102", "not_the_announced_origin", game_host="127.0.0.1",
+   welcome="http://127.0.0.1:4103", dev_allow_loopback_http=True)
+og("private-lan-address-is-not-loopback", "10.x and 192.168.x are not loopback.", "http://192.168.1.20:4102", "http_not_loopback", game_host="127.0.0.1", dev_allow_loopback_http=True)
+REDIR = [
+    {"name": "same-origin", "origin": "http://127.0.0.1:4102", "location": "http://127.0.0.1:4102/cmcp/v1/blob/abc", "expect": True},
+    {"name": "different-port", "origin": "http://127.0.0.1:4102", "location": "http://127.0.0.1:4103/x", "expect": False},
+    {"name": "different-origin-refused", "origin": "http://127.0.0.1:4102", "location": "http://evil.example/x", "expect": False},
+    {"name": "scheme-downgrade-refused", "origin": "https://game.example", "location": "http://game.example/x", "expect": False},
+    {"name": "https-same-origin", "origin": "https://game.example:4443", "location": "https://game.example:4443/b", "expect": True}]
+dump("origin.json", {"description": "Which asset origins a client may fetch from (spec/08.4 and 10). The developer flag dev_allow_loopback_http (off by default, never in release builds) lets a client accept an http:// origin ONLY when the origin's host is loopback (localhost, 127.0.0.0/8, ::1, or a name whose every address is loopback), the game connection's own host is loopback too, and the origin is exactly the one in this connection's Welcome. Everything else about fetching (hash, size caps, timeouts, redirects, consent) is unchanged. 'expect' is accept or the refusal reason.",
+                      "vectors": ORIGIN, "redirects": REDIR})
 print("conformance written")

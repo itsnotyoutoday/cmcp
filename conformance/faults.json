@@ -115,6 +115,17 @@
    "notes": "Refuse before downloading when the announced size is over the limit."
   },
   {
+   "name": "http-origin-refused",
+   "fault": "http_origin",
+   "server_does": "Welcome announces assets.origin http://assets.example (a non-loopback host)",
+   "client_must": [
+    "drop_download",
+    "keep_playing",
+    "fallback_builtin"
+   ],
+   "notes": "Plain http:// is never accepted for a non-loopback host, with or without the developer flag (conformance/origin.json)."
+  },
+  {
    "name": "invalid-tls",
    "fault": "invalid_tls",
    "server_does": "Presents a certificate the client does not trust (self-signed)",

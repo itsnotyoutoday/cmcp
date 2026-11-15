@@ -1,0 +1,178 @@
+{
+ "description": "Which asset origins a client may fetch from (spec/08.4 and 10). The developer flag dev_allow_loopback_http (off by default, never in release builds) lets a client accept an http:// origin ONLY when the origin's host is loopback (localhost, 127.0.0.0/8, ::1, or a name whose every address is loopback), the game connection's own host is loopback too, and the origin is exactly the one in this connection's Welcome. Everything else about fetching (hash, size caps, timeouts, redirects, consent) is unchanged. 'expect' is accept or the refusal reason.",
+ "vectors": [
+  {
+   "name": "https-same-host",
+   "desc": "The ordinary case: https on the game host.",
+   "origin": "https://game.example:4443",
+   "game_host": "game.example",
+   "welcome_origin": "https://game.example:4443",
+   "expect": "accept"
+  },
+  {
+   "name": "https-other-host-refused",
+   "desc": "https on another host that the player has not allowed.",
+   "origin": "https://cdn.example",
+   "game_host": "game.example",
+   "welcome_origin": "https://cdn.example",
+   "expect": "wrong_host"
+  },
+  {
+   "name": "https-allowed-by-the-player",
+   "desc": "https on another host the player allowed for this game.",
+   "origin": "https://cdn.example",
+   "game_host": "game.example",
+   "welcome_origin": "https://cdn.example",
+   "expect": "accept",
+   "allowed_origins": [
+    "https://cdn.example"
+   ]
+  },
+  {
+   "name": "http-origin-refused",
+   "desc": "A non-loopback http:// origin is refused, even with the developer flag.",
+   "origin": "http://assets.example",
+   "game_host": "assets.example",
+   "welcome_origin": "http://assets.example",
+   "expect": "http_refused"
+  },
+  {
+   "name": "http-non-loopback-refused-with-flag",
+   "desc": "The same with the flag on.",
+   "origin": "http://assets.example",
+   "game_host": "assets.example",
+   "welcome_origin": "http://assets.example",
+   "expect": "http_not_loopback",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "loopback-http-needs-the-flag",
+   "desc": "Loopback http without the developer flag: refused.",
+   "origin": "http://127.0.0.1:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://127.0.0.1:4102",
+   "expect": "http_refused"
+  },
+  {
+   "name": "loopback-http-accepted-with-the-flag",
+   "desc": "Loopback http with the flag, to a loopback game host, announced in this Welcome.",
+   "origin": "http://127.0.0.1:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://127.0.0.1:4102",
+   "expect": "accept",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "localhost-name",
+   "desc": "The name localhost counts as loopback.",
+   "origin": "http://localhost:4102",
+   "game_host": "localhost",
+   "welcome_origin": "http://localhost:4102",
+   "expect": "accept",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "ipv6-loopback",
+   "desc": "[::1] counts as loopback.",
+   "origin": "http://[::1]:4102",
+   "game_host": "::1",
+   "welcome_origin": "http://[::1]:4102",
+   "expect": "accept",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "127-8-range",
+   "desc": "Any 127.0.0.0/8 address is loopback.",
+   "origin": "http://127.5.4.3:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://127.5.4.3:4102",
+   "expect": "accept",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "name-resolving-to-loopback",
+   "desc": "A name whose every address is loopback is accepted.",
+   "origin": "http://dev.test:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://dev.test:4102",
+   "expect": "accept",
+   "dev_allow_loopback_http": true,
+   "resolves_to": [
+    "127.0.0.1",
+    "::1"
+   ]
+  },
+  {
+   "name": "name-resolving-partly-elsewhere",
+   "desc": "A name with any non-loopback address is refused.",
+   "origin": "http://dev.test:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://dev.test:4102",
+   "expect": "http_not_loopback",
+   "dev_allow_loopback_http": true,
+   "resolves_to": [
+    "127.0.0.1",
+    "10.0.0.5"
+   ]
+  },
+  {
+   "name": "remote-game-announcing-loopback",
+   "desc": "A remote game must not make the client contact the developer's own machine: the game connection itself must be loopback.",
+   "origin": "http://127.0.0.1:4102",
+   "game_host": "game.example",
+   "welcome_origin": "http://127.0.0.1:4102",
+   "expect": "http_game_not_loopback",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "origin-not-the-announced-one",
+   "desc": "Only the origin announced in THIS connection's Welcome counts.",
+   "origin": "http://127.0.0.1:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://127.0.0.1:4103",
+   "expect": "not_the_announced_origin",
+   "dev_allow_loopback_http": true
+  },
+  {
+   "name": "private-lan-address-is-not-loopback",
+   "desc": "10.x and 192.168.x are not loopback.",
+   "origin": "http://192.168.1.20:4102",
+   "game_host": "127.0.0.1",
+   "welcome_origin": "http://192.168.1.20:4102",
+   "expect": "http_not_loopback",
+   "dev_allow_loopback_http": true
+  }
+ ],
+ "redirects": [
+  {
+   "name": "same-origin",
+   "origin": "http://127.0.0.1:4102",
+   "location": "http://127.0.0.1:4102/cmcp/v1/blob/abc",
+   "expect": true
+  },
+  {
+   "name": "different-port",
+   "origin": "http://127.0.0.1:4102",
+   "location": "http://127.0.0.1:4103/x",
+   "expect": false
+  },
+  {
+   "name": "different-origin-refused",
+   "origin": "http://127.0.0.1:4102",
+   "location": "http://evil.example/x",
+   "expect": false
+  },
+  {
+   "name": "scheme-downgrade-refused",
+   "origin": "https://game.example",
+   "location": "http://game.example/x",
+   "expect": false
+  },
+  {
+   "name": "https-same-origin",
+   "origin": "https://game.example:4443",
+   "location": "https://game.example:4443/b",
+   "expect": true
+  }
+ ]
+}

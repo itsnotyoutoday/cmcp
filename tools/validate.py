@@ -701,6 +701,20 @@ def run_conformance():
             fail("%s: Hello.input.keyboard must be true" % os.path.basename(p_))
         else:
             ok()
+    # origin.json
+    ov_ = load(os.path.join(cdir, "origin.json"))
+    for v in ov_["vectors"]:
+        got = ref.origin_decision(v["origin"], v["game_host"], v["welcome_origin"], v.get("dev_allow_loopback_http", False), v.get("allowed_origins"),
+                                  v.get("resolves_to"))
+        if got != v["expect"]:
+            fail("origin:%s got %r expected %r" % (v["name"], got, v["expect"]))
+        else:
+            ok()
+    for v in ov_["redirects"]:
+        if ref.redirect_ok(v["origin"], v["location"]) != v["expect"]:
+            fail("origin-redirect:%s" % v["name"])
+        else:
+            ok()
     # malformed.json (frame level)
     for v in load(os.path.join(cdir, "malformed.json"))["vectors"]:
         got = ref.split_frames(bytes.fromhex(v["hex"].replace(" ", "")), max_len=v.get("max", ref.DEFAULT_MAX))

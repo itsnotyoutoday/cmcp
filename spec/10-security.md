@@ -4,7 +4,7 @@
 
 | Threat | Example |
 |---|---|
-| A **hostile or compromised game server** | sends oversize or malformed messages; announces an evil pack origin; serves a pack with a deceptive UI; floods commands or sounds |
+| A **hostile or compromised game server** | sends oversize or malformed messages; announces an evil pack origin (including an `http://` or loopback origin, to make the client contact other machines or the player's own services); serves a pack with a deceptive UI; floods commands or sounds |
 | A **hostile network** | tampers with downloads; substitutes files |
 | A **hostile pack** | expression bombs, huge sprites, recipes that burn the CPU, UI that imitates the real input bar |
 | A **hostile peer or script** on a squatter | sends commands it should not |
@@ -18,7 +18,7 @@ Non-threats in v1: the player's own machine and the player's own scripts (they a
 1. **Gating.** No CMCP traffic before the client declared it (1.5). Stock clients are untouched.
 2. **No remote code in v1.** Packs, sprites, recipes, era maps and expressions are data in total languages; no script, no shader, no plugin is ever downloaded or executed (9.10 states the future rules).
 3. **Validate before use, reject whole.** A pack is verified (SHA-256), then schema-validated, then every expression parsed (6.8), every path checked (7.3), every limit checked (7.7), before any part of it is used. Any failure rejects the **whole** pack (no partial use).
-4. **Origin pinning.** Pack and sound fetches go only to the origin announced in `Welcome.assets`, and only if its host is the game host or one the player allowed (8.4). HTTPS only; certificate validation normal; no cross-origin redirects; no third-party fetches, ever. Nothing in a pack, sprite, recipe or message causes the client to contact any other host.
+4. **Origin pinning.** Pack and sound fetches go only to the origin announced in `Welcome.assets`, and only if its host is the game host or one the player allowed (8.4). HTTPS only; certificate validation normal; no cross-origin redirects; no third-party fetches, ever. The **only** exceptions are developer flags that are **off by default and never enabled in release builds**: `dev_allow_loopback_http` (an `http://` origin, only for a loopback host *and* a loopback game connection *and* the origin announced in this Welcome; hash, size, timeout, redirect and consent rules unchanged: plain HTTP is integrity-safe because content is addressed by hash, and confidentiality is irrelevant on loopback; threat note: a remote game announcing `http://127.0.0.1:...` is refused because the game connection itself is not loopback, so a developer's client cannot be pointed at local services) and `dev_trust_loopback_selfsigned` (a self-signed certificate on a loopback host). Non-loopback `http://` is refused always (`conformance/origin.json`). Nothing in a pack, sprite, recipe or message causes the client to contact any other host.
 5. **Hashes, not trust.** Content-addressed storage; every byte used was verified against the announced hash; signatures are optional and only reduce prompts, never replace the hash check.
 6. **Consent.** First use of a game's pack prompts (8.8); never for unverified content. A global setting "never use server-provided interfaces" makes the client use built-ins only.
 7. **The real text pane and input bar are inviolable.** Every screen contains exactly one `textport` which the client places; no widget, sprite, glow or animation may cover, clip or obscure it, or the real input bar, and nothing a pack draws may imitate them (a drawn "input box" is not allowed to accept typing: only the real input bar does). Widgets cannot read keystrokes, the clipboard, or the input bar's contents, cannot take focus from the input bar except by player action, cannot navigate, open windows or links, or make network requests.
@@ -73,4 +73,4 @@ The squatter MUST: rewrite command ids (2.7); apply each peer's role (viewer: no
 
 ## 10.7 Safe defaults
 
-New installs: remote packs **ask once per pack**; "use the ship's theme" **off**; sounds **on** at moderate volume with the `ui` category lowest; terminal bell **off**; local sound folder **empty** and era **tng**; no outbound fetch from anywhere except the announced origin.
+New installs: remote packs **ask once per pack**; "use the ship's theme" **off**; sounds **on** at moderate volume with the `ui` category lowest; terminal bell **off**; local sound folder **empty** and era **tng**; no outbound fetch from anywhere except the announced origin; the developer flags `dev_allow_loopback_http` and `dev_trust_loopback_selfsigned` **off** (and absent from release builds).
