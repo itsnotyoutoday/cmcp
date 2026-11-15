@@ -1,6 +1,7 @@
 {
- "description": "The hit shake (spec 6.18). On Cobra.Event kind `hit` for the player's own ship (data.cid `self`): data {shield (true: shield hit, else hull), facing fore|aft|port|starboard|dorsal|ventral, strength 0..1 | damage}. The display (the frame and the widgets, NEVER the textport or the input line) shakes. gpu: amp = 12 px x strength x (1.8 hull | 1 shield) x theme scale (x0.5 calm), capped at 36 px; duration 150 + 350 x strength x (1 hull | 0.8 shield) ms within 150..500; offset(t) = amp x (1 - t/T)^2 x (b cos(phi) + 0.35 perp(b) sin(1.7 phi)), phi = 2 pi x 18 Hz x t, b the shove for the facing (port +x, starboard -x, fore/dorsal +y, aft/ventral -y), rounded to 0.1 px; reduced motion: no shake. cell: ONE cell along the axis for 2 + round(2 x strength) (+1 hull) steps within 2..4 (calm 2) of 100 ms, alternating +b / -b. Rate limit: a new shake starts at most every 300 ms unless it is 0.25 stronger than the last started one (then after 100 ms), and never more than 3 starts per 1000 ms. Theme field hit_shake {enabled, scale 0.25-2}; player setting hit_shake theme (default) | on | off.",
+ "description": "The hit shake (spec 6.18). On Cobra.Event kind `hit` for the player's own ship (data.cid `self`): data {shield (true: shield hit, else hull), facing fore|aft|port|starboard|dorsal|ventral, strength 0..1 | damage}. The display (the frame and the widgets, NEVER the textport or the input line) shakes. FLOOR: the strength used is max(strength, 0.4) for ANY hit on self (a shield hit often arrives with strength 0 and would otherwise not shake; the server SHOULD send a real strength). gpu: amp = 12 px x strength x (1.8 hull | 1 shield) x theme scale (x0.5 calm), capped at 36 px; duration 150 + 350 x strength x (1 hull | 0.8 shield) ms within 150..500; offset(t) = amp x (1 - t/T)^2 x (b cos(phi) + 0.35 perp(b) sin(1.7 phi)), phi = 2 pi x 18 Hz x t, b the shove for the facing (port +x, starboard -x, fore/dorsal +y, aft/ventral -y), rounded to 0.1 px; reduced motion: no shake. cell: ONE cell along the axis for 2 + round(2 x strength) (+1 hull) steps within 2..4 (calm 2) of 100 ms, alternating +b / -b. Rate limit: a new shake starts at most every 300 ms unless it is 0.25 stronger than the last started one (then after 100 ms), and never more than 3 starts per 1000 ms. Theme field hit_shake {enabled, scale 0.25-2}; player setting hit_shake theme (default) | on | off.",
  "constants": {
+  "min_strength": 0.4,
   "amp_px": 12.0,
   "hull_factor": 1.8,
   "amp_max_px": 36.0,
@@ -56,6 +57,195 @@
    "data": {},
    "hull_max": null,
    "expect": 0.5
+  }
+ ],
+ "effective": [
+  {
+   "data": {
+    "shield": true,
+    "strength": 0
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "shield": true,
+    "strength": 0.0
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "shield": true
+   },
+   "hull_max": null,
+   "expect": 0.5
+  },
+  {
+   "data": {
+    "shield": true,
+    "strength": 0.2
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "shield": true,
+    "strength": 0.4
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "shield": true,
+    "strength": 0.7
+   },
+   "hull_max": null,
+   "expect": 0.7
+  },
+  {
+   "data": {
+    "shield": false,
+    "strength": 0
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "shield": false
+   },
+   "hull_max": null,
+   "expect": 0.5
+  },
+  {
+   "data": {
+    "damage": 5
+   },
+   "hull_max": null,
+   "expect": 0.4
+  },
+  {
+   "data": {
+    "damage": 500
+   },
+   "hull_max": null,
+   "expect": 0.5
+  },
+  {
+   "data": {
+    "shield": true,
+    "strength": 9
+   },
+   "hull_max": null,
+   "expect": 1.0
+  }
+ ],
+ "floor": [
+  {
+   "name": "zero-strength-shield-hit-shakes-like-0.4",
+   "data": {
+    "shield": true,
+    "strength": 0,
+    "facing": "port"
+   },
+   "t": 20,
+   "expect": [
+    -2.6,
+    -0.9
+   ],
+   "params": {
+    "amp": 4.8,
+    "dur_ms": 262
+   },
+   "cell": [
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "zero-strength-hull-hit-shakes-like-0.4",
+   "data": {
+    "shield": false,
+    "strength": 0,
+    "facing": "fore"
+   },
+   "t": 20,
+   "expect": [
+    1.7,
+    -4.8
+   ],
+   "params": {
+    "amp": 8.64,
+    "dur_ms": 290
+   },
+   "cell": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "strong-hit-is-not-lowered",
+   "data": {
+    "shield": true,
+    "strength": 0.9,
+    "facing": "starboard"
+   },
+   "t": 20,
+   "expect": [
+    6.2,
+    2.2
+   ],
+   "params": {
+    "amp": 10.8,
+    "dur_ms": 402
+   },
+   "cell": [
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
   }
  ],
  "layer": [

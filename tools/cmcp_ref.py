@@ -2617,6 +2617,7 @@ SHAKE_DEFAULT = {"enabled": True, "scale": 1.0}
 SHAKE_SCALE_RANGE = (0.25, 2.0)
 SHAKE_AMP_PX = 12.0            # scene px at strength 1, shield hit, scale 1
 SHAKE_HULL_FACTOR = 1.8        # a hull hit shakes harder
+SHAKE_MIN_STRENGTH = 0.4       # floor on the strength of ANY hit on self: live shield hits often arrive with strength 0, which would not shake at all
 SHAKE_AMP_MAX_PX = 36.0
 SHAKE_MS = (150, 500)
 SHAKE_HZ = 18.0
@@ -2639,6 +2640,13 @@ def hit_strength(data, hull_max=None):
     return 0.5
 
 
+def shake_strength(data, hull_max=None):
+    """The strength the shake USES: max(hit_strength, SHAKE_MIN_STRENGTH). A shield hit with strength 0 (or missing and no damage that raises it)
+    and any hull hit shake at least as a 0.4 hit: gpu amp >= 12 x 0.4 = 4.8 px (shield) / 8.64 px (hull), duration >= 150 + 350 x 0.4 x 0.8
+    = 262 ms (shield) / 290 ms (hull); cell steps = 2 + round(2 x 0.4) = 3 (+1 hull = 4), so never fewer than 2."""
+    return max(hit_strength(data, hull_max), SHAKE_MIN_STRENGTH)
+
+
 def hit_layer(data):
     return "shield" if data.get("shield") else "hull"
 
@@ -2654,7 +2662,7 @@ def shake_enabled(player, theme_shake):
 
 
 def shake_params(strength, layer, scale=1.0, calm=False):
-    """Amplitude (scene px) and duration (ms) of a gpu shake. amp = SHAKE_AMP_PX x strength x (1.8 hull | 1 shield) x scale, x0.5 in calm mode,
+    """Amplitude (scene px) and duration (ms) of a gpu shake for the EFFECTIVE strength (shake_strength: at least SHAKE_MIN_STRENGTH). amp = SHAKE_AMP_PX x strength x (1.8 hull | 1 shield) x scale, x0.5 in calm mode,
     capped at SHAKE_AMP_MAX_PX; duration = 150 + 350 x strength x (1 hull | 0.8 shield), kept within 150..500 ms."""
     amp = SHAKE_AMP_PX * strength * (SHAKE_HULL_FACTOR if layer == "hull" else 1.0) * scale * (SHAKE_CALM_AMP if calm else 1.0)
     dur = SHAKE_MS[0] + (SHAKE_MS[1] - SHAKE_MS[0]) * strength * (1.0 if layer == "hull" else 0.8)

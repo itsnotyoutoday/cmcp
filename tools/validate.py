@@ -1244,6 +1244,23 @@ def run_conformance():
             fail("hit-shake: strength %r" % c_)
         else:
             ok()
+    if hsj["constants"]["min_strength"] != ref.SHAKE_MIN_STRENGTH:
+        fail("hit-shake: min_strength")
+    for c_ in hsj["effective"]:
+        got = ref.shake_strength(c_["data"], c_["hull_max"])
+        if got != c_["expect"] or got < ref.SHAKE_MIN_STRENGTH:
+            fail("hit-shake: effective strength %r" % c_)
+        else:
+            ok()
+    for c_ in hsj["floor"]:
+        eff = ref.shake_strength(c_["data"])
+        lay = ref.hit_layer(c_["data"])
+        p_ = ref.shake_params(eff, lay)
+        cs_ = ref.cell_shake(eff, lay, c_["data"]["facing"])
+        if ref.shake_offset(c_["t"], eff, lay, c_["data"]["facing"]) != c_["expect"] or p_ != c_["params"] or cs_ != c_["cell"] or len(cs_) < 2 or p_["amp"] <= 0:
+            fail("hit-shake floor:%s" % c_["name"])
+        else:
+            ok()
     for c_ in hsj["layer"]:
         if ref.hit_layer(c_["data"]) != c_["expect"]:
             fail("hit-shake: layer %r" % c_)
