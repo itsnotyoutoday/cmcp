@@ -1341,12 +1341,15 @@ def assign_mnemonics(controls: List[Dict[str, Any]], reserved: Optional[List[str
 class FocusModel:
     """Key handling of the cell renderer. The input line always works: a key is taken by the focus layer only in focus mode."""
 
-    def __init__(self, panels: List[Dict[str, str]], mnemonics: Optional[Dict[str, str]] = None, focus_key: str = "tab"):
-        self.panels = panels  # [{id, kind: list|slider|button|other}]
+    def __init__(self, panels: List[Dict[str, str]], mnemonics: Optional[Dict[str, str]] = None, focus_key: str = "tab",
+                 nav: Optional[Dict[str, Any]] = None, prev_key: str = "[", next_key: str = "]"):
+        self.panels = panels  # [{id, kind: list|slider|button|nav|other}]
         self.mn = mnemonics or {}
         self.focus_key = focus_key
         self.mode = "input"
         self.cur = 0
+        self.nav = nav or {"items": [], "cursor": 0}        # the screen menu (6.14): items [{screen, locked, hint?}], cursor
+        self.prev_key, self.next_key = prev_key, next_key
 
     def key(self, k: str, line_empty: bool = True) -> List[str]:
         if self.mode == "input":
@@ -1365,6 +1368,23 @@ class FocusModel:
         if k == "esc":
             self.mode = "input"
             return ["leave_focus"]
+        if k == self.prev_key:                       # 6.14: previous / next screen from anywhere in focus mode
+            return ["screen:prev"]
+        if k == self.next_key:
+            return ["screen:next"]
+        if len(k) == 1 and k in "123456789":         # digit n: the nth screen of the menu
+            return ["screen:nth:" + k]
+        if p["kind"] == "nav" and k in ("up", "down"):
+            items = self.nav["items"]
+            if items:
+                self.nav["cursor"] = (self.nav["cursor"] + (1 if k == "down" else -1)) % len(items)
+            return ["nav_move:%+d" % (1 if k == "down" else -1)]
+        if k == "enter" and p["kind"] == "nav":
+            items = self.nav["items"]
+            it = items[self.nav["cursor"]] if items else None
+            if it is None:
+                return ["ignore"]
+            return ["denied:" + it["hint"]] if it.get("locked") else ["select_screen:" + it["screen"]]
         if k == "enter":
             return ["activate:" + p["id"]]
         if k in ("up", "down", "left", "right", "+", "-"):
@@ -1893,7 +1913,7 @@ def available_screens(console, mapping, catalogue, permitted, console_order, con
             state = "viewable"
         entry = {"screen": sid, "state": state}
         if not set(meta["needs"]) <= have and sid != m["own"] and not meta.get("context_only"):
-            who = next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
+            who = next((c for c, mm in mapping.items() if mm["own"] == sid), None) or next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
             entry = {"screen": sid, "state": "locked", "hint": ("man %s to use" % who) if who else "not available"}
         out.append(entry)
     return out
@@ -1932,15 +1952,26 @@ class ScreenView:
                 acts.append("unsubscribe:" + p)
         return acts
 
-    def man(self, console, own, implicit, needs):
-        """The manned console (or context screen) changed: release the old local view's subscriptions; the view resets to the
-        console's own screen unless the player pinned it (and it is still not locked, checked by the caller via `keep`)."""
-        acts = []
-        if self.view is not None:
-            acts += self._release(needs.get(self.view, ()), set())
-        self.console, self.own, self.view = console, own, own
-        self.pinned = False
-        acts.append("show:" + own)
+    def pin(self, on=True):
+        """The player pins the current local view: it survives a console change while it stays available there."""
+        self.pinned = bool(on)
+        return ["pinned" if on else "unpinned"]
+
+    def man(self, console, own, implicit, needs, menu=None):
+        """The manned console (or context screen) changed. Every explicit subscription of the old local view is released; the
+        view resets to the console's own screen UNLESS the player pinned it and it is still unlocked in the new console's menu
+        (then it stays and acquires what it now needs beyond the new implicit set)."""
+        acts = ["unsubscribe:" + p for p in sorted(self.refs)]
+        self.refs.clear()
+        self.console, self.own = console, own
+        keep = self.pinned and self.view is not None and menu is not None and any(e["screen"] == self.view and e["state"] != "locked" for e in menu)
+        if keep:
+            acts += self._acquire(needs.get(self.view, ()), implicit)
+            acts.append("show:" + self.view)
+        else:
+            self.view = own
+            self.pinned = False
+            acts.append("show:" + own)
         return acts
 
     def select(self, screen, menu, implicit, needs):

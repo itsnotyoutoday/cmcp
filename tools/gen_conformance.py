@@ -849,8 +849,10 @@ dump("mnemonics.json", {
         {"name": "no-letters-in-text", "controls": [{"id": "g", "text": "++"}], "expect": {"g": "a"}},
         {"name": "case-insensitive", "controls": [{"id": "x", "text": "Fire"}, {"id": "y", "text": "FUEL"}], "expect": {"x": "f", "y": "u"}}]})
 FOCUS_PANELS = [{"id": "orders", "kind": "list"}, {"id": "power", "kind": "slider"}, {"id": "done", "kind": "button"}]
+FOCUS_PANELS_NAV = [{"id": "nav", "kind": "nav"}] + FOCUS_PANELS
+FOCUS_NAV = {"cursor": 0, "items": [{"screen": "std.operations", "locked": False}, {"screen": "std.power", "locked": False}, {"screen": "std.tactical", "locked": True, "hint": "man tactical to use"}]}
 dump("focus.json", {
-    "description": "Keyboard model of the cell renderer (spec/06.12). The input line always works. Tab with an EMPTY input line enters focus mode (a rebindable key enters it always); in focus mode Tab/Shift+Tab move between panels (wrapping), arrows move within lists and adjust sliders, +/- adjust sliders, Enter activates, a mnemonic letter presses its button, Esc returns to the input line, an unbound printable key leaves focus and is typed. Shift/Alt arrows are never bound.",
+    "description": "Keyboard model of the cell renderer (spec/06.12). The input line always works. Tab with an EMPTY input line enters focus mode (a rebindable key enters it always); in focus mode Tab/Shift+Tab move between panels (wrapping), arrows move within lists and adjust sliders, +/- adjust sliders, Enter activates, a mnemonic letter presses its button, Esc returns to the input line, an unbound printable key leaves focus and is typed. Shift/Alt arrows are never bound. The nav column is a panel (kind nav) of the screen menu (6.14): up/down move the cursor (wrapping), Enter selects an available screen or answers a locked one with its hint; in focus mode `[` and `]` (rebindable) step to the previous/next screen and the digits 1-9 pick the nth screen.",
     "panels": FOCUS_PANELS, "mnemonics": {"done": "d"},
     "scenarios": [
         {"name": "tab-on-empty-line-enters-focus", "steps": [{"key": "tab", "line_empty": True, "expect": ["enter_focus", "focus:orders"]}]},
@@ -865,6 +867,14 @@ dump("focus.json", {
         {"name": "unbound-printable-key-is-typed", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:orders"]}, {"key": "z", "expect": ["leave_focus", "input:z"]}, {"key": "tab", "line_empty": False, "expect": ["input:tab"]}]},
         {"name": "shift-and-alt-arrows-are-never-bound", "steps": [{"key": "shift_up", "expect": ["input:shift_up"]}, {"key": "tab", "expect": ["enter_focus", "focus:orders"]},
                                                                   {"key": "shift_up", "expect": ["ignore"]}, {"key": "alt_left", "expect": ["ignore"]}]},
+        {"name": "nav-column-is-a-panel-tab-reaches-it", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "tab", "expect": ["focus:orders"]}, {"key": "shift_tab", "expect": ["focus:nav"]}]},
+        {"name": "arrows-move-in-the-menu-enter-selects-an-available-screen", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "enter", "expect": ["select_screen:std.power"]}]},
+        {"name": "enter-on-a-locked-screen-shows-the-hint", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "up", "expect": ["nav_move:-1"]}, {"key": "enter", "expect": ["denied:man tactical to use"]}]},
+        {"name": "arrows-wrap-around-the-menu", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "up", "expect": ["nav_move:-1"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "down", "expect": ["nav_move:+1"]}, {"key": "enter", "expect": ["select_screen:std.power"]}]},
+        {"name": "bracket-keys-step-screens-from-any-panel", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "tab", "expect": ["focus:orders"]}, {"key": "]", "expect": ["screen:next"]}, {"key": "[", "expect": ["screen:prev"]}]},
+        {"name": "digit-keys-pick-the-nth-screen", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": "2", "expect": ["screen:nth:2"]}, {"key": "9", "expect": ["screen:nth:9"]}, {"key": "0", "expect": ["leave_focus", "input:0"]}]},
+        {"name": "digits-and-brackets-are-typed-in-the-input-line", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "steps": [{"key": "2", "expect": ["input:2"]}, {"key": "]", "expect": ["input:]"]}]},
+        {"name": "rebound-screen-keys", "panels": FOCUS_PANELS_NAV, "nav": FOCUS_NAV, "prev_key": "<", "next_key": ">", "steps": [{"key": "tab", "expect": ["enter_focus", "focus:nav"]}, {"key": ">", "expect": ["screen:next"]}, {"key": "<", "expect": ["screen:prev"]}, {"key": "]", "expect": ["leave_focus", "input:]"]}]},
         {"name": "rebound-focus-key-works-with-text", "focus_key": "f2", "steps": [{"key": "tab", "line_empty": False, "expect": ["input:tab"]}, {"key": "f2", "line_empty": False, "expect": ["enter_focus", "focus:orders"]}]}]})
 
 # ---- textport.json: geometry floors, textport_default, the animated LOG toggle and screen-off (spec 6.13.1)
@@ -1063,54 +1073,32 @@ for _c in _G.CONSOLE_ORDER:
     _menus.append({"name": "menu-" + _c, "console": _c, "contexts": [], "expect": _ref.available_screens(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])})
 _menus.append({"name": "menu-operations-in-the-transporter-room", "console": "operations", "contexts": ["std.transporter"],
                "expect": _ref.available_screens("operations", _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, ["std.transporter"])})
-_IMPL = {c: sorted(set(_G.console_packages(c))) for c in ("operations", "navigation", "command")}
 _NEEDS = {k: v["needs"] for k, v in _CAT.items()}
+# the implicit subscription set of a manned console is what its OWN screen reads (Cobra.Console.subscribe); the console MAY subscribe to more
+_IMPL = {c: sorted(set(_NEEDS[_MAP[c]["own"]])) for c in _G.CONSOLE_ORDER}
 
 
-def _run(console, steps, contexts=()):
-    sv = _ref.ScreenView()
-    out = []
-    menu = _ref.available_screens(console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, contexts)
-    impl = set(_IMPL.get(console, _PERM[console]))
-    acts = sv.man(console, _MAP[console]["own"], impl, _NEEDS)
-    out.append({"do": "man", "console": console, "expect": acts})
-    return sv, menu, impl, out
-
-
-def _scenario(name, console, steps):
-    sv, menu, impl, out = _run(console, steps)
-    for st in steps:
-        if st["do"] == "select":
-            r = sv.select(st["screen"], menu, impl, _NEEDS)
-        elif st["do"] == "step":
-            r = sv.step(st["delta"], menu, impl, _NEEDS)
-        elif st["do"] == "nth":
-            r = sv.nth(st["n"], menu, impl, _NEEDS)
-        elif st["do"] == "man":
-            console = st["console"]
-            menu = _ref.available_screens(console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
-            impl = set(_PERM[console])
-            r = sv.man(console, _MAP[console]["own"], impl, _NEEDS)
-        out.append(dict(st, expect=r))
-    return {"name": name, "console": console if False else steps and None or None}
+def _menu(console, contexts=()):
+    return _ref.available_screens(console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, contexts)
 
 
 SW = []
 for _name, _console, _steps in [
-    ("switch-adds-only-missing-subscriptions", "navigation", [{"do": "select", "screen": "std.sensors"}, {"do": "select", "screen": "std.helm"}]),
+    ("switch-subscribes-only-what-is-missing-then-releases", "command", [{"do": "select", "screen": "std.power"}, {"do": "select", "screen": "std.damage"}, {"do": "select", "screen": "std.command"}]),
+    ("shared-packages-stay-while-either-screen-needs-them", "operations", [{"do": "select", "screen": "std.engineering"}, {"do": "select", "screen": "std.power"}]),
     ("locked-screen-is-refused-with-a-hint", "navigation", [{"do": "select", "screen": "std.tactical"}]),
     ("selecting-the-current-screen-does-nothing", "navigation", [{"do": "select", "screen": "std.helm"}]),
-    ("next-and-previous-wrap-over-unlocked-screens", "navigation", [{"do": "step", "delta": 1}, {"do": "step", "delta": -1}, {"do": "step", "delta": -1}]),
-    ("digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint", "navigation", [{"do": "nth", "n": 2}, {"do": "nth", "n": 3}, {"do": "nth", "n": 99}]),
-    ("reset-to-the-new-consoles-own-screen", "operations", [{"do": "select", "screen": "std.damage"}, {"do": "man", "console": "navigation"}]),
-    ("command-views-power-without-extra-subscriptions-when-implicit", "command", [{"do": "select", "screen": "std.power"}, {"do": "select", "screen": "std.damage"}]),
+    ("next-and-previous-wrap-over-unlocked-screens", "operations", [{"do": "step", "delta": 1}, {"do": "step", "delta": 1}, {"do": "step", "delta": 1}, {"do": "step", "delta": -1}]),
+    ("digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint", "operations", [{"do": "nth", "n": 2}, {"do": "nth", "n": 4}, {"do": "nth", "n": 99}]),
+    ("reset-to-the-new-consoles-own-screen-and-release", "operations", [{"do": "select", "screen": "std.damage"}, {"do": "man", "console": "navigation"}]),
+    ("pinned-view-survives-a-console-change-when-available", "command", [{"do": "select", "screen": "std.damage"}, {"do": "pin"}, {"do": "man", "console": "operations"}]),
+    ("pinned-view-resets-when-locked-on-the-new-console", "command", [{"do": "select", "screen": "std.helm"}, {"do": "pin"}, {"do": "man", "console": "medical"}]),
+    ("unpinned-view-resets", "command", [{"do": "select", "screen": "std.helm"}, {"do": "man", "console": "operations"}]),
 ]:
     sv = _ref.ScreenView()
-    menu = _ref.available_screens(_console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
-    impl = set(_PERM[_console]) if _console != "navigation" else {"Space.Nav", "Space.Map", "Space.Contacts", "Space.Fuel", "Mission.Objectives", "Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Crew.Roster"}
-    if _console == "command":
-        impl = {"Space.Contacts", "Space.Nav"}      # only what the command screen itself pushes: the rest is acquired by the local view
-    expect = [("man", sv.man(_console, _MAP[_console]["own"], impl, _NEEDS))]
+    menu = _menu(_console)
+    impl = set(_IMPL[_console])
+    start = sv.man(_console, _MAP[_console]["own"], impl, _NEEDS)
     stepsx = []
     for st in _steps:
         if st["do"] == "select":
@@ -1119,16 +1107,18 @@ for _name, _console, _steps in [
             r = sv.step(st["delta"], menu, impl, _NEEDS)
         elif st["do"] == "nth":
             r = sv.nth(st["n"], menu, impl, _NEEDS)
+        elif st["do"] == "pin":
+            r = sv.pin()
         elif st["do"] == "man":
-            r = sv.man(st["console"], _MAP[st["console"]]["own"], set(_PERM[st["console"]]), _NEEDS)
-            menu = _ref.available_screens(st["console"], _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
-            impl = set(_PERM[st["console"]])
+            menu = _menu(st["console"])
+            impl = set(_IMPL[st["console"]])
+            r = sv.man(st["console"], _MAP[st["console"]]["own"], impl, _NEEDS, menu)
         stepsx.append(dict(st, expect=r))
-    SW.append({"name": _name, "console": _console, "implicit": sorted(impl) if _console != "navigation" else sorted(impl), "start_expect": expect[0][1], "steps": stepsx})
+    SW.append({"name": _name, "console": _console, "start_expect": start, "steps": stepsx})
 _COMMAND_CAT = {c["name"]: c for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "commands.catalogue.json")))}
 dump("screens.json", {
-    "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is the console's implicit subscription set, `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
-    "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "console_order": _G.CONSOLE_ORDER,
+    "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
+    "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "implicit": _IMPL, "console_order": _G.CONSOLE_ORDER,
     "menus": _menus, "switching": SW,
     "commands": [{"name": "command-viewing-damage-cannot-assign-teams", "console": "command", "cmd": "dmg.assign", "expect": ["not_available", "man operations"]},
                  {"name": "operations-viewing-sensors-can-scan", "console": "operations", "cmd": "scan.srs", "expect": ["enabled", None]},

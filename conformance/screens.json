@@ -1,5 +1,5 @@
 {
- "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is the console's implicit subscription set, `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
+ "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is what a console's OWN screen reads (its Cobra.Console.subscribe), the console may subscribe to the rest of `permitted`; `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
  "catalogue": {
   "std.operations": {
    "needs": [
@@ -308,6 +308,75 @@
    "Space.Transporter"
   ]
  },
+ "implicit": {
+  "command": [
+   "Comms.Hails",
+   "Crew.Roster",
+   "Mission.Objectives",
+   "Mission.Offers",
+   "Ship.Log",
+   "Ship.Orders",
+   "Ship.Viewscreen",
+   "Space.Contacts",
+   "Space.Map",
+   "Space.Nav"
+  ],
+  "navigation": [
+   "Ship.Orders",
+   "Space.Contacts",
+   "Space.Map",
+   "Space.Nav"
+  ],
+  "tactical": [
+   "Ship.Log",
+   "Ship.Orders",
+   "Space.Analysis",
+   "Space.Contacts",
+   "Space.Shields",
+   "Space.Weapons"
+  ],
+  "operations": [
+   "Ship.Orders",
+   "Space.Contacts",
+   "Space.Damage.Teams",
+   "Space.Ops.Stat",
+   "Space.Power",
+   "Space.Tractor",
+   "Space.Transporter"
+  ],
+  "engineering": [
+   "Ship.Log",
+   "Ship.Orders",
+   "Space.Damage.Stat",
+   "Space.Damage.Teams",
+   "Space.Power",
+   "Space.Power.Group"
+  ],
+  "science": [
+   "Ship.Log",
+   "Ship.Orders",
+   "Space.Analysis",
+   "Space.Contacts",
+   "Space.Map"
+  ],
+  "communications": [
+   "Comms.Hails",
+   "Comms.Treaties",
+   "Ship.Log",
+   "Ship.Orders"
+  ],
+  "medical": [
+   "Crew.Medical",
+   "Crew.Roster",
+   "Ship.Log",
+   "Ship.Orders"
+  ],
+  "security": [
+   "Crew.Security",
+   "Ship.Log",
+   "Ship.Orders"
+  ]
+ },
  "console_order": [
   "command",
   "navigation",
@@ -389,7 +458,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -399,12 +468,12 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.command",
@@ -419,17 +488,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -450,7 +519,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -460,12 +529,12 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -480,17 +549,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -514,17 +583,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -538,17 +607,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -573,17 +642,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -597,17 +666,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -628,7 +697,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -638,7 +707,7 @@
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
@@ -657,17 +726,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -688,7 +757,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -698,17 +767,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -723,12 +792,12 @@
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -749,7 +818,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -759,17 +828,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -784,12 +853,12 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     }
    ]
   },
@@ -810,7 +879,7 @@
     {
      "screen": "std.power",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man engineering to use"
     },
     {
      "screen": "std.damage",
@@ -820,17 +889,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -845,12 +914,12 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     }
    ]
   },
@@ -876,17 +945,17 @@
     {
      "screen": "std.sensors",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man science to use"
     },
     {
      "screen": "std.tactical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man tactical to use"
     },
     {
      "screen": "std.helm",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man navigation to use"
     },
     {
      "screen": "std.command",
@@ -900,17 +969,17 @@
     {
      "screen": "std.communications",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man communications to use"
     },
     {
      "screen": "std.medical",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man medical to use"
     },
     {
      "screen": "std.security",
      "state": "locked",
-     "hint": "man command to use"
+     "hint": "man security to use"
     },
     {
      "screen": "std.transporter",
@@ -921,54 +990,72 @@
  ],
  "switching": [
   {
-   "name": "switch-adds-only-missing-subscriptions",
-   "console": "navigation",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav"
-   ],
+   "name": "switch-subscribes-only-what-is-missing-then-releases",
+   "console": "command",
    "start_expect": [
-    "show:std.helm"
+    "show:std.command"
    ],
    "steps": [
     {
      "do": "select",
-     "screen": "std.sensors",
+     "screen": "std.power",
      "expect": [
-      "denied:locked",
-      "hint:man command to use"
+      "subscribe:Space.Damage.Stat",
+      "subscribe:Space.Damage.Teams",
+      "subscribe:Space.Power",
+      "subscribe:Space.Power.Group",
+      "show:std.power"
      ]
     },
     {
      "do": "select",
-     "screen": "std.helm",
-     "expect": []
+     "screen": "std.damage",
+     "expect": [
+      "unsubscribe:Space.Power",
+      "unsubscribe:Space.Power.Group",
+      "show:std.damage"
+     ]
+    },
+    {
+     "do": "select",
+     "screen": "std.command",
+     "expect": [
+      "unsubscribe:Space.Damage.Stat",
+      "unsubscribe:Space.Damage.Teams",
+      "show:std.command"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shared-packages-stay-while-either-screen-needs-them",
+   "console": "operations",
+   "start_expect": [
+    "show:std.operations"
+   ],
+   "steps": [
+    {
+     "do": "select",
+     "screen": "std.engineering",
+     "expect": [
+      "subscribe:Ship.Log",
+      "subscribe:Space.Damage.Stat",
+      "subscribe:Space.Power.Group",
+      "show:std.engineering"
+     ]
+    },
+    {
+     "do": "select",
+     "screen": "std.power",
+     "expect": [
+      "show:std.power"
+     ]
     }
    ]
   },
   {
    "name": "locked-screen-is-refused-with-a-hint",
    "console": "navigation",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav"
-   ],
    "start_expect": [
     "show:std.helm"
    ],
@@ -978,7 +1065,7 @@
      "screen": "std.tactical",
      "expect": [
       "denied:locked",
-      "hint:man command to use"
+      "hint:man tactical to use"
      ]
     }
    ]
@@ -986,18 +1073,6 @@
   {
    "name": "selecting-the-current-screen-does-nothing",
    "console": "navigation",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav"
-   ],
    "start_expect": [
     "show:std.helm"
    ],
@@ -1011,73 +1086,73 @@
   },
   {
    "name": "next-and-previous-wrap-over-unlocked-screens",
-   "console": "navigation",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav"
-   ],
+   "console": "operations",
    "start_expect": [
-    "show:std.helm"
+    "show:std.operations"
    ],
    "steps": [
     {
      "do": "step",
      "delta": 1,
-     "expect": []
+     "expect": [
+      "subscribe:Ship.Log",
+      "subscribe:Space.Damage.Stat",
+      "subscribe:Space.Power.Group",
+      "show:std.power"
+     ]
+    },
+    {
+     "do": "step",
+     "delta": 1,
+     "expect": [
+      "unsubscribe:Ship.Log",
+      "unsubscribe:Space.Power.Group",
+      "show:std.damage"
+     ]
+    },
+    {
+     "do": "step",
+     "delta": 1,
+     "expect": [
+      "subscribe:Ship.Log",
+      "subscribe:Space.Power.Group",
+      "show:std.engineering"
+     ]
     },
     {
      "do": "step",
      "delta": -1,
-     "expect": []
-    },
-    {
-     "do": "step",
-     "delta": -1,
-     "expect": []
+     "expect": [
+      "unsubscribe:Ship.Log",
+      "unsubscribe:Space.Power.Group",
+      "show:std.damage"
+     ]
     }
    ]
   },
   {
    "name": "digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint",
-   "console": "navigation",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav"
-   ],
+   "console": "operations",
    "start_expect": [
-    "show:std.helm"
+    "show:std.operations"
    ],
    "steps": [
     {
      "do": "nth",
      "n": 2,
      "expect": [
-      "denied:locked",
-      "hint:man operations to use"
+      "subscribe:Ship.Log",
+      "subscribe:Space.Damage.Stat",
+      "subscribe:Space.Power.Group",
+      "show:std.power"
      ]
     },
     {
      "do": "nth",
-     "n": 3,
+     "n": 4,
      "expect": [
       "denied:locked",
-      "hint:man command to use"
+      "hint:man science to use"
      ]
     },
     {
@@ -1088,21 +1163,8 @@
    ]
   },
   {
-   "name": "reset-to-the-new-consoles-own-screen",
+   "name": "reset-to-the-new-consoles-own-screen-and-release",
    "console": "operations",
-   "implicit": [
-    "Crew.Roster",
-    "Mission.Objectives",
-    "Ship.Log",
-    "Ship.Orders",
-    "Ship.Target",
-    "Ship.Viewscreen",
-    "Space.Contacts",
-    "Space.Fuel",
-    "Space.Map",
-    "Space.Nav",
-    "Space.Ship.Status"
-   ],
    "start_expect": [
     "show:std.operations"
    ],
@@ -1111,6 +1173,7 @@
      "do": "select",
      "screen": "std.damage",
      "expect": [
+      "subscribe:Space.Damage.Stat",
       "show:std.damage"
      ]
     },
@@ -1118,44 +1181,94 @@
      "do": "man",
      "console": "navigation",
      "expect": [
+      "unsubscribe:Space.Damage.Stat",
       "show:std.helm"
      ]
     }
    ]
   },
   {
-   "name": "command-views-power-without-extra-subscriptions-when-implicit",
+   "name": "pinned-view-survives-a-console-change-when-available",
    "console": "command",
-   "implicit": [
-    "Space.Contacts",
-    "Space.Nav"
-   ],
    "start_expect": [
     "show:std.command"
    ],
    "steps": [
     {
      "do": "select",
-     "screen": "std.power",
+     "screen": "std.damage",
      "expect": [
-      "subscribe:Ship.Log",
-      "subscribe:Ship.Orders",
       "subscribe:Space.Damage.Stat",
       "subscribe:Space.Damage.Teams",
-      "subscribe:Space.Power",
-      "subscribe:Space.Power.Group",
-      "unsubscribe:Ship.Log",
-      "unsubscribe:Ship.Orders",
-      "show:std.power"
+      "show:std.damage"
      ]
     },
     {
-     "do": "select",
-     "screen": "std.damage",
+     "do": "pin",
      "expect": [
-      "unsubscribe:Space.Power",
-      "unsubscribe:Space.Power.Group",
+      "pinned"
+     ]
+    },
+    {
+     "do": "man",
+     "console": "operations",
+     "expect": [
+      "unsubscribe:Space.Damage.Stat",
+      "unsubscribe:Space.Damage.Teams",
+      "subscribe:Space.Damage.Stat",
       "show:std.damage"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pinned-view-resets-when-locked-on-the-new-console",
+   "console": "command",
+   "start_expect": [
+    "show:std.command"
+   ],
+   "steps": [
+    {
+     "do": "select",
+     "screen": "std.helm",
+     "expect": [
+      "show:std.helm"
+     ]
+    },
+    {
+     "do": "pin",
+     "expect": [
+      "pinned"
+     ]
+    },
+    {
+     "do": "man",
+     "console": "medical",
+     "expect": [
+      "show:std.medical"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unpinned-view-resets",
+   "console": "command",
+   "start_expect": [
+    "show:std.command"
+   ],
+   "steps": [
+    {
+     "do": "select",
+     "screen": "std.helm",
+     "expect": [
+      "show:std.helm"
+     ]
+    },
+    {
+     "do": "man",
+     "console": "operations",
+     "expect": [
+      "show:std.operations"
      ]
     }
    ]

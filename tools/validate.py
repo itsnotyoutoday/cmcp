@@ -802,7 +802,8 @@ def run_conformance():
             ok()
     fj = load(os.path.join(cdir, "focus.json"))
     for sc in fj["scenarios"]:
-        fm = ref.FocusModel(fj["panels"], fj["mnemonics"], sc.get("focus_key", "tab"))
+        import copy as copy_
+        fm = ref.FocusModel(sc.get("panels", fj["panels"]), fj["mnemonics"], sc.get("focus_key", "tab"), copy_.deepcopy(sc.get("nav")), sc.get("prev_key", "["), sc.get("next_key", "]"))
         for i, st in enumerate(sc["steps"]):
             got = fm.key(st["key"], st.get("line_empty", True))
             if got != st["expect"]:
@@ -856,6 +857,63 @@ def run_conformance():
         got = [vs.event(e) for e in t["events"]]
         if got != t["expect"]:
             fail("textport toggles:%s got %r expected %r" % (t["name"], got, t["expect"]))
+        else:
+            ok()
+    # screens.json: the screen menu (spec 6.14)
+    sj = load(os.path.join(cdir, "screens.json"))
+    import crew_game as G_
+    packs_ = {n_: load(os.path.join(ROOT, "examples", "packs", n_, "pack.json")) for n_ in ("fspace-std", "fspace-crew")}
+    for sid, meta in sj["catalogue"].items():
+        pk_, sc_ = G_.STD_SOURCE[sid].split("/")
+        if sorted(ref.screen_needs(packs_[pk_]["screens"][sc_])) != meta["needs"]:
+            fail("screens:catalogue %s needs differ from the reference pack (run tools/gen_conformance.py)" % sid)
+        else:
+            ok()
+    for c_, m_ in sj["mapping"].items():
+        own = m_["own"]
+        if not set(sj["catalogue"][own]["needs"]) <= set(sj["permitted"][c_]):
+            fail("screens: console %s may not subscribe to everything its own screen %s reads" % (c_, own))
+        else:
+            ok()
+        if set(sj["implicit"][c_]) != set(sj["catalogue"][own]["needs"]):
+            fail("screens: implicit set of %s is not what its own screen reads" % c_)
+    for mv in sj["menus"]:
+        got = ref.available_screens(mv["console"], sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], mv["contexts"])
+        if got != mv["expect"]:
+            fail("screens:%s" % mv["name"])
+        elif mv["expect"][0]["state"] != "own" or any(e["state"] == "locked" and "hint" not in e for e in mv["expect"]):
+            fail("screens:%s: own screen first, locked entries carry a hint" % mv["name"])
+        else:
+            ok()
+    for sc_ in sj["switching"]:
+        sv = ref.ScreenView()
+        con = sc_["console"]
+        menu = ref.available_screens(con, sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], [])
+        impl = set(sj["implicit"][con])
+        needs_ = {k: v["needs"] for k, v in sj["catalogue"].items()}
+        if sv.man(con, sj["mapping"][con]["own"], impl, needs_) != sc_["start_expect"]:
+            fail("screens:switching:%s start" % sc_["name"])
+        for i_, st in enumerate(sc_["steps"]):
+            if st["do"] == "select":
+                r = sv.select(st["screen"], menu, impl, needs_)
+            elif st["do"] == "step":
+                r = sv.step(st["delta"], menu, impl, needs_)
+            elif st["do"] == "nth":
+                r = sv.nth(st["n"], menu, impl, needs_)
+            elif st["do"] == "pin":
+                r = sv.pin()
+            else:
+                con = st["console"]
+                menu = ref.available_screens(con, sj["mapping"], sj["catalogue"], sj["permitted"], sj["console_order"], [])
+                impl = set(sj["implicit"][con])
+                r = sv.man(con, sj["mapping"][con]["own"], impl, needs_, menu)
+            if r != st["expect"]:
+                fail("screens:switching:%s step %d got %r" % (sc_["name"], i_ + 1, r))
+            else:
+                ok()
+    for c_ in sj["commands"]:
+        if list(ref.command_state(sj["command_catalogue"], c_["console"], c_["cmd"])) != c_["expect"]:
+            fail("screens:commands:%s" % c_["name"])
         else:
             ok()
     # themes.json (chapter 19)
