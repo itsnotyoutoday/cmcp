@@ -109,6 +109,7 @@ operations = {
                   on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={"weight": 1}),
                 row([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"})]),
             ], weight=1),
+            CS.power_overview(),
         ], weight=1),
         n("textport", id="text", layout={"size": 160}),
     ])}
@@ -201,10 +202,13 @@ helm = {
         n("label", bind={"text": "'HELM  -  speed ' + fmt(@Space.Nav:speed_mps, 1) + ' mps   bearing ' + fmt(@Space.Nav:bearing.az, 0) + ' mark ' + fmt(@Space.Nav:bearing.mark, 0)"}),
         row([
             n("viewscreen", id="view", props={"scene": "main"}, bind={"contacts": "@Space.Contacts:contacts", "heading": "@Space.Nav:heading"}, layout={"weight": 2}),
+            n("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}},
+              layout={"weight": 1}, fallback=["contact-picker", "table"]),
             n("joystick", id="stick", props={"label": "HELM"}, fallback=["helm-controls"], layout={"weight": 1},
               bind={"bearing": "@Space.Nav:bearing", "warp": "@Space.Nav:warp", "speed_mps": "@Space.Nav:speed_mps", "contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
               on=CS.HELM_EVENTS),
         ], weight=1),
+        CS.contacts_list(size=120),
         n("textport", id="text", layout={"size": 140}),
     ])}
 

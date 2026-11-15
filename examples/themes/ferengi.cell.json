@@ -1,0 +1,286 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "ferengi",
+ "version": "1.0.0",
+ "title": "Ferengi",
+ "description": "Warm gold, amber and bronze on deep maroon: organic rounded forms, an ornate double frame, filigree and a band of script-like glyphs.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "ferengi",
+ "font": {
+  "family": "Cinzel",
+  "weight": "600",
+  "files": [
+   {
+    "family": "Cinzel",
+    "path": "fonts/Cinzel-VF.ttf",
+    "weight": "400 900"
+   }
+  ],
+  "tscale": 0.84,
+  "ctscale": 0.78
+ },
+ "pal": {
+  "normal": {
+   "p": "#d4a017",
+   "s": "#e8c872",
+   "t": "#8c5a2b",
+   "q": "#7a2236",
+   "x": "#f0d98c",
+   "r": "#b5651d",
+   "k": "#e6b655",
+   "bg": "#12060a"
+  },
+  "red": {
+   "p": "#e0561c",
+   "s": "#f0a060",
+   "t": "#7a2a18",
+   "q": "#6a1010",
+   "x": "#ffd9a0",
+   "r": "#e0561c",
+   "k": "#ffb070",
+   "bg": "#1a0605"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": false,
+ "bloom": 0.35,
+ "effects": {
+  "bloom": 0.35
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "~",
+    "role": "t"
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "~",
+    "role": "t"
+   },
+   {
+    "op": "corner",
+    "corner": "tl",
+    "style": "double",
+    "role": "p"
+   },
+   {
+    "op": "corner",
+    "corner": "bl",
+    "style": "double",
+    "role": "p"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "center",
+    "text": "ENDEAVOUR OPS - {mode|upper}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "left",
+    "text": "HULL {hull|%d}% CORE {core|%d}% LOCK {lock}",
+    "role": "k"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENSORS",
+     "role": "p",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "ENGINEERING",
+     "role": "s",
+     "screen": "std.power"
+    },
+    {
+     "label": "TACTICAL",
+     "role": "r",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "x",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "k",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 14,
+   "style": "box",
+   "marker": "◆",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG -",
+   "expand": "LOG +",
+   "role": "x"
+  },
+  "port": {
+   "border": "double",
+   "role": "p"
+  },
+  "widgets": {
+   "bar": {
+    "full": "█",
+    "empty": "░",
+    "gradient": [
+     [
+      0,
+      "t"
+     ],
+     [
+      1,
+      "p"
+     ]
+    ]
+   },
+   "button": {
+    "left": "(",
+    "right": ")",
+    "role": "x"
+   },
+   "panel": {
+    "kind": "round",
+    "role": "t"
+   },
+   "table": {
+    "rule": "─",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

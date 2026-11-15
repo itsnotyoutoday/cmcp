@@ -1,0 +1,521 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "tng",
+ "version": "1.0.0",
+ "title": "TNG bridge",
+ "description": "Rounded elbows, banded bars, a pill-button column; amber, peach, lilac and periwinkle on black.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "tng",
+ "scene": {
+  "w": 1600,
+  "h": 900,
+  "fit": "contain"
+ },
+ "font": {
+  "family": "Antonio",
+  "weight": "500",
+  "files": [
+   {
+    "family": "Antonio",
+    "path": "fonts/Antonio-VF.ttf"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#ff9900",
+   "s": "#ffcc99",
+   "t": "#cc99cc",
+   "q": "#9999ff",
+   "x": "#ffcc66",
+   "r": "#cc6666",
+   "k": "#99ccff",
+   "bg": "#000000"
+  },
+  "red": {
+   "p": "#ff2a1f",
+   "s": "#ff8a7a",
+   "t": "#b3202a",
+   "q": "#8a1622",
+   "x": "#ff5a44",
+   "r": "#ff2a1f",
+   "k": "#ffb0a0",
+   "bg": "#140000"
+  }
+ },
+ "content": {
+  "rect": [
+   240,
+   100,
+   1340,
+   399
+  ]
+ },
+ "slots": {
+  "picture#0": [
+   240,
+   100,
+   520,
+   399
+  ],
+  "plot#0": [
+   770,
+   100,
+   304,
+   399
+  ],
+  "data#0": [
+   1084,
+   100,
+   496,
+   220
+  ],
+  "controls#0": [
+   1084,
+   328,
+   496,
+   171
+  ],
+  "log#0": [
+   1084,
+   100,
+   496,
+   399
+  ]
+ },
+ "arrange": {
+  "std.sensors": {
+   "slots": {
+    "viewscreen#0": [
+     240,
+     100,
+     520,
+     399
+    ],
+    "radar#0": [
+     770,
+     100,
+     304,
+     399
+    ],
+    "table#0": [
+     1084,
+     100,
+     496,
+     399
+    ]
+   }
+  },
+  "std.tactical": {
+   "slots": {
+    "radar#0": [
+     240,
+     100,
+     380,
+     399
+    ],
+    "viewscreen#0": [
+     630,
+     100,
+     430,
+     399
+    ],
+    "table#0": [
+     1070,
+     100,
+     510,
+     190
+    ],
+    "bar-list#0": [
+     1070,
+     298,
+     510,
+     201
+    ]
+   }
+  },
+  "std.damage": {
+   "slots": {
+    "schematic#0": [
+     240,
+     100,
+     380,
+     399
+    ],
+    "bar-list#0": [
+     630,
+     100,
+     450,
+     399
+    ],
+    "team-assigner#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  },
+  "std.power": {
+   "slots": {
+    "bar-list#0": [
+     240,
+     100,
+     500,
+     399
+    ],
+    "slider#0": [
+     750,
+     100,
+     330,
+     190
+    ],
+    "group-picker#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  },
+  "std.operations": {
+   "slots": {
+    "table#0": [
+     240,
+     100,
+     500,
+     399
+    ],
+    "bar#0": [
+     750,
+     100,
+     330,
+     60
+    ],
+    "button#0": [
+     750,
+     170,
+     330,
+     60
+    ],
+    "viewscreen#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "frame": [
+  {
+   "type": "elbow",
+   "id": "el_top",
+   "corner": "tl",
+   "x": 20,
+   "y": 20,
+   "w": 330,
+   "h": 176,
+   "ro": 92,
+   "ri": 28,
+   "bar": 48,
+   "side": 190,
+   "fill": "@p"
+  },
+  {
+   "type": "elbow",
+   "id": "el_bot",
+   "corner": "bl",
+   "x": 20,
+   "y": 724,
+   "w": 330,
+   "h": 156,
+   "ro": 80,
+   "ri": 26,
+   "bar": 44,
+   "side": 190,
+   "fill": "@p"
+  },
+  {
+   "type": "rect",
+   "id": "segt0",
+   "x": 354,
+   "y": 20,
+   "w": 300,
+   "h": 48,
+   "fill": "@p"
+  },
+  {
+   "type": "rect",
+   "id": "segt1",
+   "x": 660,
+   "y": 20,
+   "w": 170,
+   "h": 48,
+   "fill": "@s"
+  },
+  {
+   "type": "rect",
+   "id": "segt2",
+   "x": 836,
+   "y": 20,
+   "w": 430,
+   "h": 48,
+   "fill": "@t"
+  },
+  {
+   "type": "rect",
+   "id": "segt3",
+   "x": 1272,
+   "y": 20,
+   "w": 112,
+   "h": 48,
+   "fill": "@q"
+  },
+  {
+   "type": "rect",
+   "id": "segt4",
+   "x": 1390,
+   "y": 20,
+   "w": 190,
+   "h": 48,
+   "fill": "@x",
+   "r": [
+    0,
+    24,
+    24,
+    0
+   ]
+  },
+  {
+   "type": "rect",
+   "id": "segb0",
+   "x": 354,
+   "y": 832,
+   "w": 300,
+   "h": 48,
+   "fill": "@t"
+  },
+  {
+   "type": "rect",
+   "id": "segb1",
+   "x": 660,
+   "y": 832,
+   "w": 170,
+   "h": 48,
+   "fill": "@p"
+  },
+  {
+   "type": "rect",
+   "id": "segb2",
+   "x": 836,
+   "y": 832,
+   "w": 430,
+   "h": 48,
+   "fill": "@q"
+  },
+  {
+   "type": "rect",
+   "id": "segb3",
+   "x": 1272,
+   "y": 832,
+   "w": 112,
+   "h": 48,
+   "fill": "@s"
+  },
+  {
+   "type": "rect",
+   "id": "segb4",
+   "x": 1390,
+   "y": 832,
+   "w": 190,
+   "h": 48,
+   "fill": "@x",
+   "r": [
+    0,
+    24,
+    24,
+    0
+   ]
+  },
+  {
+   "type": "text",
+   "id": "t1",
+   "x": 362,
+   "y": 56,
+   "text": "{ship}   {class}",
+   "size": 30,
+   "fill": "@bg",
+   "align": "left"
+  },
+  {
+   "type": "text",
+   "id": "t2",
+   "x": 1570,
+   "y": 56,
+   "text": "SD {sd|%.1f}   {mode|upper}",
+   "size": 28,
+   "fill": "@bg",
+   "align": "right"
+  },
+  {
+   "type": "text",
+   "id": "b1",
+   "x": 362,
+   "y": 868,
+   "text": "HULL {hull|%d}%   CORE {core|%d}%   LOCK {lock}   {alert|upper}",
+   "size": 28,
+   "fill": "@bg",
+   "align": "left"
+  }
+ ],
+ "alert_edge": {
+  "color": "#ff2a1f",
+  "width": 8,
+  "r": 22
+ },
+ "nav": {
+  "items": [
+   {
+    "label": "SENSORS",
+    "role": "p",
+    "screen": "std.sensors"
+   },
+   {
+    "label": "POWER",
+    "role": "x",
+    "screen": "std.power"
+   },
+   {
+    "label": "TACTICAL",
+    "role": "t",
+    "screen": "std.tactical"
+   },
+   {
+    "label": "DAMAGE",
+    "role": "q",
+    "screen": "std.damage"
+   },
+   {
+    "label": "OPS",
+    "role": "r",
+    "screen": "std.operations"
+   }
+  ],
+  "x": 20,
+  "y": 206,
+  "w": 190,
+  "h": 60,
+  "dy": 68,
+  "r": [
+   0,
+   30,
+   30,
+   0
+  ],
+  "size": 28,
+  "align": "right",
+  "color": "@bg",
+  "marker": {
+   "x": 12,
+   "y": 206,
+   "w": 6,
+   "h": 60,
+   "fill": "@s"
+  }
+ },
+ "log": {
+  "x": 20,
+  "y": 560,
+  "w": 190,
+  "h": 60,
+  "r": 30,
+  "role": "s",
+  "size": 26,
+  "align": "right",
+  "color": "@bg",
+  "label": {
+   "shrink": "LOG -",
+   "expand": "LOG +"
+  }
+ },
+ "port": {
+  "layout": "stacked",
+  "compact": [
+   240,
+   642,
+   1340,
+   182
+  ],
+  "rect": [
+   240,
+   509,
+   1340,
+   315
+  ],
+  "expanded": [
+   240,
+   100,
+   1340,
+   724
+  ],
+  "frame": {
+   "role": "p",
+   "r": 14,
+   "width": 4,
+   "glow": 0,
+   "inset": 6
+  }
+ },
+ "widgets": {
+  "bar": {
+   "h": 18,
+   "r": 9,
+   "track": "@t",
+   "fill": "@p",
+   "glow": 0.1
+  },
+  "button": {
+   "h": 48,
+   "r": 24,
+   "color": "@bg"
+  },
+  "panel": {
+   "kind": "plain",
+   "title": true,
+   "role": "p"
+  },
+  "table": {
+   "row_h": 26,
+   "stripe": "#ffffff0a",
+   "rule": "@t",
+   "head": "k"
+  },
+  "radar": {
+   "kind": "dish",
+   "rings": 4,
+   "sweep": true,
+   "color": "@x"
+  },
+  "viewscreen": {
+   "frame": "round",
+   "r": 14,
+   "width": 4,
+   "role": "p",
+   "glow": 0
+  }
+ },
+ "effects": {
+  "bloom": 0.1
+ },
+ "rendition": "gpu"
+}

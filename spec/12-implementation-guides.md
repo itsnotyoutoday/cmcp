@@ -100,3 +100,4 @@ Source: `~/mush/CobraMUSH/src/bsd.c` (telnet and descriptors), `hdrs/mushtype.h`
 | `start_collapsed` | bool | off | 6.13.1: begin with the CMCP screen hidden |
 | `era`, sound folder, `bell`, volume | | see 9.8, 10 | chapters 9 and 10 |
 | per-pack consent | ask once per pack | ask | chapter 10 |
+| `dev_force_theme_download` | bool, developer only | **off**, absent from release builds | 19.10: prefer a downloaded theme pack of the selected id over the embedded copy regardless of version |

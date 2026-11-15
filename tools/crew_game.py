@@ -240,7 +240,8 @@ VERBS = [
 SHARED = ["Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Crew.Roster"]  # every manned console, plus Space.Ship.Status always
 SUBS = {
     "command": ["Space.Transporter", "Ship.Cargo", "Space.Contacts", "Space.Map", "Space.Nav", "Space.Weapons", "Space.Shields", "Space.Damage.Stat", "Space.Power", "Space.Ops.Stat",
-                "Space.Analysis", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Mission.Offers", "Crew.Medical", "Crew.Security", "Crew.Away", "Space.Fuel"],
+                "Space.Analysis", "Comms.Hails", "Comms.Treaties", "Mission.Objectives", "Mission.Offers", "Crew.Medical", "Crew.Security", "Crew.Away", "Space.Fuel",
+                "Space.Power.Group", "Space.Damage.Teams", "Space.Scan.Report", "Space.Comms"],
     "navigation": ["Space.Nav", "Space.Map", "Space.Contacts", "Space.Fuel", "Mission.Objectives"],
     "tactical": ["Space.Weapons", "Space.Shields", "Space.Contacts", "Space.Nav", "Space.Analysis"],
     "operations": ["Space.Ops.Stat", "Space.Power", "Space.Power.Group", "Space.Damage.Stat", "Space.Damage.Teams", "Space.Tractor", "Space.Contacts", "Crew.Away", "Space.Transporter", "Ship.Cargo", "Space.Scan.Report"],
@@ -351,3 +352,16 @@ CONSOLE_SCREENS = {
 STD_SCREENS = ["std.operations", "std.power", "std.damage", "std.sensors", "std.tactical", "std.helm",
                "std.command", "std.engineering", "std.communications", "std.medical", "std.security", "std.transporter", "std.cargo", "std.away"]
 ROOM_SCREEN_STD = {"transporter": "std.transporter", "sickbay": "std.medical", "engineering": "std.engineering", "cargo": "std.cargo", "brig": "std.security"}
+
+
+# ----------------------------------------------------------------------------- the screen menu (spec/6.14)
+# which pack screen each built-in screen is generated from (so its package needs can be computed from the reference packs)
+STD_SOURCE = {
+    "std.operations": "fspace-crew/operations", "std.power": "fspace-crew/engineering", "std.damage": "fspace-std/damage",
+    "std.sensors": "fspace-crew/science", "std.tactical": "fspace-crew/tactical", "std.helm": "fspace-crew/navigation",
+    "std.command": "fspace-crew/command", "std.engineering": "fspace-crew/engineering", "std.communications": "fspace-crew/communications",
+    "std.medical": "fspace-crew/medical", "std.security": "fspace-crew/security",
+    "std.transporter": "fspace-crew/transporter", "std.cargo": "fspace-crew/cargo", "std.away": "fspace-crew/away",
+}
+CONTEXT_ONLY = ["std.transporter", "std.cargo", "std.away"]      # listed only while their context is active (3.3)
+CONSOLE_ORDER = ["command", "navigation", "tactical", "operations", "engineering", "science", "communications", "medical", "security"]

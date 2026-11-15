@@ -1,0 +1,319 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "tng",
+ "version": "1.0.0",
+ "title": "TNG bridge",
+ "description": "Rounded elbows, banded bars, a pill-button column; amber, peach, lilac and periwinkle on black.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "tng",
+ "font": {
+  "family": "Antonio",
+  "weight": "500",
+  "files": [
+   {
+    "family": "Antonio",
+    "path": "fonts/Antonio-VF.ttf"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#ff9900",
+   "s": "#ffcc99",
+   "t": "#cc99cc",
+   "q": "#9999ff",
+   "x": "#ffcc66",
+   "r": "#cc6666",
+   "k": "#99ccff",
+   "bg": "#000000"
+  },
+  "red": {
+   "p": "#ff2a1f",
+   "s": "#ff8a7a",
+   "t": "#b3202a",
+   "q": "#8a1622",
+   "x": "#ff5a44",
+   "r": "#ff2a1f",
+   "k": "#ffb0a0",
+   "bg": "#140000"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "effects": {
+  "bloom": 0.1
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "▀",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      0.35,
+      "s"
+     ],
+     [
+      0.6,
+      "t"
+     ],
+     [
+      0.8,
+      "q"
+     ],
+     [
+      1,
+      "x"
+     ]
+    ]
+   },
+   {
+    "op": "corner",
+    "corner": "tl",
+    "style": "round",
+    "role": "p"
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "▄",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      0.35,
+      "t"
+     ],
+     [
+      0.6,
+      "q"
+     ],
+     [
+      0.8,
+      "s"
+     ],
+     [
+      1,
+      "x"
+     ]
+    ]
+   },
+   {
+    "op": "corner",
+    "corner": "bl",
+    "style": "round",
+    "role": "p"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "right",
+    "text": "SD {sd|%.1f}  {mode|upper}",
+    "role": "bg"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENSORS",
+     "role": "p",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "x",
+     "screen": "std.power"
+    },
+    {
+     "label": "TACTICAL",
+     "role": "t",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "q",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "r",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 12,
+   "style": "box",
+   "marker": "▌",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG -",
+   "expand": "LOG +",
+   "role": "s"
+  },
+  "port": {
+   "border": "round",
+   "role": "p"
+  },
+  "widgets": {
+   "bar": {
+    "full": "█",
+    "empty": "░",
+    "parts": "▏▎▍▌▋▊▉",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      1,
+      "x"
+     ]
+    ]
+   },
+   "button": {
+    "left": "(",
+    "right": ")",
+    "role": "p"
+   },
+   "panel": {
+    "kind": "round",
+    "role": "t"
+   },
+   "table": {
+    "rule": "─",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

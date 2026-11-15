@@ -58,6 +58,28 @@ def hdr(title):
     return n("label", bind={"text": "'%s  -  ' + upper(%s:name) + '   ' + upper(%s:alert) + ' ALERT   ' + upper(@Ship.Orders:stance)" % (title, SYS, SYS)}, layout={"size": 26})
 
 
+def power_overview(weight=1):
+    """A compact power overview for the operations screen (operations is also an engineering console): the three pools
+    with watts, the power groups as bars with watts, and where the power goes (components / repair / battery charge)."""
+    return col([
+        n("label", props={"text": "POWER"}),
+        n("label", bind={"text": "'Main ' + si(@Space.Power:pools.main_w, 'W') + '   Aux ' + si(@Space.Power:pools.aux_w, 'W') + '   Battery ' + si(@Space.Power:pools.battery_w, 'W') + '   Total ' + si(@Space.Power:pools.total_w, 'W')"}),
+        n("bar-list", id="power_groups", props={"label": "Groups"}, bind={"rows": "@Space.Power:groups"}, layout={"weight": 1}),
+        n("label", props={"text": "WHERE IT GOES"}),
+        n("bar", id="pw_components", props={"label": "Components"}, bind={"value": "@Space.Power:components.pct", "max": "100",
+                                                                        "text": "si(@Space.Power:components.w, 'W')"}),
+        n("bar", id="pw_repair", props={"label": "Repair"}, bind={"value": "@Space.Power:repair.pct", "max": "100", "text": "si(@Space.Power:repair.w, 'W')"}),
+        n("bar", id="pw_battery", props={"label": "Battery charge"}, bind={"value": "@Space.Power:battery_charge.pct", "max": "100", "text": "si(@Space.Power:battery_charge.w, 'W')"}),
+    ], weight=weight)
+
+
+def contacts_list(size=None, weight=None):
+    """The contact list every navigator needs: what is out there, with bearing and distance."""
+    return n("table", id="contact_list", props={"columns": [{"key": "cid", "title": "CID"}, {"key": "name", "title": "NAME"}, {"key": "bearing", "title": "BRG"},
+                                                           {"key": "distance_text", "title": "DIST"}], "selectable": True},
+             bind={"rows": "@Space.Contacts:contacts"}, on={"select": {"set": "ui.cid", "to": "=$value"}}, layout={k: v for k, v in (("size", size), ("weight", weight)) if v})
+
+
 def orders_panel(height=110):
     """The orders and requests board: select one, then ACK / DONE / REJECT (orders) or ACCEPT / DENY (requests)."""
     return col([
@@ -146,12 +168,15 @@ navigation = screen("Helm", "navigation", "tos", col([
           on={"plot": {"cmd": "nav.waypoint_add", "args": {"name": "='wp' + fmt(len(@Space.Map:waypoints) + 1, 0)", "pos": "=$value"}},
               "select": {"set": "ui.wp", "to": "=$value"}}, layout={"weight": 3}),
         col([
+            n("radar", id="radar", bind={"contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"}, on={"select": {"set": "ui.cid", "to": "=$value"}},
+              layout={"weight": 1}, fallback=["contact-picker", "table"]),
             n("joystick", id="stick", props={"label": "HELM"}, fallback=["helm-controls"], layout={"weight": 1},
               bind={"bearing": "@Space.Nav:bearing", "warp": "@Space.Nav:warp", "speed_mps": "@Space.Nav:speed_mps", "contacts": "@Space.Contacts:contacts", "selected": "$ui.cid"},
               on=HELM_EVENTS),
         ], weight=2),
     ], weight=1),
     row([
+        contacts_list(weight=1),
         n("table", id="waypoints", props={"columns": [{"key": "name", "title": "WAYPOINT"}, {"key": "by", "title": "BY"}], "selectable": True},
           bind={"rows": "@Space.Map:waypoints"}, on={"select": {"set": "ui.wp", "to": "=$value"}}, layout={"weight": 1}),
         col([
@@ -213,6 +238,7 @@ operations = screen("Operations", "operations", "ops", col([
             row([btn("SRS", "scan.srs"), btn("LRS", "scan.lrs"), btn("PASSIVE", "scan.passive", {"cid": "=$ui.cid"}),
                  btn("TSCAN", "scan.transporter", {"cid": "=$ui.cid"})], size=34),
         ], weight=1),
+        power_overview(),
         col([n("label", props={"text": "DAMAGE CONTROL TEAMS"}),
              n("team-assigner", id="teams", bind={"teams": "@Space.Damage.Teams:teams", "systems": "@Space.Damage.Teams:assignable"},
                on={"assign": {"cmd": "dmg.assign", "args": {"team": "=$value.team", "system": "=$value.system"}}}, layout={"weight": 1}, fallback=["table"]),

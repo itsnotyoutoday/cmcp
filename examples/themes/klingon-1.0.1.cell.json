@@ -1,0 +1,281 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "klingon",
+ "version": "1.0.1",
+ "title": "Klingon (1.0.1: override test)",
+ "description": "Black, blood red and dull gold; hard jagged plates, blade motifs and an angular tactical plot instead of a dish.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "klingon",
+ "font": {
+  "family": "Teko",
+  "weight": "600",
+  "files": [
+   {
+    "family": "Teko",
+    "path": "fonts/Teko-VF.ttf",
+    "weight": "300 700"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 0.78
+ },
+ "pal": {
+  "normal": {
+   "p": "#c1121f",
+   "s": "#8a8d93",
+   "t": "#240709",
+   "q": "#3a0a0f",
+   "x": "#c9a84c",
+   "r": "#e63946",
+   "k": "#d4b86a",
+   "bg": "#050102"
+  },
+  "red": {
+   "p": "#ff2a2a",
+   "s": "#b0b4ba",
+   "t": "#4a0a0c",
+   "q": "#5a0d10",
+   "x": "#ffd24a",
+   "r": "#ff5a5a",
+   "k": "#ffe08a",
+   "bg": "#120204"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": true,
+ "bloom": 0.5,
+ "effects": {
+  "bloom": 0.5
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "▼▲",
+    "role": "t"
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "▲▼",
+    "role": "t"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "left",
+    "text": "{ship} // {mode|upper}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "left",
+    "text": "HULL {hull|%d} CORE {core|%d} LOCK {lock}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "right",
+    "text": "v1.0.1",
+    "role": "x"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SCAN",
+     "role": "x",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "r",
+     "screen": "std.power"
+    },
+    {
+     "label": "WEAPONS",
+     "role": "p",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "s",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "k",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 12,
+   "style": "slant",
+   "marker": "◢",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG <",
+   "expand": "LOG >",
+   "role": "x"
+  },
+  "port": {
+   "border": "heavy",
+   "role": "x"
+  },
+  "widgets": {
+   "bar": {
+    "full": "▰",
+    "empty": "▱",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      1,
+      "x"
+     ]
+    ]
+   },
+   "button": {
+    "left": "◥",
+    "right": "◤",
+    "role": "x"
+   },
+   "panel": {
+    "kind": "heavy",
+    "role": "p"
+   },
+   "table": {
+    "rule": "━",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

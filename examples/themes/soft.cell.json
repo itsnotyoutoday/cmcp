@@ -1,0 +1,279 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "soft",
+ "version": "1.0.0",
+ "title": "Soft glass",
+ "description": "A restrained modern tactical station: graphite glass, desaturated salmon and cream, thin strokes, almost no glow.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "soft",
+ "font": {
+  "family": "Rajdhani",
+  "weight": "700",
+  "files": [
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Medium.ttf",
+    "weight": "500"
+   },
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Bold.ttf",
+    "weight": "700"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#d98a63",
+   "s": "#e6d6c4",
+   "t": "#8e99a3",
+   "q": "#5e8e96",
+   "x": "#e0b48e",
+   "r": "#c26b5a",
+   "k": "#9cc2c6",
+   "bg": "#090b0d"
+  },
+  "red": {
+   "p": "#d9a441",
+   "s": "#e6d6c4",
+   "t": "#8e99a3",
+   "q": "#b58a3c",
+   "x": "#e0b48e",
+   "r": "#d9a441",
+   "k": "#d8c08a",
+   "bg": "#0e0b07"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": false,
+ "bloom": 0.08,
+ "effects": {
+  "bloom": 0.08
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "─",
+    "role": "p"
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "─",
+    "role": "k"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "left",
+    "text": "{ship}",
+    "role": "s"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "right",
+    "text": "SD {sd|%.1f}  {mode|upper}",
+    "role": "t"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENSORS",
+     "role": "s",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "k",
+     "screen": "std.power"
+    },
+    {
+     "label": "TACTICAL",
+     "role": "x",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "t",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "p",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 12,
+   "style": "plain",
+   "marker": "▎",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG -",
+   "expand": "LOG +",
+   "role": "p"
+  },
+  "port": {
+   "border": "single",
+   "role": "q"
+  },
+  "widgets": {
+   "bar": {
+    "full": "━",
+    "empty": "─",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      1,
+      "p"
+     ]
+    ]
+   },
+   "button": {
+    "left": "[",
+    "right": "]",
+    "role": "s"
+   },
+   "panel": {
+    "kind": "double",
+    "role": "p"
+   },
+   "table": {
+    "rule": "─",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

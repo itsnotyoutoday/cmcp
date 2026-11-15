@@ -5,9 +5,11 @@ Each pack is DATA derived from SquatClient's Lua themes (palettes, frame geometr
 procedural parts (zig-zag edges, glyph bands, lamp rows, rivets) expanded to plain shapes at build time, so the packs
 contain no generator and no code. Ports are re-laid out to satisfy the 6.13.1 floors (stacked layout: textport at
 least 45% of the 900-px scene by default, 80% expanded)."""
+import hashlib
 import json
 import math
 import os
+import sys
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "themes")
 CH = 399                                  # content height: 100 .. 499
@@ -402,16 +404,134 @@ def finish(t):
     return t
 
 
+# ------------------------------------------------------------------------------------------------ test themes (not built into any client)
+def rivets(y, x0, x1, step, id_):
+    return [{"type": "circle", "id": "%s%d" % (id_, i), "x": x, "y": y, "r": 4, "fill": "#8b949c", "stroke": "#14161a", "width": 1}
+            for i, x in enumerate(range(x0, x1, step))]
+
+
+def hazard(id_, x0, x1, y, h, step=28):
+    """alternating diagonal hazard stripes (expanded to plain polygons)"""
+    out = [{"type": "rect", "id": id_ + "bg", "x": x0, "y": y, "w": x1 - x0, "h": h, "fill": "#14161a"}]
+    x = x0
+    i = 0
+    while x + step < x1:
+        out.append({"type": "polygon", "id": "%s%d" % (id_, i), "points": [x, y + h, x + step // 2, y + h, x + step // 2 + h // 2, y, x + h // 2, y], "fill": "@p"})
+        x += step
+        i += 1
+    return out
+
+
+def frontier():
+    f = [{"type": "rect", "id": "top", "x": 14, "y": 10, "w": 1572, "h": 84, "r": 4, "fill": "@t", "stroke": "@q", "width": 3},
+         {"type": "rect", "id": "left", "x": 14, "y": 112, "w": 214, "h": 778, "r": 4, "fill": "@t", "stroke": "@q", "width": 3},
+         {"type": "rect", "id": "bottom", "x": 236, "y": 826, "w": 1350, "h": 64, "r": 4, "fill": "@t", "stroke": "@q", "width": 3},
+         {"type": "line", "id": "seam1", "x1": 14, "y1": 52, "x2": 1586, "y2": 52, "stroke": "@q", "width": 2, "opacity": 0.7},
+         {"type": "line", "id": "seam2", "x1": 120, "y1": 112, "x2": 120, "y2": 890, "stroke": "@q", "width": 2, "opacity": 0.5}]
+    f += hazard("hz_top", 14, 1586, 96, 14)
+    f += hazard("hz_bot", 236, 1586, 810, 14)
+    f += rivets(22, 30, 1590, 70, "rv_t") + rivets(878, 30, 1590, 70, "rv_b")
+    f += [{"type": "circle", "id": "rv_l%d" % i, "x": 26, "y": 140 + i * 90, "r": 4, "fill": "#8b949c", "stroke": "#14161a", "width": 1} for i in range(8)]
+    f += [txt("t1", 40, 44, "{ship}", 34, "@x", weight="700"), txt("t2", 520, 44, "{class}   //   {mode|upper}", 26, "@s"),
+          txt("t3", 1570, 44, "SD {sd|%.1f}", 26, "@k", "right"),
+          txt("b1", 250, 864, {"by": "alert", "map": {"red": "HULL {hull|%d}%   CORE {core|%d}%   LOCK {lock}   ** ALERT **"}, "default": "HULL {hull|%d}%   CORE {core|%d}%   LOCK {lock}   HAULING"}, 24, "@x"),
+          {"type": "rect", "id": "plate_stamp", "x": 30, "y": 760, "w": 182, "h": 110, "r": 3, "fill": "none", "stroke": "@p", "width": 3, "opacity": 0.8},
+          txt("stamp", 120, 806, "FRONTIER", 26, "@p", "center", weight="700"), txt("stamp2", 120, 840, "INDEPENDENT TRADER", 14, "@s", "center")]
+    cell = {"margin": {"top": 1, "bottom": 1, "left": 0, "right": 0},
+            "frame": [{"op": "strip", "edge": "top", "size": 1, "chars": "▚▞", "role": "p"}, {"op": "strip", "edge": "bottom", "size": 1, "chars": "▞▚", "role": "p"},
+                      {"op": "rivets", "edge": "top", "every": 8, "chars": "o", "role": "s"},
+                      {"op": "text", "edge": "top", "align": "left", "text": "{ship} / {class}", "role": "x"},
+                      {"op": "text", "edge": "bottom", "align": "left", "text": "HULL {hull|%d} CORE {core|%d} LOCK {lock} {alert|upper}", "role": "x"}],
+            "nav": {"items": nav_items([("NAV", "x"), ("POWER", "p"), ("TAC", "s"), ("DAMAGE", "q"), ("OPS", "k")]), "width": 12, "style": "box", "marker": "▐", "min_cols": 100},
+            "log": {"shrink": "LOG -", "expand": "LOG +", "role": "x"}, "port": {"border": "heavy", "role": "x"},
+            "widgets": {"bar": {"full": "▰", "empty": "▱", "gradient": [[0, "p"], [1, "x"]]}, "button": {"left": "[", "right": "]", "role": "x"},
+                        "panel": {"kind": "heavy", "role": "s"}, "table": {"rule": "─", "role": "q"}},
+            "arrange": cell_arrange()}
+    return base("frontier", "Frontier trader", "A rough independent trader look for the SS Booty King: dark steel, rust-orange, hazard stripes, riveted plates and utilitarian amber cells. A test theme that no client embeds.", "frontier",
+                {"family": "Barlow Condensed", "weight": "600", "tscale": 1.0, "ctscale": 0.9, "files": [{"family": "Barlow Condensed", "path": "fonts/BarlowCondensed-SemiBold.ttf", "weight": "600"}]},
+                pal("#d9622b #9aa3ab #2b3036 #4a5560 #ffb000 #c0392b #e6a23c #0d0f11".split(), "#ff3b1f #c9a0a0 #3a1c1c #5a2a2a #ffd24a #ff2a1f #ff9a5a #140808".split()),
+                frame=f, sharp=True, bloom=0.2, density=1.0, alert_edge={"color": "#ff3b1f", "width": 8, "r": 4},
+                nav={"items": nav_items([("NAV", "x"), ("POWER", "p"), ("TAC", "s"), ("DAMAGE", "q"), ("OPS", "k")]),
+                     "x": 26, "y": 130, "w": 190, "h": 52, "dy": 64, "r": 3, "size": 28, "align": "left", "color": "#0d0f11", "stroke": "#14161a"},
+                log={"x": 26, "y": 470, "w": 190, "h": 52, "r": 3, "role": "x", "size": 26, "align": "left", "color": "#0d0f11", "label": {"shrink": "LOG - SHRINK", "expand": "LOG - EXPAND"}},
+                port={"layout": "stacked", "compact": PORT_C, "rect": PORT, "expanded": PORT_X, "frame": {"role": "x", "r": 3, "width": 3, "glow": 0, "inset": 5}},
+                widgets=widgets(bar={"h": 16, "r": 2, "glow": 0}, button={"h": 48, "r": 3}, panel={"kind": "box"}, viewscreen={"frame": "rect", "r": 3, "width": 3, "role": "p"}),
+                effects={"bloom": 0.2, "grain": 0.25}, cell=cell)
+
+
+def frontier_grand():
+    """The same look with a heavy weathering layer (scratches, seams, rust) and arrangements for all fourteen built-in screens:
+    about 170 KiB, to force the HTTPS delivery path. Everything stays inside the limits (<= 256 shapes, paths <= 8 KiB)."""
+    import random
+    rnd = random.Random(1701)
+    t = frontier()
+    t["id"], t["title"], t["name"] = "frontier-grand", "Frontier trader (grand)", "frontier-grand"
+    t["description"] = "frontier with a weathering layer (scratches, panel seams, rust blooms) and per-screen arrangements for all fourteen built-in screens: large on purpose, to exercise the HTTPS delivery path."
+    fr = t["frame"][:]
+    n_extra = 256 - len(fr)
+    for i in range(n_extra):
+        kind = "scratch" if i % 3 else "rust"
+        x, y = rnd.uniform(240, 1560), rnd.uniform(100, 820)
+        pts = []
+        d = ["M %.1f %.1f" % (x, y)]
+        for _ in range(115):
+            x = min(1590, max(10, x + rnd.uniform(-9, 9) + (6 if kind == "scratch" else 0)))
+            y = min(890, max(10, y + rnd.uniform(-9, 9)))
+            d.append("L %.1f %.1f" % (x, y))
+        fr.append({"type": "path", "id": "%s%d" % (kind, i), "d": " ".join(d), "stroke": "@q" if kind == "scratch" else "@r", "width": 1 if kind == "scratch" else 2,
+                   "fill": "none", "opacity": 0.35 if kind == "scratch" else 0.25, "z": -4})
+    t["frame"] = fr
+    for sc in ("std.helm", "std.command", "std.engineering", "std.communications", "std.medical", "std.security", "std.transporter", "std.cargo", "std.away"):
+        t["arrange"].setdefault(sc, {"slots": {"viewscreen#0": [240, 100, 520, CH], "table#0": [770, 100, 400, CH], "bar-list#0": [1180, 100, 400, CH]}})
+    return t
+
+
+def klingon_101():
+    t = finish(klingon())
+    t["version"] = "1.0.1"
+    t["title"] = "Klingon (1.0.1: override test)"
+    t["frame"].append(txt("ver", 262, 78, "1.0.1 OVERRIDE TEST", 22, "@x"))
+    t["cell"]["frame"].append({"op": "text", "edge": "bottom", "align": "right", "text": "v1.0.1", "role": "x"})
+    return t
+
+
+def write(name, doc, compact=False):
+    b = (json.dumps(doc, separators=(",", ":"), ensure_ascii=False) if compact else json.dumps(doc, indent=1, ensure_ascii=False)) + "\n"
+    with open(os.path.join(OUT, name), "wb") as fh:
+        fh.write(b.encode())
+    return hashlib.sha256(b.encode()).hexdigest(), len(b.encode())
+
+
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cmcp_ref as ref
     os.makedirs(OUT, exist_ok=True)
-    ids = []
-    for fn in (tng, soft, ops, klingon, romulan, tos, ferengi):
-        t = finish(fn())
-        ids.append(t["id"])
-        with open(os.path.join(OUT, t["id"] + ".json"), "w") as fh:
-            json.dump(t, fh, indent=1, ensure_ascii=False)
-            fh.write("\n")
-    print("wrote themes:", ", ".join(ids))
+    forms = [(f, False) for f in (tng, soft, ops, klingon, romulan, tos, ferengi)]
+    docs = [(finish(f()), False, None) for f, _ in forms]
+    docs += [(finish(frontier()), True, None), (frontier_grand(), True, None), (klingon_101(), False, "klingon-1.0.1")]
+    index, hosting = [], {}
+    for t, compact, fname in docs:
+        name = fname or t["id"]
+        gpu, cell = ref.split_theme(t)
+        ent = {"id": t["id"], "kind": "theme", "version": t["version"], "renditions": {}}
+        for form, doc, suffix in (("combined", t, ""), ("gpu", gpu, ".gpu"), ("cell", cell, ".cell")):
+            sha, size = write(name + suffix + ".json", doc, compact)
+            hosting[sha] = name + suffix + ".json"
+            if form == "combined":
+                ent["sha256"], ent["size"] = sha, size
+            else:
+                ent["renditions"][form] = {"sha256": sha, "size": size, "inline": size <= ref.THEME_LIMITS["inline_bytes"]}
+        ent["inline"] = ent["size"] <= ref.THEME_LIMITS["inline_bytes"]
+        index.append(ent)
+    # the announce set: every reference theme, with klingon replaced by its 1.0.1 override, plus the two frontier test themes
+    ann = [e for e in index if not (e["id"] == "klingon" and e["version"] == "1.0.0")]
+    with open(os.path.join(OUT, "index.json"), "w") as fh:
+        json.dump({"format": 1, "game": "frontier-space (reference)", "packs": ann}, fh, indent=1)
+        fh.write("\n")
+    with open(os.path.join(OUT, "hosting.json"), "w") as fh:
+        json.dump({"description": "sha256 -> file name in examples/themes/, for a host that serves /cmcp/v1/blob/<sha256> (chapter 8)", "files": hosting}, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    print("wrote themes:", ", ".join("%s %s (%d B)" % (e["id"], e["version"], e["size"]) for e in index))
 
 
 if __name__ == "__main__":

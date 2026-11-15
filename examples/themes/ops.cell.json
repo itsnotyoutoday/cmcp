@@ -1,0 +1,280 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "ops",
+ "version": "1.0.0",
+ "title": "Ops wall",
+ "description": "A wraparound wall of angled black-glass screens, dense small readouts, thin red strip lighting and a warm floor glow.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "ops",
+ "font": {
+  "family": "Rajdhani",
+  "weight": "700",
+  "files": [
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Medium.ttf",
+    "weight": "500"
+   },
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Bold.ttf",
+    "weight": "700"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#ff3b2f",
+   "s": "#efe6d2",
+   "t": "#4a2a14",
+   "q": "#2a3a44",
+   "x": "#e8923a",
+   "r": "#ff7a2a",
+   "k": "#7fd0dc",
+   "bg": "#040506"
+  },
+  "red": {
+   "p": "#ff1a1a",
+   "s": "#ffb8a0",
+   "t": "#5a1010",
+   "q": "#3a1a1a",
+   "x": "#ff6a2a",
+   "r": "#ff3a1a",
+   "k": "#ff9a8a",
+   "bg": "#0a0304"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": true,
+ "bloom": 0.5,
+ "effects": {
+  "bloom": 0.5,
+  "vignette": 0.3
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "▔",
+    "role": "p"
+   },
+   {
+    "op": "rule",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "━",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "right",
+    "text": "SD {sd|%.1f}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "left",
+    "text": "CONDITION {alert|upper}  HULL {hull|%d}%  CORE {core|%d}%",
+    "role": "k"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENS",
+     "role": "x",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "s",
+     "screen": "std.power"
+    },
+    {
+     "label": "TAC",
+     "role": "p",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "k",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "r",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 10,
+   "style": "bracket",
+   "marker": "▌",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG -",
+   "expand": "LOG +",
+   "role": "x"
+  },
+  "port": {
+   "border": "single",
+   "role": "x"
+  },
+  "widgets": {
+   "bar": {
+    "full": "▮",
+    "empty": "▯",
+    "gradient": [
+     [
+      0,
+      "k"
+     ],
+     [
+      1,
+      "p"
+     ]
+    ]
+   },
+   "button": {
+    "left": "<",
+    "right": ">",
+    "role": "x"
+   },
+   "panel": {
+    "kind": "single",
+    "role": "t"
+   },
+   "table": {
+    "rule": "┄",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

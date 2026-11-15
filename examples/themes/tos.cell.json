@@ -1,0 +1,283 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "tos",
+ "version": "1.0.0",
+ "title": "TOS bridge",
+ "description": "A 1960s bridge console: grey riveted panels, chunky primary-colour buttons, stepped lamp rows, big dials and a flat CRT viewscreen.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "tos",
+ "font": {
+  "family": "Orbitron",
+  "weight": "700",
+  "files": [
+   {
+    "family": "Orbitron",
+    "path": "fonts/Orbitron-VF.ttf",
+    "weight": "400 900"
+   }
+  ],
+  "tscale": 0.78,
+  "ctscale": 0.85
+ },
+ "pal": {
+  "normal": {
+   "p": "#e8372c",
+   "s": "#f2c230",
+   "t": "#34393e",
+   "q": "#2f6fd6",
+   "x": "#f5f1e6",
+   "r": "#2aa75b",
+   "k": "#9fd0ff",
+   "bg": "#1e2125"
+  },
+  "red": {
+   "p": "#ff2a1f",
+   "s": "#ff8a00",
+   "t": "#3a2a2a",
+   "q": "#b3202a",
+   "x": "#ffd9d0",
+   "r": "#ff5a2a",
+   "k": "#ffb0a0",
+   "bg": "#2a1a1a"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": false,
+ "bloom": 0.15,
+ "effects": {
+  "bloom": 0.15,
+  "crt": 1.0,
+  "grain": 0.3
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "●○",
+    "role": "p"
+   },
+   {
+    "op": "rivets",
+    "edge": "top",
+    "every": 6,
+    "chars": "·",
+    "role": "s"
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "●○",
+    "role": "s"
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "center",
+    "text": "BRIDGE - {mode|upper}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "left",
+    "text": "HULL {hull|%d} CORE {core|%d} {alert|upper}",
+    "role": "x"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENSORS",
+     "role": "p",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "s",
+     "screen": "std.power"
+    },
+    {
+     "label": "WEAPONS",
+     "role": "q",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "r",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "t",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 12,
+   "style": "box",
+   "marker": "■",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG: SMALL",
+   "expand": "LOG: LARGE",
+   "role": "x"
+  },
+  "port": {
+   "border": "double",
+   "role": "x"
+  },
+  "widgets": {
+   "bar": {
+    "full": "■",
+    "empty": "□",
+    "gradient": [
+     [
+      0,
+      "q"
+     ],
+     [
+      1,
+      "s"
+     ]
+    ]
+   },
+   "button": {
+    "left": "[",
+    "right": "]",
+    "role": "p"
+   },
+   "panel": {
+    "kind": "double",
+    "role": "t"
+   },
+   "table": {
+    "rule": "═",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

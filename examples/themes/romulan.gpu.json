@@ -1,0 +1,455 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "romulan",
+ "version": "1.0.0",
+ "title": "Romulan",
+ "description": "Near-black green, cold green and amber; long swept asymmetric curves like folded wings and a slow cloaking shimmer.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "romulan",
+ "scene": {
+  "w": 1600,
+  "h": 900,
+  "fit": "contain"
+ },
+ "font": {
+  "family": "Rajdhani",
+  "weight": "700",
+  "files": [
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Medium.ttf",
+    "weight": "500"
+   },
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Bold.ttf",
+    "weight": "700"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#4fe39a",
+   "s": "#9fd9b8",
+   "t": "#2f9f78",
+   "q": "#1f6a52",
+   "x": "#e8a63a",
+   "r": "#c47a2c",
+   "k": "#7fc7a5",
+   "bg": "#020805"
+  },
+  "red": {
+   "p": "#ff7a3a",
+   "s": "#ffb48a",
+   "t": "#c4542a",
+   "q": "#7a2a18",
+   "x": "#ffcf5a",
+   "r": "#ff5a2a",
+   "k": "#ffa070",
+   "bg": "#0e0502"
+  }
+ },
+ "content": {
+  "rect": [
+   240,
+   100,
+   1340,
+   399
+  ]
+ },
+ "slots": {
+  "picture#0": [
+   240,
+   100,
+   520,
+   399
+  ],
+  "plot#0": [
+   770,
+   100,
+   304,
+   399
+  ],
+  "data#0": [
+   1084,
+   100,
+   496,
+   220
+  ],
+  "controls#0": [
+   1084,
+   328,
+   496,
+   171
+  ],
+  "log#0": [
+   1084,
+   100,
+   496,
+   399
+  ]
+ },
+ "arrange": {
+  "std.sensors": {
+   "slots": {
+    "viewscreen#0": [
+     240,
+     100,
+     520,
+     399
+    ],
+    "radar#0": [
+     770,
+     100,
+     304,
+     399
+    ],
+    "table#0": [
+     1084,
+     100,
+     496,
+     399
+    ]
+   }
+  },
+  "std.tactical": {
+   "slots": {
+    "radar#0": [
+     240,
+     100,
+     380,
+     399
+    ],
+    "viewscreen#0": [
+     630,
+     100,
+     430,
+     399
+    ],
+    "table#0": [
+     1070,
+     100,
+     510,
+     190
+    ],
+    "bar-list#0": [
+     1070,
+     298,
+     510,
+     201
+    ]
+   }
+  },
+  "std.damage": {
+   "slots": {
+    "schematic#0": [
+     240,
+     100,
+     380,
+     399
+    ],
+    "bar-list#0": [
+     630,
+     100,
+     450,
+     399
+    ],
+    "team-assigner#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  },
+  "std.power": {
+   "slots": {
+    "bar-list#0": [
+     240,
+     100,
+     500,
+     399
+    ],
+    "slider#0": [
+     750,
+     100,
+     330,
+     190
+    ],
+    "group-picker#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  },
+  "std.operations": {
+   "slots": {
+    "table#0": [
+     240,
+     100,
+     500,
+     399
+    ],
+    "bar#0": [
+     750,
+     100,
+     330,
+     60
+    ],
+    "button#0": [
+     750,
+     170,
+     330,
+     60
+    ],
+    "viewscreen#0": [
+     1090,
+     100,
+     490,
+     399
+    ]
+   }
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "frame": [
+  {
+   "type": "path",
+   "id": "w1",
+   "d": "M 20 890 C 6 640, 6 360, 20 120 S 90 18, 240 14 S 900 8, 1150 12",
+   "stroke": "@p",
+   "width": 3,
+   "fill": "none",
+   "opacity": 0.9,
+   "glow": 0.25
+  },
+  {
+   "type": "path",
+   "id": "w2",
+   "d": "M 30 880 C 16 640, 16 380, 28 150 S 80 44, 200 30",
+   "stroke": "@t",
+   "width": 2,
+   "fill": "none",
+   "opacity": 0.7,
+   "glow": 0.25
+  },
+  {
+   "type": "path",
+   "id": "w3",
+   "d": "M 1585 884 C 1300 890, 900 886, 40 888",
+   "stroke": "@p",
+   "width": 2,
+   "fill": "none",
+   "opacity": 0.6,
+   "glow": 0.25
+  },
+  {
+   "type": "polygon",
+   "id": "plate",
+   "points": [
+    1180,
+    14,
+    1570,
+    14,
+    1550,
+    62,
+    1160,
+    62
+   ],
+   "fill": "@x",
+   "glow": 0.1
+  },
+  {
+   "type": "text",
+   "id": "rt1",
+   "x": 1200,
+   "y": 40,
+   "text": "{ship}  //  {mode|upper}",
+   "size": 28,
+   "fill": "#0a0a05",
+   "align": "left"
+  },
+  {
+   "type": "text",
+   "id": "rt2",
+   "x": 260,
+   "y": 40,
+   "text": "SD {sd|%.1f}",
+   "size": 26,
+   "fill": "@k",
+   "align": "left"
+  },
+  {
+   "type": "text",
+   "id": "rb1",
+   "x": 250,
+   "y": 862,
+   "text": "CORE {core|%d}   HULL {hull|%d}   LOCK {lock}   ALERT {alert|upper}",
+   "size": 24,
+   "fill": "@k",
+   "align": "left"
+  },
+  {
+   "type": "rect",
+   "id": "rail",
+   "x": 760,
+   "y": 868,
+   "w": 800,
+   "h": 2,
+   "fill": "@x",
+   "opacity": 0.7
+  }
+ ],
+ "sharp": true,
+ "bloom": 0.7,
+ "density": 1.0,
+ "alert_edge": {
+  "color": "#ff7a3a",
+  "width": 8,
+  "r": 6
+ },
+ "nav": {
+  "items": [
+   {
+    "label": "SENSORS",
+    "role": "p",
+    "screen": "std.sensors"
+   },
+   {
+    "label": "POWER",
+    "role": "x",
+    "screen": "std.power"
+   },
+   {
+    "label": "WEAPONS",
+    "role": "t",
+    "screen": "std.tactical"
+   },
+   {
+    "label": "DAMAGE",
+    "role": "q",
+    "screen": "std.damage"
+   },
+   {
+    "label": "OPS",
+    "role": "r",
+    "screen": "std.operations"
+   }
+  ],
+  "x": 36,
+  "y": 220,
+  "w": 160,
+  "h": 52,
+  "dy": 66,
+  "dx": 6,
+  "r": 3,
+  "size": 26,
+  "align": "left",
+  "skewX": -14,
+  "color": "#021008",
+  "marker": {
+   "x": 20,
+   "y": 224,
+   "w": 6,
+   "h": 44,
+   "fill": "@x"
+  }
+ },
+ "log": {
+  "x": 36,
+  "y": 586,
+  "w": 170,
+  "h": 50,
+  "r": 3,
+  "role": "x",
+  "size": 24,
+  "align": "left",
+  "skewX": -14,
+  "label": {
+   "shrink": "LOG  <  SMALL",
+   "expand": "LOG  >  EXPAND"
+  }
+ },
+ "port": {
+  "layout": "stacked",
+  "compact": [
+   240,
+   642,
+   1340,
+   182
+  ],
+  "rect": [
+   240,
+   509,
+   1340,
+   315
+  ],
+  "expanded": [
+   240,
+   100,
+   1340,
+   724
+  ],
+  "frame": {
+   "role": "p",
+   "r": 4,
+   "width": 2,
+   "glow": 0.3,
+   "inset": 4
+  }
+ },
+ "widgets": {
+  "bar": {
+   "h": 10,
+   "r": 2,
+   "track": "@t",
+   "fill": "@p",
+   "glow": 0.3
+  },
+  "button": {
+   "h": 48,
+   "r": 3,
+   "color": "@bg",
+   "skewX": -14
+  },
+  "panel": {
+   "kind": "plain",
+   "title": true,
+   "role": "p"
+  },
+  "table": {
+   "row_h": 26,
+   "stripe": "#ffffff0a",
+   "rule": "@t",
+   "head": "k"
+  },
+  "radar": {
+   "kind": "wing",
+   "rings": 4,
+   "sweep": true,
+   "color": "@x"
+  },
+  "viewscreen": {
+   "frame": "rect",
+   "r": 4,
+   "width": 2,
+   "role": "p",
+   "glow": 0.3
+  }
+ },
+ "effects": {
+  "bloom": 0.7,
+  "cloak_shimmer": 0.6
+ },
+ "rendition": "gpu"
+}

@@ -931,7 +931,11 @@ THEMES = {
         {"name": "257-shapes", "ops": [{"op": "repeat", "path": "frame/0", "count": 260}], "expect": "schema"},
         {"name": "513-points", "ops": [{"op": "append", "path": "frame", "value": _big_poly}], "expect": "schema"},
         {"name": "path-over-8-kib", "ops": [{"op": "append", "path": "frame", "value": {"type": "path", "d": "M 0 0 " + "L 1 1 " * 1400, "stroke": "@p"}}], "expect": "schema"},
-        {"name": "file-over-256-kib", "size": 262145, "ops": [], "expect": "limits"},
+        {"name": "combined-file-over-320-kib", "size": 327681, "ops": [], "expect": "limits"},
+        {"name": "cell-rendition-over-64-kib", "size": 65537, "ops": [{"op": "set", "path": "rendition", "value": "cell"}, {"op": "delete", "path": "frame"}, {"op": "delete", "path": "nav"}, {"op": "delete", "path": "log"}, {"op": "delete", "path": "port"}, {"op": "delete", "path": "content"}, {"op": "delete", "path": "slots"}, {"op": "delete", "path": "widgets"}, {"op": "delete", "path": "arrange"}, {"op": "delete", "path": "status"}, {"op": "delete", "path": "scene"}], "expect": "limits"},
+        {"name": "a-theme-with-neither-part-is-rejected", "ops": [{"op": "delete", "path": "port"}, {"op": "delete", "path": "cell"}], "expect": "schema"},
+        {"name": "cell-part-is-optional-for-a-gpu-theme", "ops": [{"op": "delete", "path": "cell"}], "expect": "ok"},
+        {"name": "gpu-part-is-optional-for-a-cell-theme", "ops": [{"op": "delete", "path": "port"}, {"op": "delete", "path": "log"}], "expect": "ok"},
         {"name": "port-balanced-below-35-percent", "ops": [{"op": "set", "path": "port/rect", "value": [240, 600, 1340, 300]}], "expect": "limits"},
         {"name": "port-compact-below-20-percent", "ops": [{"op": "set", "path": "port/compact", "value": [240, 740, 1340, 160]}], "expect": "limits"},
         {"name": "port-compact-larger-than-balanced", "ops": [{"op": "set", "path": "port/compact", "value": [240, 300, 1340, 524]}], "expect": "limits"},
@@ -960,15 +964,58 @@ THEMES = {
         {"name": "ship-mode-without-tng-uses-plain", "mode": "ship", "player": None, "console": "x", "ship": None, "suggest": None, "pack": None, "available": [], "expect": "plain"},
         {"name": "fixed-mode-ignores-every-suggestion", "mode": "fixed", "player": "tos", "console": "klingon", "ship": "romulan", "suggest": "soft", "pack": "ops", "available": ["tng", "tos", "klingon", "romulan", "soft", "ops"], "expect": "tos"},
         {"name": "fixed-mode-unavailable-choice-falls-to-tng", "mode": "fixed", "player": "andorian", "console": "klingon", "ship": None, "suggest": None, "pack": None, "available": ["tng", "klingon"], "expect": "tng"}],
-    "builtin": ["tng", "soft", "ops", "klingon", "romulan", "tos", "ferengi", "plain"],
+    "builtin": {"tng": "1.0.0", "soft": "1.0.0", "ops": "1.0.0", "klingon": "1.0.0", "romulan": "1.0.0", "tos": "1.0.0", "ferengi": "1.0.0", "plain": "1.0.0"},
+    "fallback_note": "`packs` maps a theme id to {status ok|invalid|unavailable|refused, version, parts}; `parts` are the render classes the verified pack can serve. A verified pack of the selected id overrides the embedded copy ONLY if its version is higher (semver precedence); the same or a lower version keeps the built-in; `force` is the developer flag dev_force_theme_download (off by default, never in release builds) and prefers any announced pack of the id regardless of version. A pack without the part for the client's render class is not selectable. The result is always [id, source], never an error.",
     "fallback": [
-        {"name": "valid-pack-is-used", "want": "klingon", "packs": {"klingon": "ok"}, "expect": ["klingon", "pack"]},
-        {"name": "invalid-pack-falls-back-to-builtin", "want": "klingon", "packs": {"klingon": "invalid"}, "expect": ["klingon", "builtin"]},
-        {"name": "hash-mismatch-counts-as-invalid", "want": "tos", "packs": {"tos": "invalid"}, "expect": ["tos", "builtin"]},
-        {"name": "refused-consent-falls-back", "want": "ferengi", "packs": {"ferengi": "refused"}, "expect": ["ferengi", "builtin"]},
-        {"name": "unknown-theme-without-pack-is-plain", "want": "andorian", "packs": {}, "expect": ["plain", "plain"]},
-        {"name": "unavailable-unknown-theme-is-plain", "want": "andorian", "packs": {"andorian": "unavailable"}, "expect": ["plain", "plain"]},
-        {"name": "a-pack-may-replace-a-builtin", "want": "tng", "packs": {"tng": "ok"}, "expect": ["tng", "pack"]}],
+        {"name": "valid-new-pack-is-used", "want": "andorian", "cls": "gpu", "packs": {"andorian": {"status": "ok", "version": "1.0.0", "parts": ["gpu", "cell"]}}, "expect": ["andorian", "pack"]},
+        {"name": "higher-version-overrides-the-builtin", "want": "klingon", "cls": "gpu", "packs": {"klingon": {"status": "ok", "version": "1.0.1", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "pack"]},
+        {"name": "same-version-keeps-the-builtin", "want": "klingon", "cls": "gpu", "packs": {"klingon": {"status": "ok", "version": "1.0.0", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "builtin"]},
+        {"name": "lower-version-keeps-the-builtin", "want": "klingon", "cls": "gpu", "packs": {"klingon": {"status": "ok", "version": "0.9.9", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "builtin"]},
+        {"name": "prerelease-is-lower-than-the-release", "want": "klingon", "cls": "gpu", "packs": {"klingon": {"status": "ok", "version": "1.0.1-rc.1", "parts": ["gpu"]}}, "builtin_version": "1.0.1", "expect": ["klingon", "builtin"]},
+        {"name": "force-prefers-a-lower-version-pack", "want": "klingon", "cls": "gpu", "force": True, "packs": {"klingon": {"status": "ok", "version": "0.9.9", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "pack"]},
+        {"name": "force-prefers-a-same-version-pack", "want": "klingon", "cls": "cell", "force": True, "packs": {"klingon": {"status": "ok", "version": "1.0.0", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "pack"]},
+        {"name": "force-does-not-use-an-invalid-pack", "want": "klingon", "cls": "gpu", "force": True, "packs": {"klingon": {"status": "invalid", "version": "2.0.0", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "builtin"]},
+        {"name": "invalid-pack-falls-back-to-builtin", "want": "klingon", "cls": "gpu", "packs": {"klingon": {"status": "invalid", "version": "1.0.1", "parts": ["gpu", "cell"]}}, "expect": ["klingon", "builtin"]},
+        {"name": "refused-consent-falls-back", "want": "ferengi", "cls": "gpu", "packs": {"ferengi": {"status": "refused", "version": "2.0.0", "parts": ["gpu", "cell"]}}, "expect": ["ferengi", "builtin"]},
+        {"name": "unavailable-pack-falls-back", "want": "tos", "cls": "gpu", "packs": {"tos": {"status": "unavailable", "version": "2.0.0", "parts": []}}, "expect": ["tos", "builtin"]},
+        {"name": "missing-cell-part-is-not-selectable-by-a-cell-client", "want": "frontier", "cls": "cell", "packs": {"frontier": {"status": "ok", "version": "1.0.0", "parts": ["gpu"]}}, "expect": ["plain", "plain"]},
+        {"name": "missing-gpu-part-is-not-selectable-by-a-gpu-client", "want": "frontier", "cls": "gpu", "packs": {"frontier": {"status": "ok", "version": "1.0.0", "parts": ["cell"]}}, "expect": ["plain", "plain"]},
+        {"name": "missing-part-falls-back-to-the-builtin-of-the-same-id", "want": "klingon", "cls": "cell", "packs": {"klingon": {"status": "ok", "version": "1.0.1", "parts": ["gpu"]}}, "expect": ["klingon", "builtin"]},
+        {"name": "the-same-pack-serves-both-classes", "want": "frontier", "cls": "cell", "packs": {"frontier": {"status": "ok", "version": "1.0.0", "parts": ["gpu", "cell"]}}, "expect": ["frontier", "pack"]},
+        {"name": "unknown-theme-without-pack-is-plain", "want": "andorian", "cls": "gpu", "packs": {}, "expect": ["plain", "plain"]},
+        {"name": "unavailable-unknown-theme-is-plain", "want": "andorian", "cls": "gpu", "packs": {"andorian": {"status": "unavailable", "version": "1.0.0", "parts": []}}, "expect": ["plain", "plain"]}],
+    "versions": [{"a": "1.0.1", "b": "1.0.0", "expect": 1}, {"a": "1.0.0", "b": "1.0.0", "expect": 0}, {"a": "0.9.9", "b": "1.0.0", "expect": -1},
+                 {"a": "1.10.0", "b": "1.9.0", "expect": 1}, {"a": "2.0.0", "b": "1.99.99", "expect": 1}, {"a": "1.0.0-rc.1", "b": "1.0.0", "expect": -1},
+                 {"a": "1.0.0-alpha.2", "b": "1.0.0-alpha.10", "expect": -1}, {"a": "1.0.0-alpha", "b": "1.0.0-alpha.1", "expect": -1},
+                 {"a": "1.0.0-1", "b": "1.0.0-a", "expect": -1}, {"a": "1.0.0-beta", "b": "1.0.0-alpha", "expect": 1}],
+    "renditions_note": "19.1: a theme is announced ONCE (one packref: id, version); `renditions` gives one hashed file per render class and the client fetches only the one for its Hello.render.kind. Without `renditions` the combined file (top-level sha256/size) is fetched and the client extracts its part. With `renditions` present the combined fields are ignored; a class without a rendition is not offered.",
+    "renditions": [
+        {"name": "gpu-client-takes-the-gpu-rendition", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "sha256": "c" * 64, "size": 20000, "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000, "inline": True}, "cell": {"sha256": "b" * 64, "size": 2500, "inline": True}}},
+         "cls": "gpu", "expect": {"via": "rendition", "sha256": "a" * 64, "size": 19000, "inline": True, "url": None}},
+        {"name": "cell-client-takes-the-cell-rendition", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000, "inline": True}, "cell": {"sha256": "b" * 64, "size": 2500, "inline": True}}},
+         "cls": "cell", "expect": {"via": "rendition", "sha256": "b" * 64, "size": 2500, "inline": True, "url": None}},
+        {"name": "https-rendition-keeps-its-url", "packref": {"id": "frontier-grand", "kind": "theme", "version": "1.0.0", "renditions": {"gpu": {"sha256": "a" * 64, "size": 171007, "url": "https://example.invalid/cmcp/v1/blob/" + "a" * 64}, "cell": {"sha256": "b" * 64, "size": 2509, "inline": True}}},
+         "cls": "gpu", "expect": {"via": "rendition", "sha256": "a" * 64, "size": 171007, "inline": False, "url": "https://example.invalid/cmcp/v1/blob/" + "a" * 64}},
+        {"name": "missing-rendition-is-not-offered", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000}}}, "cls": "cell", "expect": None},
+        {"name": "renditions-present-ignores-the-combined-fields", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "sha256": "c" * 64, "size": 20000, "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000}}}, "cls": "cell", "expect": None},
+        {"name": "combined-fallback-for-a-simple-host", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "sha256": "c" * 64, "size": 20000, "inline": True}, "cls": "cell",
+         "expect": {"via": "combined", "sha256": "c" * 64, "size": 20000, "inline": True, "url": None}},
+        {"name": "no-hash-at-all-is-not-offered", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0"}, "cls": "gpu", "expect": None}],
+    "peer_sets": [
+        {"name": "gpu-plus-cell-fetches-both", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000}, "cell": {"sha256": "b" * 64, "size": 2500}}},
+         "classes": ["gpu", "cell"], "expect_fetch": ["a" * 64, "b" * 64]},
+        {"name": "combined-file-is-fetched-once-for-both", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "sha256": "c" * 64, "size": 20000},
+         "classes": ["gpu", "cell"], "expect_fetch": ["c" * 64]},
+        {"name": "only-the-served-class-is-fetched", "packref": {"id": "frontier", "kind": "theme", "version": "1.0.0", "renditions": {"gpu": {"sha256": "a" * 64, "size": 19000}, "cell": {"sha256": "b" * 64, "size": 2500}}},
+         "classes": ["cell"], "expect_fetch": ["b" * 64]}],
+    "verify": [
+        {"name": "ok", "choice": {"via": "rendition", "sha256": "a" * 64, "size": 10}, "cls": "gpu", "got_sha256": "a" * 64, "got_size": 10, "doc": {"rendition": "gpu", "port": {}}, "expect": "ok"},
+        {"name": "size-mismatch", "choice": {"via": "rendition", "sha256": "a" * 64, "size": 10}, "cls": "gpu", "got_sha256": "a" * 64, "got_size": 11, "doc": {"rendition": "gpu", "port": {}}, "expect": "size_mismatch"},
+        {"name": "hash-mismatch", "choice": {"via": "rendition", "sha256": "a" * 64, "size": 10}, "cls": "gpu", "got_sha256": "d" * 64, "got_size": 10, "doc": {"rendition": "gpu", "port": {}}, "expect": "bad_hash"},
+        {"name": "rendition-of-the-wrong-class", "choice": {"via": "rendition", "sha256": "a" * 64, "size": 10}, "cls": "cell", "got_sha256": "a" * 64, "got_size": 10, "doc": {"rendition": "gpu", "port": {}}, "expect": "wrong_rendition"},
+        {"name": "combined-without-my-part", "choice": {"via": "combined", "sha256": "a" * 64, "size": 10}, "cls": "cell", "got_sha256": "a" * 64, "got_size": 10, "doc": {"port": {}}, "expect": "missing_part"},
+        {"name": "combined-extracts-the-part", "choice": {"via": "combined", "sha256": "a" * 64, "size": 10}, "cls": "cell", "got_sha256": "a" * 64, "got_size": 10, "doc": {"port": {}, "cell": {}}, "expect": "ok"}],
+    "limits_by_form": {"gpu": 262144, "cell": 65536, "combined": 327680, "inline": 65536},
     "slots_theme": {
         "slots": {"picture#0": [1, 1, 1, 1], "plot#0": [2, 2, 2, 2], "data#0": [3, 3, 3, 3], "data#1": [4, 4, 4, 4], "controls#0": [5, 5, 5, 5]},
         "arrange": {"std.sensors": {"slots": {"viewscreen#0": [9, 9, 9, 9], "table#0": [8, 8, 8, 8]}}}},
@@ -999,6 +1046,95 @@ THEMES = {
                  {"cols": 80, "rows": 24, "expect_area": [0, 1, 80, 21]},
                  {"cols": 120, "rows": 40, "expect_area": [12, 1, 108, 37]}]}}
 dump("themes.json", THEMES)
+
+# ---- screens.json: the screen menu (spec 6.14): available screens, switching, subscriptions, reset on console change
+import crew_game as _G
+_packs = {n: json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "packs", n, "pack.json"))) for n in ("fspace-std", "fspace-crew")}
+_CAT = {}
+for _sid, _src in _G.STD_SOURCE.items():
+    _pk, _sc = _src.split("/")
+    _CAT[_sid] = {"needs": sorted(_ref.screen_needs(_packs[_pk]["screens"][_sc]))}
+    if _sid in _G.CONTEXT_ONLY:
+        _CAT[_sid]["context_only"] = True
+_MAP = {c: {"own": m_["std"], "alternates": [a for a in m_["alternates"] if a.startswith("std.")]} for c, m_ in _G.CONSOLE_SCREENS.items()}
+_PERM = {c: _G.console_packages(c) for c in _G.CONSOLE_ORDER}
+_menus = []
+for _c in _G.CONSOLE_ORDER:
+    _menus.append({"name": "menu-" + _c, "console": _c, "contexts": [], "expect": _ref.available_screens(_c, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])})
+_menus.append({"name": "menu-operations-in-the-transporter-room", "console": "operations", "contexts": ["std.transporter"],
+               "expect": _ref.available_screens("operations", _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, ["std.transporter"])})
+_IMPL = {c: sorted(set(_G.console_packages(c))) for c in ("operations", "navigation", "command")}
+_NEEDS = {k: v["needs"] for k, v in _CAT.items()}
+
+
+def _run(console, steps, contexts=()):
+    sv = _ref.ScreenView()
+    out = []
+    menu = _ref.available_screens(console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, contexts)
+    impl = set(_IMPL.get(console, _PERM[console]))
+    acts = sv.man(console, _MAP[console]["own"], impl, _NEEDS)
+    out.append({"do": "man", "console": console, "expect": acts})
+    return sv, menu, impl, out
+
+
+def _scenario(name, console, steps):
+    sv, menu, impl, out = _run(console, steps)
+    for st in steps:
+        if st["do"] == "select":
+            r = sv.select(st["screen"], menu, impl, _NEEDS)
+        elif st["do"] == "step":
+            r = sv.step(st["delta"], menu, impl, _NEEDS)
+        elif st["do"] == "nth":
+            r = sv.nth(st["n"], menu, impl, _NEEDS)
+        elif st["do"] == "man":
+            console = st["console"]
+            menu = _ref.available_screens(console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
+            impl = set(_PERM[console])
+            r = sv.man(console, _MAP[console]["own"], impl, _NEEDS)
+        out.append(dict(st, expect=r))
+    return {"name": name, "console": console if False else steps and None or None}
+
+
+SW = []
+for _name, _console, _steps in [
+    ("switch-adds-only-missing-subscriptions", "navigation", [{"do": "select", "screen": "std.sensors"}, {"do": "select", "screen": "std.helm"}]),
+    ("locked-screen-is-refused-with-a-hint", "navigation", [{"do": "select", "screen": "std.tactical"}]),
+    ("selecting-the-current-screen-does-nothing", "navigation", [{"do": "select", "screen": "std.helm"}]),
+    ("next-and-previous-wrap-over-unlocked-screens", "navigation", [{"do": "step", "delta": 1}, {"do": "step", "delta": -1}, {"do": "step", "delta": -1}]),
+    ("digit-keys-pick-the-nth-entry-locked-ones-answer-with-the-hint", "navigation", [{"do": "nth", "n": 2}, {"do": "nth", "n": 3}, {"do": "nth", "n": 99}]),
+    ("reset-to-the-new-consoles-own-screen", "operations", [{"do": "select", "screen": "std.damage"}, {"do": "man", "console": "navigation"}]),
+    ("command-views-power-without-extra-subscriptions-when-implicit", "command", [{"do": "select", "screen": "std.power"}, {"do": "select", "screen": "std.damage"}]),
+]:
+    sv = _ref.ScreenView()
+    menu = _ref.available_screens(_console, _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
+    impl = set(_PERM[_console]) if _console != "navigation" else {"Space.Nav", "Space.Map", "Space.Contacts", "Space.Fuel", "Mission.Objectives", "Ship.Orders", "Ship.Target", "Ship.Viewscreen", "Ship.Log", "Crew.Roster"}
+    if _console == "command":
+        impl = {"Space.Contacts", "Space.Nav"}      # only what the command screen itself pushes: the rest is acquired by the local view
+    expect = [("man", sv.man(_console, _MAP[_console]["own"], impl, _NEEDS))]
+    stepsx = []
+    for st in _steps:
+        if st["do"] == "select":
+            r = sv.select(st["screen"], menu, impl, _NEEDS)
+        elif st["do"] == "step":
+            r = sv.step(st["delta"], menu, impl, _NEEDS)
+        elif st["do"] == "nth":
+            r = sv.nth(st["n"], menu, impl, _NEEDS)
+        elif st["do"] == "man":
+            r = sv.man(st["console"], _MAP[st["console"]]["own"], set(_PERM[st["console"]]), _NEEDS)
+            menu = _ref.available_screens(st["console"], _MAP, _CAT, _PERM, _G.CONSOLE_ORDER, [])
+            impl = set(_PERM[st["console"]])
+        stepsx.append(dict(st, expect=r))
+    SW.append({"name": _name, "console": _console, "implicit": sorted(impl) if _console != "navigation" else sorted(impl), "start_expect": expect[0][1], "steps": stepsx})
+_COMMAND_CAT = {c["name"]: c for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "commands.catalogue.json")))}
+dump("screens.json", {
+    "description": "The screen menu (spec 6.14). `catalogue` lists the built-in screens with the packages each reads (computed from the reference packs by screen_needs); `mapping` is 18.2.1 (own screen and alternates per console); `permitted` the packages each console may subscribe to. `menus`: the available-screens list per console (own, alternates, other viewable screens, context screens while their context is active, locked screens with a hint). `switching`: the local view; `implicit` is the console's implicit subscription set, `start_expect` what manning does, each step's `expect` the actions (subscribe first, then unsubscribe; show last). `commands`: a button on a viewed screen follows the MANNED console's permissions.",
+    "catalogue": _CAT, "mapping": _MAP, "permitted": _PERM, "console_order": _G.CONSOLE_ORDER,
+    "menus": _menus, "switching": SW,
+    "commands": [{"name": "command-viewing-damage-cannot-assign-teams", "console": "command", "cmd": "dmg.assign", "expect": ["not_available", "man operations"]},
+                 {"name": "operations-viewing-sensors-can-scan", "console": "operations", "cmd": "scan.srs", "expect": ["enabled", None]},
+                 {"name": "navigation-viewing-tactical-cannot-fire", "console": "navigation", "cmd": "weapon.fire", "expect": ["not_available", "man tactical"]},
+                 {"name": "engineering-viewing-damage-can-assign", "console": "engineering", "cmd": "dmg.assign", "expect": ["enabled", None]}],
+    "command_catalogue": {k: {"consoles": v["consoles"]} for k, v in _COMMAND_CAT.items() if k in ("dmg.assign", "scan.srs", "weapon.fire", "nav.engage")}})
 ORIGIN = []
 
 

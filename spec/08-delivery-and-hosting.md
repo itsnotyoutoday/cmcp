@@ -13,7 +13,15 @@ A **pack** is any content-addressed bundle the server tells the client about: a 
 ```
 
 - **Identity** is `(id, version, sha256)`; the file is the exact bytes whose SHA-256 is `sha256` (lower-case hex). `size` is its byte length. A different hash is a different pack, whatever the version says.
-- `kind`: `layout`, `sounds` (a sound pack manifest), `art`, `theme` (a theme pack, chapter 19: fetched only when the theme is selected; cap 256 KiB).
+- `kind`: `layout`, `sounds` (a sound pack manifest), `art`, `theme` (a theme pack, chapter 19: fetched only when the theme is selected).
+- **Theme renditions (19.1).** A `theme` entry is ONE announcement (`id`, `version`) and may carry `renditions: {"gpu": {sha256, size, inline|url, sig?}, "cell": {...}}` instead of (or besides) the top-level `sha256`/`size` of the combined file. The client fetches **only the rendition for its `Hello.render.kind`** and ignores the other; each rendition is a self-contained theme pack of that class, verified and cached on its own (cache key host + sha256 + id; 8.7). Without `renditions` the combined file is fetched and the client extracts its part. A peer set of both classes fetches both.
+
+| Kind | Cap per file | Inline allowed | Notes |
+|---|---|---|---|
+| `layout` | 1 MiB | ≤ 64 KiB | one file |
+| `sounds` | manifest 256 KiB; sound file 2 MiB; whole pack 16 MiB | manifest only | files by hash |
+| `art` | 1 MiB | ≤ 64 KiB | |
+| `theme` | gpu rendition 256 KiB, cell rendition 64 KiB, combined 320 KiB | each file ≤ 64 KiB | one packref, one file per render class (19.1) |
 - `inline: true` means the server will send it over CMCP if asked (8.3). `url` (optional) is where to fetch it over HTTPS (8.4). At least one of the two MUST be present.
 - A client compares each entry with its cache **by sha256** (8.7). If it has the exact hash it does nothing; otherwise it fetches **when it needs it**. The client's `Hello.packs.cache` tells the server what it has.
 - **Lazy fetching.** `Welcome.packs` lists **all** the packs the game offers (every empire, every ship), but the client decides **when** to fetch. A client SHOULD fetch only the layout packs its **current ship and screen name** (the pack of `Cobra.Console.ship.pack`, the pack of the screen it is about to show, the packs of the contexts on its stack) and **defer the others** until a ship change or screen needs them. This avoids downloading, say, eight 300 KB packs on connect. Sound packs and files are likewise fetched on first use (9.4). The built-in `std.*` screens cover the time before a pack arrives (16.6).

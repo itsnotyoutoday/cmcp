@@ -126,11 +126,18 @@ common_defs = {
     "subspec": obj({"pkg": {"$ref": "#/$defs/pkgname"}, "rate_ms": {"type": "integer", "minimum": 100, "maximum": 60000},
                     "args": {"type": "object"}}, ["pkg"]),
     "signature": obj({"alg": enum("ed25519"), "key": {"$ref": "#/$defs/base64"}, "sig": {"$ref": "#/$defs/base64"}}, ["alg", "key", "sig"]),
+    "rendition": obj({"sha256": {"$ref": "#/$defs/sha256"}, "size": {"type": "integer", "minimum": 1},
+                      "inline": B, "url": {"type": "string", "format": "uri"}, "sig": {"$ref": "#/$defs/signature"}}, ["sha256", "size"],
+                     desc="one class-specific file of a theme: a valid, self-contained theme pack of that class, hashed and cached on its own"),
     "packref": obj({
         "id": {"$ref": "#/$defs/id"}, "kind": enum("layout", "sounds", "art", "theme"), "version": {"$ref": "#/$defs/semver"},
         "sha256": {"$ref": "#/$defs/sha256"}, "size": {"type": "integer", "minimum": 1},
         "inline": B, "url": {"type": "string", "format": "uri"}, "sig": {"$ref": "#/$defs/signature"},
-        "needs": obj({"proto": I})}, ["id", "kind", "version", "sha256", "size"]),
+        "renditions": obj({"gpu": {"$ref": "#/$defs/rendition"}, "cell": {"$ref": "#/$defs/rendition"}},
+                          desc="kind theme only (19.1): the client fetches only the rendition for its Hello.render.kind; sha256/size then describe the optional combined file"),
+        "needs": obj({"proto": I})}, ["id", "kind", "version"],
+        extra={"anyOf": [{"required": ["sha256", "size"]}, {"required": ["renditions"]}],
+               "minProperties": 3}),
     "value": {"oneOf": [N, obj({
         "param": {"$ref": "#/$defs/ident"},
         "map": arr(arr(N, minItems=2, maxItems=2), minItems=2, maxItems=16),
@@ -796,8 +803,8 @@ add("theme-pack", obj({
                   r"^std\.[a-z]+$"),
     "motion": obj({"calm": {"type": "number", "minimum": 0, "maximum": 1, "description": "speed factor in calm mode"}, "alert_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}),
     "effects": mp(c("unit"), r"^(bloom|crt|cloak_shimmer|vignette|grain)$"),
-    "cell": CELL, "created": c("ts")},
-    ["format", "kind", "id", "version", "needs", "pal", "port", "log", "cell"]), "CMCP theme pack (format 1): a look as data")
+    "cell": CELL, "rendition": enum("gpu", "cell"), "created": c("ts")},
+    ["format", "kind", "id", "version", "needs", "pal"], extra={"anyOf": [{"required": ["port"]}, {"required": ["cell"]}], "dependentRequired": {"port": ["log"]}}), "CMCP theme pack (format 1): a look as data. One theme id carries a gpu part (scene, frame, nav, log, port, ...) and a cell part; a rendition file carries only one of them (`rendition`).")
 index["documents"]["theme-pack"] = "theme-pack.json"
 
 adsr = obj({"peak": c("value"), "a": N, "d": N, "s": c("value"), "r": N}, ["peak"])

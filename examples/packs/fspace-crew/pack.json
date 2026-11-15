@@ -1025,6 +1025,27 @@
                 },
                 "children": [
                   {
+                    "widget": "radar",
+                    "id": "radar",
+                    "bind": {
+                      "contacts": "@Space.Contacts:contacts",
+                      "selected": "$ui.cid"
+                    },
+                    "on": {
+                      "select": {
+                        "set": "ui.cid",
+                        "to": "=$value"
+                      }
+                    },
+                    "layout": {
+                      "weight": 1
+                    },
+                    "fallback": [
+                      "contact-picker",
+                      "table"
+                    ]
+                  },
+                  {
                     "widget": "joystick",
                     "id": "stick",
                     "props": {
@@ -1114,6 +1135,43 @@
               "size": 150
             },
             "children": [
+              {
+                "widget": "table",
+                "id": "contact_list",
+                "props": {
+                  "columns": [
+                    {
+                      "key": "cid",
+                      "title": "CID"
+                    },
+                    {
+                      "key": "name",
+                      "title": "NAME"
+                    },
+                    {
+                      "key": "bearing",
+                      "title": "BRG"
+                    },
+                    {
+                      "key": "distance_text",
+                      "title": "DIST"
+                    }
+                  ],
+                  "selectable": true
+                },
+                "bind": {
+                  "rows": "@Space.Contacts:contacts"
+                },
+                "on": {
+                  "select": {
+                    "set": "ui.cid",
+                    "to": "=$value"
+                  }
+                },
+                "layout": {
+                  "weight": 1
+                }
+              },
               {
                 "widget": "table",
                 "id": "waypoints",
@@ -2277,6 +2335,86 @@
                         }
                       }
                     ]
+                  }
+                ]
+              },
+              {
+                "widget": "label",
+                "props": {
+                  "text": ""
+                },
+                "layout": {
+                  "dir": "col",
+                  "gap": 6,
+                  "weight": 1
+                },
+                "children": [
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "POWER"
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "bind": {
+                      "text": "'Main ' + si(@Space.Power:pools.main_w, 'W') + '   Aux ' + si(@Space.Power:pools.aux_w, 'W') + '   Battery ' + si(@Space.Power:pools.battery_w, 'W') + '   Total ' + si(@Space.Power:pools.total_w, 'W')"
+                    }
+                  },
+                  {
+                    "widget": "bar-list",
+                    "id": "power_groups",
+                    "props": {
+                      "label": "Groups"
+                    },
+                    "bind": {
+                      "rows": "@Space.Power:groups"
+                    },
+                    "layout": {
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "widget": "label",
+                    "props": {
+                      "text": "WHERE IT GOES"
+                    }
+                  },
+                  {
+                    "widget": "bar",
+                    "id": "pw_components",
+                    "props": {
+                      "label": "Components"
+                    },
+                    "bind": {
+                      "value": "@Space.Power:components.pct",
+                      "max": "100",
+                      "text": "si(@Space.Power:components.w, 'W')"
+                    }
+                  },
+                  {
+                    "widget": "bar",
+                    "id": "pw_repair",
+                    "props": {
+                      "label": "Repair"
+                    },
+                    "bind": {
+                      "value": "@Space.Power:repair.pct",
+                      "max": "100",
+                      "text": "si(@Space.Power:repair.w, 'W')"
+                    }
+                  },
+                  {
+                    "widget": "bar",
+                    "id": "pw_battery",
+                    "props": {
+                      "label": "Battery charge"
+                    },
+                    "bind": {
+                      "value": "@Space.Power:battery_charge.pct",
+                      "max": "100",
+                      "text": "si(@Space.Power:battery_charge.w, 'W')"
+                    }
                   }
                 ]
               },

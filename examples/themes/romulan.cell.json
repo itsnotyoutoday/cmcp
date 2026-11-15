@@ -1,0 +1,298 @@
+{
+ "format": 1,
+ "kind": "theme",
+ "id": "romulan",
+ "version": "1.0.0",
+ "title": "Romulan",
+ "description": "Near-black green, cold green and amber; long swept asymmetric curves like folded wings and a slow cloaking shimmer.",
+ "needs": {
+  "proto": 1
+ },
+ "name": "romulan",
+ "font": {
+  "family": "Rajdhani",
+  "weight": "700",
+  "files": [
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Medium.ttf",
+    "weight": "500"
+   },
+   {
+    "family": "Rajdhani",
+    "path": "fonts/Rajdhani-Bold.ttf",
+    "weight": "700"
+   }
+  ],
+  "tscale": 1.0,
+  "ctscale": 1.0
+ },
+ "pal": {
+  "normal": {
+   "p": "#4fe39a",
+   "s": "#9fd9b8",
+   "t": "#2f9f78",
+   "q": "#1f6a52",
+   "x": "#e8a63a",
+   "r": "#c47a2c",
+   "k": "#7fc7a5",
+   "bg": "#020805"
+  },
+  "red": {
+   "p": "#ff7a3a",
+   "s": "#ffb48a",
+   "t": "#c4542a",
+   "q": "#7a2a18",
+   "x": "#ffcf5a",
+   "r": "#ff5a2a",
+   "k": "#ffa070",
+   "bg": "#0e0502"
+  }
+ },
+ "motion": {
+  "calm": 0.4,
+  "alert_ms": 800
+ },
+ "sharp": true,
+ "bloom": 0.7,
+ "effects": {
+  "bloom": 0.7,
+  "cloak_shimmer": 0.6
+ },
+ "cell": {
+  "margin": {
+   "top": 1,
+   "bottom": 1,
+   "left": 0,
+   "right": 0
+  },
+  "frame": [
+   {
+    "op": "strip",
+    "edge": "top",
+    "size": 1,
+    "chars": "╱",
+    "gradient": [
+     [
+      0,
+      "t"
+     ],
+     [
+      1,
+      "p"
+     ]
+    ]
+   },
+   {
+    "op": "strip",
+    "edge": "bottom",
+    "size": 1,
+    "chars": "╲",
+    "gradient": [
+     [
+      0,
+      "p"
+     ],
+     [
+      1,
+      "t"
+     ]
+    ]
+   },
+   {
+    "op": "text",
+    "edge": "top",
+    "align": "right",
+    "text": "{ship} // {mode|upper}",
+    "role": "x"
+   },
+   {
+    "op": "text",
+    "edge": "bottom",
+    "align": "left",
+    "text": "CORE {core|%d} HULL {hull|%d} LOCK {lock}",
+    "role": "k"
+   }
+  ],
+  "nav": {
+   "items": [
+    {
+     "label": "SENSORS",
+     "role": "p",
+     "screen": "std.sensors"
+    },
+    {
+     "label": "POWER",
+     "role": "x",
+     "screen": "std.power"
+    },
+    {
+     "label": "WEAPONS",
+     "role": "t",
+     "screen": "std.tactical"
+    },
+    {
+     "label": "DAMAGE",
+     "role": "q",
+     "screen": "std.damage"
+    },
+    {
+     "label": "OPS",
+     "role": "r",
+     "screen": "std.operations"
+    }
+   ],
+   "width": 12,
+   "style": "slant",
+   "marker": "▌",
+   "min_cols": 100
+  },
+  "log": {
+   "shrink": "LOG <",
+   "expand": "LOG >",
+   "role": "x"
+  },
+  "port": {
+   "border": "single",
+   "role": "p"
+  },
+  "widgets": {
+   "bar": {
+    "full": "▓",
+    "empty": "░",
+    "gradient": [
+     [
+      0,
+      "t"
+     ],
+     [
+      1,
+      "p"
+     ]
+    ]
+   },
+   "button": {
+    "left": "‹",
+    "right": "›",
+    "role": "x"
+   },
+   "panel": {
+    "kind": "single",
+    "role": "p"
+   },
+   "table": {
+    "rule": "─",
+    "role": "t"
+   }
+  },
+  "arrange": {
+   "std.sensors": {
+    "viewscreen#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "radar#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.tactical": {
+    "radar#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "viewscreen#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "table#0": [
+     0.7,
+     0,
+     0.3,
+     0.55
+    ],
+    "bar-list#0": [
+     0.7,
+     0.55,
+     0.3,
+     0.45
+    ]
+   },
+   "std.damage": {
+    "schematic#0": [
+     0,
+     0,
+     0.35,
+     1
+    ],
+    "bar-list#0": [
+     0.35,
+     0,
+     0.35,
+     1
+    ],
+    "team-assigner#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.power": {
+    "bar-list#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "slider#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "group-picker#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   },
+   "std.operations": {
+    "table#0": [
+     0,
+     0,
+     0.45,
+     1
+    ],
+    "button#0": [
+     0.45,
+     0,
+     0.25,
+     1
+    ],
+    "viewscreen#0": [
+     0.7,
+     0,
+     0.3,
+     1
+    ]
+   }
+  }
+ },
+ "rendition": "cell"
+}

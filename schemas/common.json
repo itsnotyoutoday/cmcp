@@ -292,6 +292,33 @@
         "sig"
       ]
     },
+    "rendition": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inline": {
+          "type": "boolean"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      },
+      "required": [
+        "sha256",
+        "size"
+      ],
+      "description": "one class-specific file of a theme: a valid, self-contained theme pack of that class, hashed and cached on its own"
+    },
     "packref": {
       "type": "object",
       "properties": {
@@ -326,6 +353,18 @@
         "sig": {
           "$ref": "#/$defs/signature"
         },
+        "renditions": {
+          "type": "object",
+          "properties": {
+            "gpu": {
+              "$ref": "#/$defs/rendition"
+            },
+            "cell": {
+              "$ref": "#/$defs/rendition"
+            }
+          },
+          "description": "kind theme only (19.1): the client fetches only the rendition for its Hello.render.kind; sha256/size then describe the optional combined file"
+        },
         "needs": {
           "type": "object",
           "properties": {
@@ -338,10 +377,22 @@
       "required": [
         "id",
         "kind",
-        "version",
-        "sha256",
-        "size"
-      ]
+        "version"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "sha256",
+            "size"
+          ]
+        },
+        {
+          "required": [
+            "renditions"
+          ]
+        }
+      ],
+      "minProperties": 3
     },
     "value": {
       "oneOf": [

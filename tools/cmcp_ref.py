@@ -1565,7 +1565,7 @@ class ViewState:
 
 
 # ----------------------------------------------------------------------------- theme packs (chapter 19)
-THEME_LIMITS = {"file_bytes": 262144, "shapes": 256, "points": 512, "path_bytes": 8192, "text_chars": 256, "expr_chars": 512,
+THEME_LIMITS = {"file_bytes": 262144, "file_bytes_by_form": {"gpu": 262144, "cell": 65536, "combined": 327680}, "inline_bytes": 65536, "shapes": 256, "points": 512, "path_bytes": 8192, "text_chars": 256, "expr_chars": 512,
                 "cell_ops": 64, "nav_items": 12, "stops": 32, "arrange_screens": 64, "arrange_slots": 32, "motions": 64}
 THEME_VARS = ("sd", "mode", "hull", "core", "lock", "alert", "ship", "class", "title")   # {name} placeholders
 THEME_LOCALS = ("sd", "mode", "hull", "core", "lock", "alert", "ship", "class", "title", "power")  # $t.<name> in expressions
@@ -1638,10 +1638,106 @@ def select_theme(theme_mode, player_theme, console_theme, ship_theme, suggest_th
     return "plain"
 
 
-def resolve_theme(want, packs, builtin):
-    """19.10 fallback. `packs` maps id -> 'ok' | 'invalid' | 'unavailable' | 'refused' (hash, schema, limits, fetch, consent);
-    `builtin` is the set of theme ids the client ships. Returns (id, source). Never fails: `plain` is the last resort."""
-    if packs.get(want) == "ok":
+def semver_cmp(a, b):
+    """Semver 2.0 precedence (19.10): numeric major.minor.patch; a pre-release is LOWER than the release; pre-release identifiers
+    compare left to right (numeric < alphanumeric, numerics numerically, alphanumerics in ASCII order, a longer set is higher);
+    build metadata is not allowed by the schema and never compared. Returns -1, 0 or 1."""
+    def parse(v):
+        core, _, pre = v.partition("-")
+        return [int(x) for x in core.split(".")], (pre.split(".") if pre else None)
+    (ca, pa), (cb, pb) = parse(a), parse(b)
+    if ca != cb:
+        return -1 if ca < cb else 1
+    if pa == pb:
+        return 0
+    if pa is None:
+        return 1
+    if pb is None:
+        return -1
+    for x, y in zip(pa, pb):
+        if x == y:
+            continue
+        xn, yn = x.isdigit(), y.isdigit()
+        if xn and yn:
+            return -1 if int(x) < int(y) else 1
+        if xn != yn:
+            return -1 if xn else 1
+        return -1 if x < y else 1
+    return -1 if len(pa) < len(pb) else (1 if len(pa) > len(pb) else 0)
+
+
+def theme_parts(doc):
+    """Which render classes a theme document carries: gpu (it has a `port`) and/or cell (it has a `cell` part)."""
+    return [c for c, k in (("gpu", "port"), ("cell", "cell")) if k in doc]
+
+
+GPU_PART_KEYS = ("scene", "type", "density", "alert_edge", "frame", "nav", "log", "port", "status", "content", "slots", "widgets", "arrange")
+CELL_PART_KEYS = ("cell",)
+
+
+def split_theme(combined):
+    """The combined theme file -> (gpu rendition, cell rendition). The gpu rendition lacks the `cell` part; the cell rendition
+    lacks every gpu frame shape and skin. Both are themselves valid, self-contained theme packs of their class, with the same id
+    and version, marked by `rendition`."""
+    gpu = {k: v for k, v in combined.items() if k not in CELL_PART_KEYS}
+    gpu["rendition"] = "gpu"
+    cell = {k: v for k, v in combined.items() if k not in GPU_PART_KEYS}
+    cell["rendition"] = "cell"
+    return gpu, cell
+
+
+def choose_rendition(packref, cls):
+    """19.1: which file does a client of render class `cls` fetch? With `renditions` present only the matching rendition is used
+    (the combined fields are ignored); a class without a rendition is not offered. Without `renditions` the combined file is
+    fetched and the client extracts its part. Returns {"via", "sha256", "size", "inline", "url"} or None."""
+    r = packref.get("renditions")
+    if r is not None:
+        e = r.get(cls)
+        if e is None:
+            return None
+        return {"via": "rendition", "sha256": e["sha256"], "size": e["size"], "inline": e.get("inline", False), "url": e.get("url")}
+    if "sha256" not in packref:
+        return None
+    return {"via": "combined", "sha256": packref["sha256"], "size": packref["size"], "inline": packref.get("inline", False), "url": packref.get("url")}
+
+
+def choose_renditions(packref, classes):
+    """A squatter peer set (gpu + cell) fetches every class it serves, each file once."""
+    out, seen = {}, set()
+    for c in classes:
+        ch = choose_rendition(packref, c)
+        if ch is not None and ch["sha256"] not in seen:
+            seen.add(ch["sha256"])
+            out[c] = ch
+        elif ch is not None:
+            out[c] = dict(ch, shared=True)
+    return out
+
+
+def verify_theme_file(choice, cls, got_sha256, got_size, doc):
+    """After the bytes arrive: size, hash, then the content. Returns 'ok' or the failure ('size_mismatch', 'bad_hash',
+    'wrong_rendition', 'missing_part'); any failure leaves the theme unavailable for this class (falls back, 19.10)."""
+    if got_size != choice["size"]:
+        return "size_mismatch"
+    if got_sha256 != choice["sha256"]:
+        return "bad_hash"
+    if choice["via"] == "rendition" and doc.get("rendition") != cls:
+        return "wrong_rendition"
+    if cls not in theme_parts(doc):
+        return "missing_part"
+    return "ok"
+
+
+def resolve_theme(want, packs, builtin, cls="gpu", force=False):
+    """19.10. `packs` maps a theme id to {"status": ok|invalid|unavailable|refused, "version", "parts": [classes it can serve]}
+    (`ok` = fetched, verified, consented); `builtin` maps the ids the client embeds to their version. A verified pack of the
+    selected id overrides the embedded copy only if its version is HIGHER (semver precedence); the same or a lower version keeps
+    the built-in. `force` (the developer flag dev_force_theme_download) prefers any announced pack of the id regardless of
+    version. A pack without the part for this render class is not selectable. Never fails: the built-in of the same id, then plain."""
+    p = packs.get(want)
+    if p and p.get("status") == "ok" and cls in p.get("parts", []):
+        if want in builtin and not force and semver_cmp(p["version"], builtin[want]) <= 0:
+            return want, "builtin"
         return want, "pack"
     if want in builtin:
         return want, "builtin"
@@ -1679,8 +1775,15 @@ def theme_problems(t, size=0):
     """The checks a client runs AFTER schema validation (19.10): limits, palette roles, per-shape required props,
     expressions, and the 6.13.1 textport floors. Returns a list of problems; empty means the pack is usable."""
     L, out = THEME_LIMITS, []
-    if size > L["file_bytes"]:
-        out.append("file too large")
+    form = t.get("rendition", "combined")
+    if size > L["file_bytes_by_form"][form]:
+        out.append("file too large for a %s theme file" % form)
+    if not theme_parts(t):
+        out.append("neither a gpu nor a cell part")
+    if t.get("rendition") == "cell" and any(k in t for k in GPU_PART_KEYS):
+        out.append("cell rendition carries gpu parts")
+    if t.get("rendition") == "gpu" and "cell" in t:
+        out.append("gpu rendition carries the cell part")
     roles = set(t["pal"]["normal"])
     for name, ps in t["pal"].items():
         if set(ps) != roles:
@@ -1713,29 +1816,168 @@ def theme_problems(t, size=0):
                 parse_expr(ex)
             except ExprError:
                 out.append("%s: bad bind expression" % sid)
-    W, H = t["scene"]["w"], t["scene"]["h"]
-    lay = t["port"].get("layout", "stacked")
-    for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
-        r = t["port"].get(key)
-        if r is None:
-            if key == "compact":
-                out.append("port.compact missing")
-            continue
-        if not textport_ok(r, [W, H], lay, state):
-            out.append("port.%s below the floors" % key)
-    pc, pr = t["port"].get("compact"), t["port"].get("rect")
-    if pc and pr and (pc[3] > pr[3] if lay == "stacked" else pc[2] > pr[2]):
-        out.append("port.compact larger than port.rect")
-    lg = t.get("log")
-    if not lg or any(k not in lg for k in ("x", "y", "w", "h")) or "label" not in lg:
-        out.append("log toggle missing or without place and labels")
-    else:
-        if lg["w"] < 80 or lg["h"] < 28 or lg["x"] < 0 or lg["y"] < 0 or lg["x"] + lg["w"] > W or lg["y"] + lg["h"] > H:
-            out.append("log toggle not prominent (at least 80x28, inside the scene)")
-        for k in ("shrink", "expand"):
-            if "LOG" not in lg["label"].get(k, ""):
-                out.append("log label %s must contain LOG" % k)
-        px, py, pw, ph = t["port"]["expanded"]
-        if not (lg["x"] + lg["w"] <= px or px + pw <= lg["x"] or lg["y"] + lg["h"] <= py or py + ph <= lg["y"]):
-            out.append("log toggle overlaps the expanded textport")
+    if "port" in t:
+        W, H = t["scene"]["w"], t["scene"]["h"]
+        lay = t["port"].get("layout", "stacked")
+        for key, state in (("compact", "compact"), ("rect", "balanced"), ("expanded", "expanded")):
+            r = t["port"].get(key)
+            if r is None:
+                if key == "compact":
+                    out.append("port.compact missing")
+                continue
+            if not textport_ok(r, [W, H], lay, state):
+                out.append("port.%s below the floors" % key)
+        pc, pr = t["port"].get("compact"), t["port"].get("rect")
+        if pc and pr and (pc[3] > pr[3] if lay == "stacked" else pc[2] > pr[2]):
+            out.append("port.compact larger than port.rect")
+        lg = t.get("log")
+        if not lg or any(k not in lg for k in ("x", "y", "w", "h")) or "label" not in lg:
+            out.append("log toggle missing or without place and labels")
+        else:
+            if lg["w"] < 80 or lg["h"] < 28 or lg["x"] < 0 or lg["y"] < 0 or lg["x"] + lg["w"] > W or lg["y"] + lg["h"] > H:
+                out.append("log toggle not prominent (at least 80x28, inside the scene)")
+            for k in ("shrink", "expand"):
+                if "LOG" not in lg["label"].get(k, ""):
+                    out.append("log label %s must contain LOG" % k)
+            px, py, pw, ph = t["port"]["expanded"]
+            if not (lg["x"] + lg["w"] <= px or px + pw <= lg["x"] or lg["y"] + lg["h"] <= py or py + ph <= lg["y"]):
+                out.append("log toggle overlaps the expanded textport")
     return out
+
+
+# ----------------------------------------------------------------------------- the screen menu (spec 6.14)
+_REF_RE = re.compile(r"@([A-Z][a-z0-9]*(?:\.[A-Z][a-z0-9]*)+):")
+
+
+def screen_needs(tree):
+    """The set of packages a screen (a pack screen's JSON) reads: every `@Package:path` reference in its bindings, show_if and
+    action arguments. Space.Ship.Status is always on and not listed."""
+    out = set()
+
+    def walk(x):
+        if isinstance(x, str):
+            out.update(_REF_RE.findall(x))
+        elif isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(tree)
+    out.discard("Space.Ship.Status")
+    return out
+
+
+def available_screens(console, mapping, catalogue, permitted, console_order, contexts=()):
+    """The screen menu for the manned `console`. Entries (screen id, state, hint):
+    `own` (the console's primary screen), `alternate` (18.2.1), `viewable` (some other screen whose packages the console may
+    subscribe to), `context` (a context-only screen while its context is active), `locked` (needs a package the console may
+    NOT subscribe to: shown dimmed with the hint 'man <console> to use'). Order: own, alternates, the rest in catalogue order.
+    mapping: {console: {"own": id, "alternates": [ids]}}; catalogue: {id: {"needs": [pkgs], "context_only": bool}};
+    permitted: {console: [pkgs]} (the packages each console may subscribe to, Space.Ship.Status implied)."""
+    have = set(permitted[console])
+    m = mapping[console]
+    order = [m["own"]] + [a for a in m["alternates"] if a != m["own"]] + [i for i in catalogue if i != m["own"] and i not in m["alternates"]]
+    out = []
+    for sid in order:
+        meta = catalogue[sid]
+        if meta.get("context_only") and sid not in contexts:
+            continue
+        if sid == m["own"]:
+            state = "own"
+        elif sid in m["alternates"]:
+            state = "alternate"
+        elif meta.get("context_only"):
+            state = "context"
+        else:
+            state = "viewable"
+        entry = {"screen": sid, "state": state}
+        if not set(meta["needs"]) <= have and sid != m["own"] and not meta.get("context_only"):
+            who = next((c for c in console_order if set(meta["needs"]) <= set(permitted[c])), None)
+            entry = {"screen": sid, "state": "locked", "hint": ("man %s to use" % who) if who else "not available"}
+        out.append(entry)
+    return out
+
+
+class ScreenView:
+    """The LOCAL view (6.14): which available screen is displayed, without changing the manned console. Selecting a screen adds
+    the explicit subscriptions it needs beyond the console's implicit set (reference counted, released on switching away); the
+    manned console, context and command permissions are untouched. Returns action lists the vectors compare."""
+
+    def __init__(self):
+        self.console = None
+        self.own = None
+        self.view = None
+        self.pinned = False
+        self.refs = {}
+
+    def _acquire(self, pkgs, implicit):
+        acts = []
+        for p in sorted(pkgs):
+            if p in implicit:
+                continue
+            self.refs[p] = self.refs.get(p, 0) + 1
+            if self.refs[p] == 1:
+                acts.append("subscribe:" + p)
+        return acts
+
+    def _release(self, pkgs, implicit):
+        acts = []
+        for p in sorted(pkgs):
+            if p in implicit or p not in self.refs:
+                continue
+            self.refs[p] -= 1
+            if self.refs[p] == 0:
+                del self.refs[p]
+                acts.append("unsubscribe:" + p)
+        return acts
+
+    def man(self, console, own, implicit, needs):
+        """The manned console (or context screen) changed: release the old local view's subscriptions; the view resets to the
+        console's own screen unless the player pinned it (and it is still not locked, checked by the caller via `keep`)."""
+        acts = []
+        if self.view is not None:
+            acts += self._release(needs.get(self.view, ()), set())
+        self.console, self.own, self.view = console, own, own
+        self.pinned = False
+        acts.append("show:" + own)
+        return acts
+
+    def select(self, screen, menu, implicit, needs):
+        entry = next((e for e in menu if e["screen"] == screen), None)
+        if entry is None:
+            return ["denied:unknown"]
+        if entry["state"] == "locked":
+            return ["denied:locked", "hint:" + entry["hint"]]
+        if screen == self.view:
+            return []
+        acts = self._acquire(needs.get(screen, ()), implicit)           # subscribe first: no gap in the data
+        acts += self._release(needs.get(self.view, ()), implicit)
+        self.view = screen
+        acts.append("show:" + screen)
+        return acts
+
+    def step(self, delta, menu, implicit, needs):
+        """Previous/next screen among the UNLOCKED entries (wraps)."""
+        ok_ = [e["screen"] for e in menu if e["state"] != "locked"]
+        if not ok_ or self.view not in ok_:
+            return []
+        return self.select(ok_[(ok_.index(self.view) + delta) % len(ok_)], menu, implicit, needs)
+
+    def nth(self, n, menu, implicit, needs):
+        """Digit key n (1-9): the nth entry of the menu (locked entries count, and answer with their hint)."""
+        if n < 1 or n > len(menu):
+            return []
+        return self.select(menu[n - 1]["screen"], menu, implicit, needs)
+
+
+def command_state(catalogue, console, cmd):
+    """A button on a viewed screen: its command follows the MANNED console's permissions, not the viewed screen's."""
+    spec = catalogue.get(cmd)
+    if spec is None:
+        return ("unknown_cmd", None)
+    cons = spec["consoles"]
+    if not cons or console in cons or "*" in cons:
+        return ("enabled", None)
+    first = next((c for c in cons if c != "*" and ":" not in c), None)
+    return ("not_available", ("man " + first) if first else None)

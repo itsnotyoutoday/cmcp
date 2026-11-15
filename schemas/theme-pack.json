@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.cmcp.invalid/theme-pack.json",
-  "title": "CMCP theme pack (format 1): a look as data",
+  "title": "CMCP theme pack (format 1): a look as data. One theme id carries a gpu part (scene, frame, nav, log, port, ...) and a cell part; a rendition file carries only one of them (`rendition`).",
   "type": "object",
   "properties": {
     "format": {
@@ -1627,6 +1627,12 @@
       },
       "description": "the cell-class rendition (gtf): block, box and quadrant characters and 24-bit colour"
     },
+    "rendition": {
+      "enum": [
+        "gpu",
+        "cell"
+      ]
+    },
     "created": {
       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
     }
@@ -1637,9 +1643,23 @@
     "id",
     "version",
     "needs",
-    "pal",
-    "port",
-    "log",
-    "cell"
-  ]
+    "pal"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "port"
+      ]
+    },
+    {
+      "required": [
+        "cell"
+      ]
+    }
+  ],
+  "dependentRequired": {
+    "port": [
+      "log"
+    ]
+  }
 }

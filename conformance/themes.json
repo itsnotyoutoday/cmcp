@@ -1075,10 +1075,100 @@
    "expect": "schema"
   },
   {
-   "name": "file-over-256-kib",
-   "size": 262145,
+   "name": "combined-file-over-320-kib",
+   "size": 327681,
    "ops": [],
    "expect": "limits"
+  },
+  {
+   "name": "cell-rendition-over-64-kib",
+   "size": 65537,
+   "ops": [
+    {
+     "op": "set",
+     "path": "rendition",
+     "value": "cell"
+    },
+    {
+     "op": "delete",
+     "path": "frame"
+    },
+    {
+     "op": "delete",
+     "path": "nav"
+    },
+    {
+     "op": "delete",
+     "path": "log"
+    },
+    {
+     "op": "delete",
+     "path": "port"
+    },
+    {
+     "op": "delete",
+     "path": "content"
+    },
+    {
+     "op": "delete",
+     "path": "slots"
+    },
+    {
+     "op": "delete",
+     "path": "widgets"
+    },
+    {
+     "op": "delete",
+     "path": "arrange"
+    },
+    {
+     "op": "delete",
+     "path": "status"
+    },
+    {
+     "op": "delete",
+     "path": "scene"
+    }
+   ],
+   "expect": "limits"
+  },
+  {
+   "name": "a-theme-with-neither-part-is-rejected",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "port"
+    },
+    {
+     "op": "delete",
+     "path": "cell"
+    }
+   ],
+   "expect": "schema"
+  },
+  {
+   "name": "cell-part-is-optional-for-a-gpu-theme",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "cell"
+    }
+   ],
+   "expect": "ok"
+  },
+  {
+   "name": "gpu-part-is-optional-for-a-cell-theme",
+   "ops": [
+    {
+     "op": "delete",
+     "path": "port"
+    },
+    {
+     "op": "delete",
+     "path": "log"
+    }
+   ],
+   "expect": "ok"
   },
   {
    "name": "port-balanced-below-35-percent",
@@ -1453,22 +1543,50 @@
    "expect": "tng"
   }
  ],
- "builtin": [
-  "tng",
-  "soft",
-  "ops",
-  "klingon",
-  "romulan",
-  "tos",
-  "ferengi",
-  "plain"
- ],
+ "builtin": {
+  "tng": "1.0.0",
+  "soft": "1.0.0",
+  "ops": "1.0.0",
+  "klingon": "1.0.0",
+  "romulan": "1.0.0",
+  "tos": "1.0.0",
+  "ferengi": "1.0.0",
+  "plain": "1.0.0"
+ },
+ "fallback_note": "`packs` maps a theme id to {status ok|invalid|unavailable|refused, version, parts}; `parts` are the render classes the verified pack can serve. A verified pack of the selected id overrides the embedded copy ONLY if its version is higher (semver precedence); the same or a lower version keeps the built-in; `force` is the developer flag dev_force_theme_download (off by default, never in release builds) and prefers any announced pack of the id regardless of version. A pack without the part for the client's render class is not selectable. The result is always [id, source], never an error.",
  "fallback": [
   {
-   "name": "valid-pack-is-used",
-   "want": "klingon",
+   "name": "valid-new-pack-is-used",
+   "want": "andorian",
+   "cls": "gpu",
    "packs": {
-    "klingon": "ok"
+    "andorian": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "andorian",
+    "pack"
+   ]
+  },
+  {
+   "name": "higher-version-overrides-the-builtin",
+   "want": "klingon",
+   "cls": "gpu",
+   "packs": {
+    "klingon": {
+     "status": "ok",
+     "version": "1.0.1",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
    },
    "expect": [
     "klingon",
@@ -1476,10 +1594,18 @@
    ]
   },
   {
-   "name": "invalid-pack-falls-back-to-builtin",
+   "name": "same-version-keeps-the-builtin",
    "want": "klingon",
+   "cls": "gpu",
    "packs": {
-    "klingon": "invalid"
+    "klingon": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
    },
    "expect": [
     "klingon",
@@ -1487,21 +1613,135 @@
    ]
   },
   {
-   "name": "hash-mismatch-counts-as-invalid",
-   "want": "tos",
+   "name": "lower-version-keeps-the-builtin",
+   "want": "klingon",
+   "cls": "gpu",
    "packs": {
-    "tos": "invalid"
+    "klingon": {
+     "status": "ok",
+     "version": "0.9.9",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
    },
    "expect": [
-    "tos",
+    "klingon",
+    "builtin"
+   ]
+  },
+  {
+   "name": "prerelease-is-lower-than-the-release",
+   "want": "klingon",
+   "cls": "gpu",
+   "packs": {
+    "klingon": {
+     "status": "ok",
+     "version": "1.0.1-rc.1",
+     "parts": [
+      "gpu"
+     ]
+    }
+   },
+   "builtin_version": "1.0.1",
+   "expect": [
+    "klingon",
+    "builtin"
+   ]
+  },
+  {
+   "name": "force-prefers-a-lower-version-pack",
+   "want": "klingon",
+   "cls": "gpu",
+   "force": true,
+   "packs": {
+    "klingon": {
+     "status": "ok",
+     "version": "0.9.9",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "klingon",
+    "pack"
+   ]
+  },
+  {
+   "name": "force-prefers-a-same-version-pack",
+   "want": "klingon",
+   "cls": "cell",
+   "force": true,
+   "packs": {
+    "klingon": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "klingon",
+    "pack"
+   ]
+  },
+  {
+   "name": "force-does-not-use-an-invalid-pack",
+   "want": "klingon",
+   "cls": "gpu",
+   "force": true,
+   "packs": {
+    "klingon": {
+     "status": "invalid",
+     "version": "2.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "klingon",
+    "builtin"
+   ]
+  },
+  {
+   "name": "invalid-pack-falls-back-to-builtin",
+   "want": "klingon",
+   "cls": "gpu",
+   "packs": {
+    "klingon": {
+     "status": "invalid",
+     "version": "1.0.1",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "klingon",
     "builtin"
    ]
   },
   {
    "name": "refused-consent-falls-back",
    "want": "ferengi",
+   "cls": "gpu",
    "packs": {
-    "ferengi": "refused"
+    "ferengi": {
+     "status": "refused",
+     "version": "2.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
    },
    "expect": [
     "ferengi",
@@ -1509,8 +1749,98 @@
    ]
   },
   {
+   "name": "unavailable-pack-falls-back",
+   "want": "tos",
+   "cls": "gpu",
+   "packs": {
+    "tos": {
+     "status": "unavailable",
+     "version": "2.0.0",
+     "parts": []
+    }
+   },
+   "expect": [
+    "tos",
+    "builtin"
+   ]
+  },
+  {
+   "name": "missing-cell-part-is-not-selectable-by-a-cell-client",
+   "want": "frontier",
+   "cls": "cell",
+   "packs": {
+    "frontier": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "gpu"
+     ]
+    }
+   },
+   "expect": [
+    "plain",
+    "plain"
+   ]
+  },
+  {
+   "name": "missing-gpu-part-is-not-selectable-by-a-gpu-client",
+   "want": "frontier",
+   "cls": "gpu",
+   "packs": {
+    "frontier": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "plain",
+    "plain"
+   ]
+  },
+  {
+   "name": "missing-part-falls-back-to-the-builtin-of-the-same-id",
+   "want": "klingon",
+   "cls": "cell",
+   "packs": {
+    "klingon": {
+     "status": "ok",
+     "version": "1.0.1",
+     "parts": [
+      "gpu"
+     ]
+    }
+   },
+   "expect": [
+    "klingon",
+    "builtin"
+   ]
+  },
+  {
+   "name": "the-same-pack-serves-both-classes",
+   "want": "frontier",
+   "cls": "cell",
+   "packs": {
+    "frontier": {
+     "status": "ok",
+     "version": "1.0.0",
+     "parts": [
+      "gpu",
+      "cell"
+     ]
+    }
+   },
+   "expect": [
+    "frontier",
+    "pack"
+   ]
+  },
+  {
    "name": "unknown-theme-without-pack-is-plain",
    "want": "andorian",
+   "cls": "gpu",
    "packs": {},
    "expect": [
     "plain",
@@ -1520,26 +1850,396 @@
   {
    "name": "unavailable-unknown-theme-is-plain",
    "want": "andorian",
+   "cls": "gpu",
    "packs": {
-    "andorian": "unavailable"
+    "andorian": {
+     "status": "unavailable",
+     "version": "1.0.0",
+     "parts": []
+    }
    },
    "expect": [
     "plain",
     "plain"
    ]
+  }
+ ],
+ "versions": [
+  {
+   "a": "1.0.1",
+   "b": "1.0.0",
+   "expect": 1
   },
   {
-   "name": "a-pack-may-replace-a-builtin",
-   "want": "tng",
-   "packs": {
-    "tng": "ok"
+   "a": "1.0.0",
+   "b": "1.0.0",
+   "expect": 0
+  },
+  {
+   "a": "0.9.9",
+   "b": "1.0.0",
+   "expect": -1
+  },
+  {
+   "a": "1.10.0",
+   "b": "1.9.0",
+   "expect": 1
+  },
+  {
+   "a": "2.0.0",
+   "b": "1.99.99",
+   "expect": 1
+  },
+  {
+   "a": "1.0.0-rc.1",
+   "b": "1.0.0",
+   "expect": -1
+  },
+  {
+   "a": "1.0.0-alpha.2",
+   "b": "1.0.0-alpha.10",
+   "expect": -1
+  },
+  {
+   "a": "1.0.0-alpha",
+   "b": "1.0.0-alpha.1",
+   "expect": -1
+  },
+  {
+   "a": "1.0.0-1",
+   "b": "1.0.0-a",
+   "expect": -1
+  },
+  {
+   "a": "1.0.0-beta",
+   "b": "1.0.0-alpha",
+   "expect": 1
+  }
+ ],
+ "renditions_note": "19.1: a theme is announced ONCE (one packref: id, version); `renditions` gives one hashed file per render class and the client fetches only the one for its Hello.render.kind. Without `renditions` the combined file (top-level sha256/size) is fetched and the client extracts its part. With `renditions` present the combined fields are ignored; a class without a rendition is not offered.",
+ "renditions": [
+  {
+   "name": "gpu-client-takes-the-gpu-rendition",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 20000,
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000,
+      "inline": true
+     },
+     "cell": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 2500,
+      "inline": true
+     }
+    }
    },
-   "expect": [
-    "tng",
-    "pack"
+   "cls": "gpu",
+   "expect": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 19000,
+    "inline": true,
+    "url": null
+   }
+  },
+  {
+   "name": "cell-client-takes-the-cell-rendition",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000,
+      "inline": true
+     },
+     "cell": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 2500,
+      "inline": true
+     }
+    }
+   },
+   "cls": "cell",
+   "expect": {
+    "via": "rendition",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "size": 2500,
+    "inline": true,
+    "url": null
+   }
+  },
+  {
+   "name": "https-rendition-keeps-its-url",
+   "packref": {
+    "id": "frontier-grand",
+    "kind": "theme",
+    "version": "1.0.0",
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 171007,
+      "url": "https://example.invalid/cmcp/v1/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "cell": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 2509,
+      "inline": true
+     }
+    }
+   },
+   "cls": "gpu",
+   "expect": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 171007,
+    "inline": false,
+    "url": "https://example.invalid/cmcp/v1/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "missing-rendition-is-not-offered",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000
+     }
+    }
+   },
+   "cls": "cell",
+   "expect": null
+  },
+  {
+   "name": "renditions-present-ignores-the-combined-fields",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 20000,
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000
+     }
+    }
+   },
+   "cls": "cell",
+   "expect": null
+  },
+  {
+   "name": "combined-fallback-for-a-simple-host",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 20000,
+    "inline": true
+   },
+   "cls": "cell",
+   "expect": {
+    "via": "combined",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 20000,
+    "inline": true,
+    "url": null
+   }
+  },
+  {
+   "name": "no-hash-at-all-is-not-offered",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0"
+   },
+   "cls": "gpu",
+   "expect": null
+  }
+ ],
+ "peer_sets": [
+  {
+   "name": "gpu-plus-cell-fetches-both",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000
+     },
+     "cell": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 2500
+     }
+    }
+   },
+   "classes": [
+    "gpu",
+    "cell"
+   ],
+   "expect_fetch": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "name": "combined-file-is-fetched-once-for-both",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 20000
+   },
+   "classes": [
+    "gpu",
+    "cell"
+   ],
+   "expect_fetch": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   ]
+  },
+  {
+   "name": "only-the-served-class-is-fetched",
+   "packref": {
+    "id": "frontier",
+    "kind": "theme",
+    "version": "1.0.0",
+    "renditions": {
+     "gpu": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 19000
+     },
+     "cell": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 2500
+     }
+    }
+   },
+   "classes": [
+    "cell"
+   ],
+   "expect_fetch": [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
    ]
   }
  ],
+ "verify": [
+  {
+   "name": "ok",
+   "choice": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "gpu",
+   "got_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "got_size": 10,
+   "doc": {
+    "rendition": "gpu",
+    "port": {}
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "size-mismatch",
+   "choice": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "gpu",
+   "got_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "got_size": 11,
+   "doc": {
+    "rendition": "gpu",
+    "port": {}
+   },
+   "expect": "size_mismatch"
+  },
+  {
+   "name": "hash-mismatch",
+   "choice": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "gpu",
+   "got_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+   "got_size": 10,
+   "doc": {
+    "rendition": "gpu",
+    "port": {}
+   },
+   "expect": "bad_hash"
+  },
+  {
+   "name": "rendition-of-the-wrong-class",
+   "choice": {
+    "via": "rendition",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "cell",
+   "got_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "got_size": 10,
+   "doc": {
+    "rendition": "gpu",
+    "port": {}
+   },
+   "expect": "wrong_rendition"
+  },
+  {
+   "name": "combined-without-my-part",
+   "choice": {
+    "via": "combined",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "cell",
+   "got_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "got_size": 10,
+   "doc": {
+    "port": {}
+   },
+   "expect": "missing_part"
+  },
+  {
+   "name": "combined-extracts-the-part",
+   "choice": {
+    "via": "combined",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 10
+   },
+   "cls": "cell",
+   "got_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "got_size": 10,
+   "doc": {
+    "port": {},
+    "cell": {}
+   },
+   "expect": "ok"
+  }
+ ],
+ "limits_by_form": {
+  "gpu": 262144,
+  "cell": 65536,
+  "combined": 327680,
+  "inline": 65536
+ },
  "slots_theme": {
   "slots": {
    "picture#0": [

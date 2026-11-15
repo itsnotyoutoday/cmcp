@@ -1,0 +1,186 @@
+{
+ "format": 1,
+ "game": "frontier-space (reference)",
+ "packs": [
+  {
+   "id": "tng",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "8baacee87b445a3870a288545b78868b2a5668fc052e2c915886e8a5f64bf777",
+     "size": 6481,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "76b41ca046850f4f5e9038f684eb2f3c2f8a31c632669d9194e9d37fff6366b5",
+     "size": 4070,
+     "inline": true
+    }
+   },
+   "sha256": "c0c76e0e5708fbb16fe10e99c697969348b1360d3b98c16e6e3407bdfd53c5d2",
+   "size": 9640,
+   "inline": true
+  },
+  {
+   "id": "soft",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "7e86df9cdfd960b8702976a30533f85ca2d397d72686d0ebee0050a41047cf7f",
+     "size": 7100,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "76e048b23a77fc5a8bd5633b0180666766f1f642a60a661f4cc0635d2616759a",
+     "size": 3774,
+     "inline": true
+    }
+   },
+   "sha256": "12174e754de9ca6373a27b45f9081033df3e12220da2d9755b776e6d81c61451",
+   "size": 9785,
+   "inline": true
+  },
+  {
+   "id": "ops",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "db9783ca96068fdc9178cf951c67d513428d282a234b245f4aa521906bd98d17",
+     "size": 6944,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "8976571b938ba87ebdb38895ce1a161b200ef89bf676bcefc3fdb104a4c2e3fa",
+     "size": 3823,
+     "inline": true
+    }
+   },
+   "sha256": "ab4f4c2303f6f9908cb63c6248addb3b299515281b97bdc6a8ede2b014455acc",
+   "size": 9662,
+   "inline": true
+  },
+  {
+   "id": "romulan",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "0d1a5d43bb214a43a09e6b7e159cae3bc87b544f8c4637f10fbb5de81257f6e2",
+     "size": 6017,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "79dc596049614a0c85408297bda9338681a2b4d016930c21055287d4cc3d8b6b",
+     "size": 3987,
+     "inline": true
+    }
+   },
+   "sha256": "a7c8db8e7e255c280cd5486a8de9e07ababb0fa408c9b27ef1b7735e9a52160f",
+   "size": 8889,
+   "inline": true
+  },
+  {
+   "id": "tos",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "257d107196dba29e962bc31cd849b320970dfc506125c330003e509f9a8bd49d",
+     "size": 23123,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "91f95c62f1fd7ae0af3264f93f460bb5490e90474266a35ac98ed2a895265c3f",
+     "size": 3876,
+     "inline": true
+    }
+   },
+   "sha256": "faa9aca75e503cd7041b4201bc2230adf61ebfb3b89bc495268ec1e0e3418371",
+   "size": 25958,
+   "inline": true
+  },
+  {
+   "id": "ferengi",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "c12e1243a8dfa888f8c978ed805c61ea18d5f905a86196c8f97d324cb1fdded8",
+     "size": 17527,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "bc594c8afbb5978d7cc636dc07e940cb51cc870c8d1366c9d9b97cf6dbdc00d8",
+     "size": 3919,
+     "inline": true
+    }
+   },
+   "sha256": "ce06a318993c9b4c34a8f291fa72aa512d174c2498c15ab8bdf3e9221a794da8",
+   "size": 20434,
+   "inline": true
+  },
+  {
+   "id": "frontier",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "2020bd21a5d568791e2db1164f329775099b975c7a81fea883e66a769a197c35",
+     "size": 19221,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "a5818af3697c9e941c98edf072959e745d14ec73e7ebc530cdf431bbe2453843",
+     "size": 2476,
+     "inline": true
+    }
+   },
+   "sha256": "339afa7dc3483534d0eb00863d326a807cda5e5e8aad80d7c9b9f99762ef06d5",
+   "size": 20812,
+   "inline": true
+  },
+  {
+   "id": "frontier-grand",
+   "kind": "theme",
+   "version": "1.0.0",
+   "renditions": {
+    "gpu": {
+     "sha256": "aeb927d031083c36767bf5adaa2762febda7b7f6e819a2b791dcfdaccdc5790e",
+     "size": 171007,
+     "inline": false
+    },
+    "cell": {
+     "sha256": "3859a5ec5f0280ac17a10ac6c483dbdce4e84562ffa9aa14e3946cac74fa4558",
+     "size": 2509,
+     "inline": true
+    }
+   },
+   "sha256": "e593e80b186a2ca2c495fce5256b54cff0a0461ede403c2b5c6f8a5384525aea",
+   "size": 172598,
+   "inline": false
+  },
+  {
+   "id": "klingon",
+   "kind": "theme",
+   "version": "1.0.1",
+   "renditions": {
+    "gpu": {
+     "sha256": "a2f03f7eccda15b5d75aed71fb2a93c5b534ecf45ece6827c48ac3d7dde02d63",
+     "size": 8541,
+     "inline": true
+    },
+    "cell": {
+     "sha256": "3da7df95028e71ede1062c5793005e9034b807ed39e42c9c0ab56244f885dfc6",
+     "size": 3837,
+     "inline": true
+    }
+   },
+   "sha256": "5d609360da8dbe6505f58801a3276f0c051e302fa4aec12ca9b59983ae70b42e",
+   "size": 11374,
+   "inline": true
+  }
+ ]
+}
