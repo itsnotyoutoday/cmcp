@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.scope.json",
+ "title": "Cobra.Scope: a scope's owner changed or was lost (replaces the ship block of Cobra.Console and the no-ship sentinel)",
+ "type": "object",
+ "properties": {
+  "rev": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "the shared revision counter of Cobra.Scope, Cobra.Context and Cobra.Layout on this connection"
+  },
+  "scope": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+  },
+  "owner": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "id": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+      },
+      "epoch": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "name": {
+       "type": "string"
+      },
+      "class": {
+       "type": "string"
+      },
+      "empire": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ident"
+      },
+      "ai": {
+       "type": "boolean"
+      },
+      "theme": {
+       "type": "string"
+      },
+      "pack": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+        },
+        "version": {
+         "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+        },
+        "sha256": {
+         "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+        }
+       },
+       "required": [
+        "id",
+        "version",
+        "sha256"
+       ]
+      },
+      "packs": {
+       "type": "array",
+       "items": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/packref"
+       }
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "description": "the owner of a scope. Extra fields are the scope's own (a ship owner carries name, class, theme, pack)"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  }
+ },
+ "required": [
+  "rev",
+  "scope",
+  "owner"
+ ]
+}

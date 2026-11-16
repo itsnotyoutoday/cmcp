@@ -57,7 +57,7 @@ type Config struct {
 
 	// MaxBody is Hello.max: the largest body this client accepts (0 = 16384).
 	MaxBody int
-	// Protos are the versions spoken (default [1]).
+	// Protos are the versions spoken (default [1]; [2] selects CMCP 2: Core.Supports.Set ["Cobra 2"], scopes, definitions).
 	Protos []int
 	// LayerSendsGate: the telnet layer already sends Core.Hello and Core.Supports.Set ["Cobra 1"]
 	// when GMCP turns on (SquatClient's engine does); the Client then does not send them again.
@@ -78,6 +78,15 @@ type Config struct {
 	// NoContext: do not announce the context stack in Hello (the client implements it; set only to test the
 	// server's console-only path).
 	NoContext bool
+	// CmcpWait is how long a v2 client waits for Cobra.Server before it posts the "speaks CMCP 1 only" notice (default 3 s, cmcp_wait).
+	CmcpWait time.Duration
+	// Surfaces are the presentation surfaces announced in Hello.render.surfaces (spec 20.14.2): screen, panel, dock, float.
+	// nil: Render.Surfaces as given; absent means ["screen"].
+	Surfaces []string
+	// Remembered returns the surface the player chose for a context type ("" none), which wins over the game's preference (20.14.5).
+	Remembered func(ctxType string) string
+	// LevelCap is the most this client (or the player) draws: 1 text, 2 widgets, 3 full console look; 0 = no cap (spec 20.14.9).
+	LevelCap int
 	// Logf receives diagnostics (frame errors, dropped messages). May be nil.
 	Logf func(format string, args ...any)
 }
@@ -174,6 +183,17 @@ type Client struct {
 
 	snap  *UI
 	scans map[string]msg.ScanReport
+
+	// protocol 2 (client2.go)
+	m2          *ModelV2
+	v2          bool
+	defWant     *msg.DefRef
+	defAsked    map[string]bool
+	defInl      *defInline
+	defCache    []msg.DefIdent
+	helloDefs   []msg.DefIdent
+	declaredAt  time.Time
+	waitNoticed bool
 }
 
 // NewClient returns a client in state off.
@@ -182,6 +202,7 @@ func NewClient(cfg Config) *Client {
 		cfg: cfg, state: StateOff, m: NewModel(), nextID: 1,
 		pend: map[uint32]*pending{}, lastCmd: map[string]time.Time{},
 		cache: map[string]bool{}, avail: map[string]bool{}, wanted: map[string]bool{},
+		m2: NewModelV2(), defAsked: map[string]bool{},
 	}
 }
 
@@ -235,8 +256,9 @@ func (c *Client) TelnetEvent(ev TelnetEvent, now time.Time) {
 		c.gmcpOn = true
 		if !c.cfg.LayerSendsGate {
 			c.send(msg.PkgCoreHello, map[string]string{"client": c.cfg.Name, "version": c.cfg.Version})
-			c.send(msg.PkgCoreSupportsSet, []string{"Cobra 1"})
+			c.send(msg.PkgCoreSupportsSet, c.gate())
 		}
+		c.declaredAt, c.waitNoticed = now, false
 		c.setState(StateDeclared)
 	case WontGMCP, DontGMCP:
 		c.gmcpOn = false
@@ -250,7 +272,7 @@ func (c *Client) Redeclare(now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.gmcpOn && c.state == StateDeclared {
-		c.send(msg.PkgCoreSupportsSet, []string{"Cobra 1"})
+		c.send(msg.PkgCoreSupportsSet, c.gate())
 	}
 }
 
@@ -269,6 +291,8 @@ func (c *Client) Disable(now time.Time) {
 
 func (c *Client) resetAll() {
 	c.m = NewModel()
+	c.m2.Disconnect()
+	c.v2, c.defWant, c.defInl, c.defAsked = false, nil, nil, map[string]bool{}
 	c.welcome, c.server, c.catalog, c.proto = nil, nil, nil, 0
 	c.events, c.alert, c.scans = nil, "", nil
 	for id := range c.pend {
@@ -312,14 +336,27 @@ func (c *Client) Receive(now time.Time, f frame.Frame) {
 	if !c.gmcpOn || c.state == StateClosed {
 		return
 	}
-	if !isCMCP(f.Package) {
-		return
+	var v any
+	var err error
+	if c.v2 {
+		if !c.isCMCP2(f.Package) {
+			return
+		}
+		v, err = msg.DecodeV2(f.Package, f.Payload, c.dataPred())
+	} else {
+		if !isCMCP(f.Package) {
+			return
+		}
+		v, err = msg.Decode(f.Package, f.Payload)
 	}
-	v, err := msg.Decode(f.Package, f.Payload)
 	if err != nil {
 		c.logf("cmcp: %v", err)
 		// A data message of the wrong shape causes a resync for that package (spec 1.7).
-		if msg.IsData(f.Package) && c.state == StateReady && c.m.Active(f.Package) {
+		if c.v2 {
+			if c.state == StateReady && c.m2.def != nil && c.m2.def.HasPackage(f.Package) && c.m2.Wanted(f.Package) {
+				c.send(msg.PkgResync, msg.Resync{Pkg: f.Package})
+			}
+		} else if msg.IsData(f.Package) && c.state == StateReady && c.m.Active(f.Package) {
 			c.send(msg.PkgResync, msg.Resync{Pkg: f.Package})
 		}
 		return
@@ -362,6 +399,18 @@ func (c *Client) hello() msg.Hello {
 		Peers:   c.cfg.Peers,
 		Context: !c.cfg.NoContext,
 	}
+	if c.proto == 2 {
+		h.Context = false
+		h.Defs = c.heldDefs()
+		c.helloDefs = h.Defs
+		if c.cfg.Render != nil {
+			r := *c.cfg.Render
+			if c.cfg.Surfaces != nil {
+				r.Surfaces = c.cfg.Surfaces
+			}
+			h.Render = &r
+		}
+	}
 	if c.cfg.Input != nil {
 		in := *c.cfg.Input
 		in.Keyboard = true
@@ -401,6 +450,9 @@ func (c *Client) onServer(now time.Time, s *msg.Server) {
 	if !ok {
 		c.send(msg.PkgBye, msg.Bye{Reason: msg.ByeNoCommonVersion})
 		c.note(Note{Kind: NoteBye, Text: msg.ByeNoCommonVersion})
+		if c.v2Only() {
+			c.warn(now, "cmcp-version", NoticeV1OnlyText) // visible, not only under cmcp_debug (spec 20.2.2)
+		}
 		c.setState(StateClosed)
 		return
 	}
@@ -408,6 +460,7 @@ func (c *Client) onServer(now time.Time, s *msg.Server) {
 		c.resetAll() // the server offers again (for example after a reboot): fresh start
 	}
 	c.proto, c.server = p, s
+	c.v2 = p == 2
 	c.maxSend = frame.ClampMax(s.Max)
 	c.send(msg.PkgHello, c.hello())
 	c.setState(StateHelloSent)
@@ -431,6 +484,15 @@ func (c *Client) onWelcome(now time.Time, w *msg.Welcome) {
 	c.setState(StateReady)
 	c.note(Note{Kind: NoteReady})
 	_ = first
+	if c.v2 {
+		ref := w.Def
+		if ref == nil && c.server != nil {
+			ref = c.server.Def
+		}
+		if ref != nil {
+			c.onDefRef(now, *ref)
+		}
+	}
 	c.refreshWanted()
 	c.dirty()
 }
@@ -441,6 +503,10 @@ func (c *Client) onWelcome(now time.Time, w *msg.Welcome) {
 // request (WantPack).
 func (c *Client) refreshWanted() {
 	if c.welcome == nil {
+		return
+	}
+	if c.v2 {
+		c.refreshWanted2()
 		return
 	}
 	if c.cfg.PrefetchAll {
@@ -550,6 +616,11 @@ func (c *Client) WantPack(id string) bool {
 	for _, p := range c.m.shipInfo.Packs {
 		try(p)
 	}
+	if c.v2 {
+		for _, p := range c.defLayouts() { // layout packs listed only in the definition
+			try(p)
+		}
+	}
 	if found {
 		c.dirty()
 	}
@@ -573,6 +644,10 @@ func (c *Client) maybeWant(p msg.PackRef) {
 }
 
 func (c *Client) onReady(now time.Time, pkg string, v any) {
+	if c.v2 {
+		c.onReady2(now, pkg, v)
+		return
+	}
 	switch m := v.(type) {
 	case *msg.Console:
 		c.onConsole(now, m)
@@ -583,14 +658,22 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 		c.refreshWanted()
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
-	case *msg.Commands:
-		c.onCommands(m)
 	case *msg.Data:
 		c.onData(now, pkg, m)
 	case *msg.Subscribed:
 		c.applyActions(c.m.SetGranted(m.Subs))
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
+	default:
+		c.onReadyShared(now, pkg, v)
+	}
+}
+
+// onReadyShared handles the messages whose handling is the same in both protocol versions.
+func (c *Client) onReadyShared(now time.Time, pkg string, v any) {
+	switch m := v.(type) {
+	case *msg.Commands:
+		c.onCommands(m)
 	case *msg.Reply:
 		c.onReply(now, m)
 	case *msg.Event:
@@ -604,7 +687,11 @@ func (c *Client) onReady(now time.Time, pkg string, v any) {
 		c.note(Note{Kind: NoteEvent, Event: &ev})
 		c.dirty()
 	case *msg.ScanReport:
-		if m.Ship != "" && (m.Ship != c.m.ship || (m.Epoch != 0 && m.Epoch != c.m.epoch)) {
+		if c.v2 {
+			if o := c.m2.Owner("ship"); m.Ship != "" && (o == nil || m.Ship != o.ID || (m.Epoch != 0 && m.Epoch != o.EpochOrOne())) {
+				return
+			}
+		} else if m.Ship != "" && (m.Ship != c.m.ship || (m.Epoch != 0 && m.Epoch != c.m.epoch)) {
 			return
 		}
 		r := *m
@@ -792,15 +879,22 @@ func (c *Client) Tick(now time.Time) {
 		c.dirty()
 	}
 	c.applyClose(now, c.closing.Tick(now))
+	c.tickWait(now)
 	if c.state != StateReady {
 		return
 	}
-	if acts := c.m.OnTick(now); len(acts) > 0 {
+	if c.v2 {
+		if acts := c.m2.OnTick(now); len(acts) > 0 {
+			c.applyActions2(now, acts)
+			c.note(Note{Kind: NoteConsole})
+			c.dirty()
+		}
+	} else if acts := c.m.OnTick(now); len(acts) > 0 {
 		c.applyActions(acts)
 		c.note(Note{Kind: NoteConsole})
 		c.dirty()
 	}
-	for _, r := range c.m.Store().Due(now) {
+	for _, r := range c.store().Due(now) {
 		c.send(msg.PkgResync, r)
 	}
 	for id, p := range c.pend {
@@ -838,7 +932,7 @@ func (c *Client) Subscribe(now time.Time, subs ...msg.SubSpec) error {
 		max = c.welcome.Limits.MaxSubs
 	}
 	total := map[string]bool{}
-	for p := range c.m.Refcounts() {
+	for p := range c.refs() {
 		total[p] = true
 	}
 	for _, s := range subs {
@@ -852,7 +946,11 @@ func (c *Client) Subscribe(now time.Time, subs ...msg.SubSpec) error {
 			return &ArgError{"pkg", "bad package name"}
 		}
 	}
-	c.m.AddExplicit(subs)
+	if c.v2 {
+		c.m2.AddExplicit(subs)
+	} else {
+		c.m.AddExplicit(subs)
+	}
 	c.send(msg.PkgSubscribe, msg.Subscribe{Subs: subs})
 	c.dirty()
 	return nil
@@ -865,7 +963,12 @@ func (c *Client) Unsubscribe(now time.Time, pkgs ...string) error {
 	if c.state != StateReady {
 		return ErrNotReady
 	}
-	c.applyActions(c.m.RemoveExplicit(pkgs))
+	if c.v2 {
+		c.m2.RemoveExplicit(pkgs)
+		c.applyActions2(c.lastNow, nil)
+	} else {
+		c.applyActions(c.m.RemoveExplicit(pkgs))
+	}
 	c.send(msg.PkgUnsubscribe, msg.Unsubscribe{Pkgs: pkgs})
 	c.dirty()
 	return nil
@@ -950,7 +1053,11 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	if !ok {
 		return Ticket{}, ErrUnknownVerb
 	}
-	if !c.m.Aboard() {
+	if c.v2 {
+		if err := c.command2Gate(spec, name); err != nil {
+			return Ticket{}, err
+		}
+	} else if !c.m.Aboard() {
 		if len(spec.Consoles) > 0 {
 			return Ticket{}, ErrNotAboard
 		}
@@ -958,7 +1065,7 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	} else if !c.catalogComplete || !c.m.CanSend(name) {
 		return Ticket{}, ErrNotAllowed
 	}
-	norm, err := ValidateArgs(spec, args, CIDsFromContacts(c.m.Store().Doc(msg.PkgContacts)))
+	norm, err := ValidateArgs(spec, args, CIDsFromContacts(c.store().Doc(msg.PkgContacts)))
 	if err != nil {
 		return Ticket{}, err
 	}
@@ -999,7 +1106,11 @@ func (c *Client) command(now time.Time, name string, args map[string]any, final 
 	if !spec.Continuous() {
 		c.pend[id] = &pending{cmd: name, sent: now}
 	}
-	c.send(msg.PkgCmd, msg.Cmd{ID: id, Cmd: name, Args: norm, Epoch: c.m.epoch, Text: text})
+	ep := c.m.epoch
+	if c.v2 {
+		ep = c.epoch2()
+	}
+	c.send(msg.PkgCmd, msg.Cmd{ID: id, Cmd: name, Args: norm, Epoch: ep, Text: text})
 	c.dirty()
 	return Ticket{ID: id, Cmd: name, Mutating: spec.Mutating && !spec.Continuous(), Echo: EchoText(spec, norm), ResultDoc: spec.ResultDoc}, nil
 }
@@ -1073,6 +1184,17 @@ func (c *Client) UI() *UI {
 	defer c.mu.Unlock()
 	if c.snap != nil && len(c.out.Sounds) == 0 {
 		return c.snap
+	}
+	if c.v2 {
+		u := &UI{Rev: c.rev, Generation: c.generation, State: c.state, Proto: c.proto, Server: c.server, Welcome: c.welcome,
+			Catalogue: c.catalog, CatalogueComplete: c.catalogComplete, Alert: c.alert, Seqs: map[string]int64{},
+			Events: append([]msg.Event(nil), c.events...), Sounds: append([]SoundRequest(nil), c.out.Sounds...), Pending: len(c.pend),
+			Scans: copyScans(c.scans), Notice: c.shownNotice, Pulse: c.shownPulse}
+		c.buildUI2(u)
+		if len(u.Sounds) == 0 {
+			c.snap = u
+		}
+		return u
 	}
 	act := c.m.ActiveEntry()
 	u := &UI{

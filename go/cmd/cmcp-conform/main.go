@@ -27,6 +27,7 @@ func main() {
 		return
 	}
 	cases := conform.Run(*root)
+	cases = append(cases, conform.RunV2(*root)...)
 	fmt.Print(conform.Table(cases))
 	if *verbose {
 		for _, c := range cases {

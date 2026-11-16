@@ -1,0 +1,295 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.context.json",
+ "title": "Cobra.Context (v2): the context stack changed; contexts have a type and a layout, and no ship (ownership is Cobra.Scope)",
+ "type": "object",
+ "properties": {
+  "rev": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "op": {
+   "enum": [
+    "push",
+    "pop",
+    "clear",
+    "set"
+   ]
+  },
+  "reason": {
+   "enum": [
+    "entered",
+    "left",
+    "manned",
+    "unmanned",
+    "resume",
+    "event",
+    "expired",
+    "boarded",
+    "docked",
+    "away",
+    "ship_hop",
+    "reset",
+    "closed"
+   ]
+  },
+  "context": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$",
+     "maxLength": 64
+    },
+    "ctx": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "instance serial, increasing per push on this connection"
+    },
+    "type": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_-]{0,23}(\\.[a-z][a-z0-9_-]{0,23}){0,3}$",
+     "description": "a key of the definition's context_types, e.g. ship.room, world.place (spec/20.4.2)"
+    },
+    "scope": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+    },
+    "id": {
+     "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "name": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "layout": {
+     "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+    },
+    "layouts": {
+     "type": "array",
+     "items": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+     },
+     "description": "the layouts the player may switch this context to (a LOCAL view change, spec/20.4.2 and 20.14); the first is normally `layout`. Overrides the type's `layouts`"
+    },
+    "data": {
+     "type": "object",
+     "description": "a small document the layout reads as $ctx.data (spec/20.4.2)"
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "subscribe": {
+     "type": "array",
+     "items": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+     }
+    },
+    "commands": {
+     "type": "array",
+     "items": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+     }
+    },
+    "readonly": {
+     "type": "boolean"
+    },
+    "manned_by": {
+     "type": "string"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "the most a client may draw for this context: 1 text, 2 widgets, 3 full console look; absent = 3. The client may cap lower; the effective level is the lower of the two (spec/20.14.9)"
+    },
+    "ambient": {
+     "type": "boolean"
+    },
+    "ttl_s": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 86400
+    },
+    "theme": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "ctx",
+    "type"
+   ]
+  },
+  "key": {
+   "type": "string",
+   "maxLength": 64
+  },
+  "ctx": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "scope": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+  },
+  "stack": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_.-]{1,48})?$",
+      "maxLength": 64
+     },
+     "ctx": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "instance serial, increasing per push on this connection"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}(\\.[a-z][a-z0-9_-]{0,23}){0,3}$",
+      "description": "a key of the definition's context_types, e.g. ship.room, world.place (spec/20.4.2)"
+     },
+     "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+     },
+     "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+     },
+     "name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "layout": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+     },
+     "layouts": {
+      "type": "array",
+      "items": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+      },
+      "description": "the layouts the player may switch this context to (a LOCAL view change, spec/20.4.2 and 20.14); the first is normally `layout`. Overrides the type's `layouts`"
+     },
+     "data": {
+      "type": "object",
+      "description": "a small document the layout reads as $ctx.data (spec/20.4.2)"
+     },
+     "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+     },
+     "subscribe": {
+      "type": "array",
+      "items": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/subspec"
+      }
+     },
+     "commands": {
+      "type": "array",
+      "items": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/cmdname"
+      }
+     },
+     "readonly": {
+      "type": "boolean"
+     },
+     "manned_by": {
+      "type": "string"
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "the most a client may draw for this context: 1 text, 2 widgets, 3 full console look; absent = 3. The client may cap lower; the effective level is the lower of the two (spec/20.14.9)"
+     },
+     "ambient": {
+      "type": "boolean"
+     },
+     "ttl_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 86400
+     },
+     "theme": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "ctx",
+     "type"
+    ]
+   },
+   "maxItems": 32
+  }
+ },
+ "required": [
+  "rev",
+  "op"
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "op": {
+      "const": "push"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "then": {
+    "required": [
+     "context"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "op": {
+      "const": "pop"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "then": {
+    "required": [
+     "key",
+     "ctx"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "op": {
+      "const": "set"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "then": {
+    "required": [
+     "stack"
+    ]
+   }
+  }
+ ]
+}

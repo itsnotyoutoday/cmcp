@@ -1,0 +1,60 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.server.json",
+ "title": "Cobra.Server (v2): the server's offer and the definition announcement",
+ "type": "object",
+ "properties": {
+  "proto": {
+   "type": "array",
+   "items": {
+    "type": "integer"
+   },
+   "minItems": 1,
+   "description": "versions the server speaks for THIS connection (the one the client named in Core.Supports.Set); [2]"
+  },
+  "server": {
+   "type": "string"
+  },
+  "game": {
+   "type": "string"
+  },
+  "build": {
+   "type": "string"
+  },
+  "max": {
+   "type": "integer",
+   "minimum": 4096,
+   "maximum": 1048576,
+   "description": "largest GMCP body in bytes the server accepts from the client"
+  },
+  "def": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+    },
+    "version": {
+     "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+    },
+    "sha256": {
+     "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+    },
+    "size": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "id",
+    "version",
+    "sha256"
+   ],
+   "description": "a definition reference: identity, semver, hash of the served bytes, size (spec/20.3.1)"
+  }
+ },
+ "required": [
+  "proto",
+  "server",
+  "max"
+ ]
+}

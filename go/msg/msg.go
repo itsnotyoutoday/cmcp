@@ -105,6 +105,8 @@ type Server struct {
 	Game   string `json:"game,omitempty"`
 	Build  string `json:"build,omitempty"`
 	Max    int    `json:"max"`
+	// Def (CMCP 2, spec 20.3.1) announces the definition document {id, version, sha256, size}; never the document.
+	Def *DefRef `json:"def,omitempty"`
 }
 
 // ClientInfo identifies the client in Hello.
@@ -118,6 +120,9 @@ type ClientInfo struct {
 type Render struct {
 	Kind string `json:"kind"`
 	FPS  int    `json:"fps,omitempty"`
+	// Surfaces (CMCP 2, spec 20.14.2) lists the presentation surfaces the client can show: screen, panel, dock, float.
+	// Absent means ["screen"].
+	Surfaces []string `json:"surfaces,omitempty"`
 }
 
 // Audio is the audio capability of a client.
@@ -178,6 +183,8 @@ type Hello struct {
 	Input   *Input          `json:"input,omitempty"`
 	Voice   json.RawMessage `json:"voice,omitempty"` // reserved (spec 17); ignored by v1
 	Peers   []Peer          `json:"peers,omitempty"`
+	// Defs (CMCP 2, spec 20.3.1) lists the definition documents the client holds (any games and versions).
+	Defs []DefIdent `json:"defs,omitempty"`
 }
 
 // ArgSpec describes one command argument (spec 4.2).
@@ -244,6 +251,8 @@ type Assets struct {
 	Origin string `json:"origin"`
 	Base   string `json:"base,omitempty"`
 	Token  string `json:"token,omitempty"`
+	// Routes (CMCP 2, spec 20.3.7) maps a kind (definition, sounds, ...) to its own "<origin><base>" URL prefix.
+	Routes map[string]string `json:"routes,omitempty"`
 }
 
 // Signature is an Ed25519 signature over the 32 raw bytes of a pack's SHA-256 (spec 8.8).
@@ -318,6 +327,8 @@ type Welcome struct {
 	Assets        *Assets       `json:"assets,omitempty"`
 	Packs         []PackRef     `json:"packs,omitempty"`
 	Features      []string      `json:"features,omitempty"`
+	// Def (CMCP 2) repeats the definition reference of Cobra.Server.
+	Def *DefRef `json:"def,omitempty"`
 }
 
 // Command returns the spec for a verb, or nil.

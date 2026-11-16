@@ -28,6 +28,7 @@ const (
 	MaxRetries    = 2
 	MaxRedirects  = 2
 	MaxLayoutPack = 1 << 20
+	MaxDefinition = 1 << 20
 	MaxSoundFile  = 2 << 20
 	MaxThemePack  = 256 << 10
 	MaxSoundPack  = 16 << 20
@@ -41,8 +42,9 @@ const (
 	KindLayout = "layout"
 	KindSounds = "sounds"
 	KindArt    = "art"
-	KindTheme  = "theme"  // a theme pack: at most 256 KiB, fetched only when selected (spec 19.1)
-	KindSample = "sample" // one audio file of a sound pack
+	KindDef    = "definition" // a CMCP 2 definition document: at most MaxDefinition bytes, no consent prompt (spec 20.3)
+	KindTheme  = "theme"      // a theme pack: at most 256 KiB, fetched only when selected (spec 19.1)
+	KindSample = "sample"     // one audio file of a sound pack
 )
 
 // Origin is where blobs are served: Welcome.assets.{origin,base}.
@@ -71,6 +73,8 @@ type Policy struct {
 	// Announced is the assets origin of THIS connection's Cobra.Welcome; the loopback-http exception
 	// applies only to exactly this origin.
 	Announced string
+	// AnnouncedMore are further origins of this connection's Welcome.assets.routes: the loopback-http exception applies to them too.
+	AnnouncedMore []string
 	// Resolve returns the addresses of a host name (tests inject one; nil uses the system resolver).
 	// A name is loopback only when every address is.
 	Resolve func(host string) []string
@@ -146,7 +150,7 @@ func (p Policy) CheckOrigin(o Origin) (*url.URL, error) {
 			return nil, refuse(ReasonHTTPNotLoopback, "origin %q is not a loopback host", o.Origin)
 		case !p.hostIsLoopback(p.GameHost):
 			return nil, refuse(ReasonHTTPGameNotLoopback, "the game host %q is not loopback", p.GameHost)
-		case !strings.EqualFold(p.Announced, o.Origin) || p.Announced == "":
+		case !p.announced(o.Origin):
 			return nil, refuse(ReasonNotAnnounced, "origin %q is not the one announced in this connection's Welcome", o.Origin)
 		}
 		return u, nil
@@ -238,8 +242,11 @@ func (f *Fetcher) client(host string, origin *url.URL) *http.Client {
 type Blob struct {
 	Origin Origin
 	SHA256 string
-	Size   int    // announced size in bytes
-	Kind   string // KindLayout, KindSounds, KindSample
+	Size   int // announced size in bytes
+	// AnySize: the size is not announced (a layout pack named only by a definition, spec 20.3): at most the kind's limit is read and the
+	// sha256 is still verified. BlobFor sets it for a PackRef with no size.
+	AnySize bool
+	Kind    string // KindLayout, KindSounds, KindSample
 	// URL is the announced url (msg.PackRef.URL). It is used only when it points at the same
 	// origin and the content-addressed path (a signed form with ?exp=&sig= is allowed); otherwise
 	// the URL is derived.
@@ -250,7 +257,7 @@ type Blob struct {
 
 // BlobFor builds a Blob from a pack entry and the announced origin.
 func BlobFor(o Origin, ref msg.PackRef) Blob {
-	return Blob{Origin: o, SHA256: ref.SHA256, Size: ref.Size, Kind: ref.Kind, URL: ref.URL}
+	return Blob{Origin: o, SHA256: ref.SHA256, Size: ref.Size, Kind: ref.Kind, URL: ref.URL, AnySize: ref.Size == 0}
 }
 
 // Fetch downloads, size-checks and hash-verifies one blob. Redirects: same origin only, at most
@@ -270,6 +277,9 @@ func (f *Fetcher) Fetch(ctx context.Context, b Blob) ([]byte, error) {
 	}
 	if f.SoundTotal > 0 && b.Kind == KindSample {
 		total = f.SoundTotal
+	}
+	if b.AnySize && b.Size == 0 {
+		b.Size = limit
 	}
 	if b.Size < 1 || b.Size > limit {
 		return nil, fail(KindTooLarge, "announced size %d exceeds the %d byte limit for %s", b.Size, limit, b.Kind)
@@ -410,7 +420,7 @@ func (f *Fetcher) once(ctx context.Context, cl *http.Client, target string, b Bl
 			return nil, classify(ctx, rerr)
 		}
 	}
-	if len(buf) != b.Size {
+	if len(buf) != b.Size && !b.AnySize {
 		if resp.ContentLength >= 0 && int64(len(buf)) < resp.ContentLength {
 			return nil, fail(KindTruncated, "got %d of %d bytes", len(buf), resp.ContentLength)
 		}
@@ -430,4 +440,69 @@ func redirectFail(format string, a ...any) *Error {
 	e := fail(KindWrongOrigin, format, a...)
 	e.Redirect = true
 	return e
+}
+
+func (p Policy) announced(origin string) bool {
+	if p.Announced != "" && strings.EqualFold(p.Announced, origin) {
+		return true
+	}
+	for _, a := range p.AnnouncedMore {
+		if strings.EqualFold(a, origin) {
+			return true
+		}
+	}
+	return false
+}
+
+// RouteOrigin splits an announced route ("https://host:port/base") into an Origin.
+func RouteOrigin(route string) (Origin, error) {
+	u, err := url.Parse(route)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" {
+		return Origin{}, fail(KindWrongOrigin, "unparseable route %q", route)
+	}
+	return Origin{Origin: u.Scheme + "://" + u.Host, Base: strings.TrimRight(u.Path, "/")}, nil
+}
+
+// Routes returns the origins of a Welcome.assets block that a Policy with DevAllowLoopbackHTTP should treat as announced.
+func Routes(a *msg.Assets) []string {
+	if a == nil {
+		return nil
+	}
+	var out []string
+	for _, r := range a.Routes {
+		if o, err := RouteOrigin(r); err == nil {
+			out = append(out, o.Origin)
+		}
+	}
+	return out
+}
+
+// DefinitionBlob checks a Cobra.Defs.Ref against this connection's Welcome.assets (spec 20.3.7 rule 2) and returns what to fetch: the url MUST be
+// "<route origin><route base>/blob/<sha256>" for the route announced for kind "definition" (the plain {origin, base} when there is no
+// such route), optionally with a signed query. A url anywhere else is refused (KindWrongOrigin). Whether the host may be contacted
+// (same host: any port; another host: only when the player allowed it) is Policy.CheckOrigin's job inside Fetch.
+func DefinitionBlob(a *msg.Assets, ref msg.DefsRef) (Blob, error) {
+	if a == nil {
+		return Blob{}, fail(KindWrongOrigin, "no assets announced in this connection's Welcome")
+	}
+	var o Origin
+	if r := a.Routes["definition"]; r != "" {
+		var err error
+		if o, err = RouteOrigin(r); err != nil {
+			return Blob{}, err
+		}
+	} else {
+		o = Origin{Origin: a.Origin, Base: a.Base}
+	}
+	base := o.Base
+	if base == "" {
+		base = DefaultBase
+	}
+	want := strings.TrimRight(base, "/") + "/blob/" + ref.SHA256
+	u, err := url.Parse(ref.URL)
+	ou, err2 := url.Parse(o.Origin)
+	if err != nil || err2 != nil || u.Scheme != ou.Scheme || !strings.EqualFold(u.Host, ou.Host) || u.Path != want {
+		return Blob{}, fail(KindWrongOrigin, "definition url %q is not %s%s of the announced route", ref.URL, o.Origin, want)
+	}
+	return Blob{Origin: o, SHA256: ref.SHA256, Size: ref.Size, Kind: KindDef, URL: ref.URL}, nil
 }

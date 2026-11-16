@@ -1,0 +1,28 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.layout.json",
+ "title": "Cobra.Layout: change what a live context draws without re-pushing it (spec/20.5)",
+ "type": "object",
+ "properties": {
+  "rev": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "key": {
+   "type": "string",
+   "maxLength": 64
+  },
+  "ctx": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "layout": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+  }
+ },
+ "required": [
+  "key",
+  "ctx",
+  "layout"
+ ]
+}

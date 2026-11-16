@@ -1,0 +1,322 @@
+{
+ "format": 1,
+ "proto": 2,
+ "base": "https://schemas.cmcp.invalid/",
+ "packages": {
+  "Cobra.Server": {
+   "schema": "v2/cobra.server.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Hello": {
+   "schema": "v2/cobra.hello.json",
+   "direction": "c2s",
+   "plane": "control"
+  },
+  "Cobra.Welcome": {
+   "schema": "v2/cobra.welcome.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Commands": {
+   "schema": "cobra.commands.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Bye": {
+   "schema": "cobra.bye.json",
+   "direction": "both",
+   "plane": "control"
+  },
+  "Cobra.Error": {
+   "schema": "cobra.error.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Context": {
+   "schema": "v2/cobra.context.json",
+   "direction": "s2c",
+   "plane": "console"
+  },
+  "Cobra.Subscribe": {
+   "schema": "cobra.subscribe.json",
+   "direction": "c2s",
+   "plane": "data"
+  },
+  "Cobra.Unsubscribe": {
+   "schema": "cobra.unsubscribe.json",
+   "direction": "c2s",
+   "plane": "data"
+  },
+  "Cobra.Subscribed": {
+   "schema": "cobra.subscribed.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Cobra.Resync": {
+   "schema": "cobra.resync.json",
+   "direction": "c2s",
+   "plane": "data"
+  },
+  "Cobra.Cmd": {
+   "schema": "cobra.cmd.json",
+   "direction": "c2s",
+   "plane": "command"
+  },
+  "Cobra.Reply": {
+   "schema": "cobra.reply.json",
+   "direction": "s2c",
+   "plane": "command"
+  },
+  "Cobra.Context.Close": {
+   "schema": "cobra.context.close.json",
+   "direction": "c2s",
+   "plane": "console"
+  },
+  "Cobra.Event": {
+   "schema": "cobra.event.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Cobra.Pack.Get": {
+   "schema": "cobra.pack.get.json",
+   "direction": "c2s",
+   "plane": "pack"
+  },
+  "Cobra.Pack.Data": {
+   "schema": "cobra.pack.data.json",
+   "direction": "s2c",
+   "plane": "pack"
+  },
+  "Cobra.Pack.Cancel": {
+   "schema": "cobra.pack.cancel.json",
+   "direction": "c2s",
+   "plane": "pack"
+  },
+  "Cobra.Pack.Fail": {
+   "schema": "cobra.pack.fail.json",
+   "direction": "s2c",
+   "plane": "pack"
+  },
+  "Sound.Play": {
+   "schema": "sound.play.json",
+   "direction": "s2c",
+   "plane": "audio"
+  },
+  "Sound.Stop": {
+   "schema": "sound.stop.json",
+   "direction": "s2c",
+   "plane": "audio"
+  },
+  "Space.Damage.Stat": {
+   "schema": "v2/space.damage.stat.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Damage.Teams": {
+   "schema": "v2/space.damage.teams.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Power": {
+   "schema": "v2/space.power.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Power.Group": {
+   "schema": "v2/space.power.group.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Ops.Stat": {
+   "schema": "v2/space.ops.stat.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Tractor": {
+   "schema": "v2/space.tractor.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Contacts": {
+   "schema": "v2/space.contacts.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Longrange": {
+   "schema": "v2/space.longrange.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Ship.Status": {
+   "schema": "v2/space.ship.status.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Nav": {
+   "schema": "v2/space.nav.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Weapons": {
+   "schema": "v2/space.weapons.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Shields": {
+   "schema": "v2/space.shields.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Fuel": {
+   "schema": "v2/space.fuel.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Comms": {
+   "schema": "v2/space.comms.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Ship.Orders": {
+   "schema": "v2/ship.orders.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Ship.Target": {
+   "schema": "v2/ship.target.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Ship.Viewscreen": {
+   "schema": "v2/ship.viewscreen.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Ship.Log": {
+   "schema": "v2/ship.log.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Ship.Cargo": {
+   "schema": "v2/ship.cargo.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Crew.Roster": {
+   "schema": "v2/crew.roster.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Crew.Medical": {
+   "schema": "v2/crew.medical.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Crew.Security": {
+   "schema": "v2/crew.security.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Crew.Away": {
+   "schema": "v2/crew.away.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Comms.Hails": {
+   "schema": "v2/comms.hails.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Comms.Treaties": {
+   "schema": "v2/comms.treaties.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Mission.Objectives": {
+   "schema": "v2/mission.objectives.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Mission.Offers": {
+   "schema": "v2/mission.offers.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Map": {
+   "schema": "v2/space.map.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Analysis": {
+   "schema": "v2/space.analysis.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Transporter": {
+   "schema": "v2/space.transporter.json",
+   "direction": "s2c",
+   "plane": "data"
+  },
+  "Space.Scan.Report": {
+   "schema": "space.scan.report.json",
+   "direction": "s2c",
+   "plane": "data",
+   "consoles": [
+    "command",
+    "operations",
+    "science"
+   ]
+  },
+  "Cobra.Scope": {
+   "schema": "v2/cobra.scope.json",
+   "direction": "s2c",
+   "plane": "console"
+  },
+  "Cobra.Layout": {
+   "schema": "v2/cobra.layout.json",
+   "direction": "s2c",
+   "plane": "console"
+  },
+  "Cobra.Defs": {
+   "schema": "v2/cobra.defs.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Defs.Get": {
+   "schema": "v2/cobra.defs.get.json",
+   "direction": "c2s",
+   "plane": "control"
+  },
+  "Cobra.Defs.Ref": {
+   "schema": "v2/cobra.defs.ref.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Defs.Data": {
+   "schema": "v2/cobra.defs.data.json",
+   "direction": "s2c",
+   "plane": "control"
+  },
+  "Cobra.Defs.Have": {
+   "schema": "v2/cobra.defs.have.json",
+   "direction": "c2s",
+   "plane": "control"
+  },
+  "Cobra.Defs.Fail": {
+   "schema": "v2/cobra.defs.fail.json",
+   "direction": "s2c",
+   "plane": "control"
+  }
+ },
+ "documents": {
+  "layout-pack": "layout-pack.json",
+  "sprite": "sprite.json",
+  "theme-pack": "theme-pack.json",
+  "sound-recipe": "sound-recipe.json",
+  "sound-pack": "sound-pack.json",
+  "era-map": "era-map.json",
+  "cmcp-index": "cmcp-index.json",
+  "definition": "v2/definition.json"
+ }
+}

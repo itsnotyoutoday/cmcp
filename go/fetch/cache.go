@@ -227,7 +227,36 @@ func (c *Cache) evictLocked() {
 	}
 }
 
-// Recent returns up to n (max 16) entries of a host, newest first, for Hello.packs.cache.
+// KindDefinition is the Meta.Kind of a cached CMCP 2 definition document (spec 20.10). It is data, not code: no consent prompt. An
+// older build that reads this kind sees an ordinary entry it does not use (it has no pack of that id).
+const KindDefinition = "definition"
+
+// RecentDefs returns up to n (max 16) cached definitions of a host, newest first, for Hello.defs.
+func (c *Cache) RecentDefs(host string, n int) []msg.DefIdent {
+	if n <= 0 || n > 16 {
+		n = 16
+	}
+	host = strings.ToLower(host)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var ms []*Meta
+	for k, m := range c.idx {
+		if k.host == host && m.Kind == KindDefinition && m.ID != "" && msg.ValidSemver(m.Version) {
+			ms = append(ms, m)
+		}
+	}
+	sort.Slice(ms, func(i, j int) bool { return ms[i].Used.After(ms[j].Used) })
+	var out []msg.DefIdent
+	for i, m := range ms {
+		if i >= n {
+			break
+		}
+		out = append(out, msg.DefIdent{ID: m.ID, Version: m.Version, SHA256: m.SHA256})
+	}
+	return out
+}
+
+// Recent returns up to n (max 16) entries of a host, newest first, for Hello.packs.cache (definitions are listed by RecentDefs).
 func (c *Cache) Recent(host string, n int) []msg.CacheEntry {
 	if n <= 0 || n > 16 {
 		n = 16
@@ -237,7 +266,7 @@ func (c *Cache) Recent(host string, n int) []msg.CacheEntry {
 	defer c.mu.Unlock()
 	var ms []*Meta
 	for k, m := range c.idx {
-		if k.host == host && m.ID != "" && msg.ValidSemver(m.Version) {
+		if k.host == host && m.Kind != KindDefinition && m.ID != "" && msg.ValidSemver(m.Version) {
 			ms = append(ms, m)
 		}
 	}
@@ -260,7 +289,7 @@ func (c *Cache) Latest(host, id string) (Meta, bool) {
 	defer c.mu.Unlock()
 	var best *Meta
 	for k, m := range c.idx {
-		if k.host == host && m.ID == id && (best == nil || m.Fetched.After(best.Fetched)) {
+		if k.host == host && m.Kind != KindDefinition && m.ID == id && (best == nil || m.Fetched.After(best.Fetched)) {
 			best = m
 		}
 	}

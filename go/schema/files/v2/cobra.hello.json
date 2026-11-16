@@ -1,0 +1,261 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.hello.json",
+ "title": "Cobra.Hello (v2): proto 2, held definitions, surfaces",
+ "type": "object",
+ "properties": {
+  "proto": {
+   "type": "integer"
+  },
+  "client": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "gui",
+      "tty",
+      "squatter",
+      "headless"
+     ]
+    }
+   },
+   "required": [
+    "name",
+    "version",
+    "kind"
+   ]
+  },
+  "max": {
+   "type": "integer",
+   "minimum": 4096,
+   "maximum": 1048576,
+   "description": "largest GMCP body in bytes the client accepts from the server"
+  },
+  "render": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "cell",
+      "gpu"
+     ]
+    },
+    "fps": {
+     "type": "integer"
+    },
+    "surfaces": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "screen",
+       "panel",
+       "dock",
+       "float",
+       "window"
+      ]
+     },
+     "description": "presentation surfaces the client can show (spec/20.14.2); absent means [screen]"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "description": "The two renderer classes: 'cell' = a terminal of 24-bit-colour UTF-8 cells (gtf), 'gpu' = a WebGL surface (SquatClient). Absent = no renderer (a squatter without peers)."
+  },
+  "input": {
+   "type": "object",
+   "properties": {
+    "mouse": {
+     "type": "boolean",
+     "description": "true ONLY when the client has enabled pointer reporting and verified that events arrive"
+    },
+    "keyboard": {
+     "const": true,
+     "description": "always true"
+    },
+    "gamepad": {
+     "type": "boolean"
+    },
+    "touch": {
+     "type": "boolean"
+    },
+    "drag_drop": {
+     "type": "boolean"
+    }
+   },
+   "description": "input devices, for presentation hints only (spec/06.12); a squatter sends the union of its peers"
+  },
+  "widgets": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+   }
+  },
+  "themes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "theme": {
+   "type": "string"
+  },
+  "audio": {
+   "type": "object",
+   "properties": {
+    "play": {
+     "type": "boolean"
+    },
+    "formats": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "ogg",
+       "wav"
+      ]
+     }
+    },
+    "recipes": {
+     "type": "boolean"
+    },
+    "voices": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "play"
+   ]
+  },
+  "packs": {
+   "type": "object",
+   "properties": {
+    "formats": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "inline": {
+     "type": "boolean"
+    },
+    "https": {
+     "type": "boolean"
+    },
+    "cache": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+       },
+       "version": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+       },
+       "sha256": {
+        "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+       }
+      },
+      "required": [
+       "id",
+       "version",
+       "sha256"
+      ]
+     }
+    }
+   }
+  },
+  "voice": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "enum": [
+      "none",
+      "p2p",
+      "sfu"
+     ]
+    },
+    "mic": {
+     "enum": [
+      "unknown",
+      "denied",
+      "granted",
+      "unavailable"
+     ]
+    },
+    "relay": {
+     "enum": [
+      "always",
+      "on-demand",
+      "never"
+     ]
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "description": "RESERVED for a future edition (spec/17): voice capability. v1 servers ignore it; absent means none."
+  },
+  "peers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "viewer",
+       "operator",
+       "admin"
+      ]
+     },
+     "widgets": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/widgetmap"
+     }
+    }
+   },
+   "description": "squatter only: the attached UI clients"
+  },
+  "defs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+     },
+     "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+     },
+     "sha256": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+     }
+    },
+    "required": [
+     "id",
+     "sha256"
+    ]
+   },
+   "description": "definitions the client already holds (spec/20.3.1): a matching sha256 means nothing is fetched"
+  }
+ },
+ "required": [
+  "proto",
+  "client"
+ ]
+}

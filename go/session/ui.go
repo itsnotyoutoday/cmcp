@@ -2,6 +2,8 @@ package session
 
 import (
 	"github.com/itsnotyoutoday/cmcp/go/ambient"
+	"github.com/itsnotyoutoday/cmcp/go/defs"
+	"github.com/itsnotyoutoday/cmcp/go/fetch"
 	"github.com/itsnotyoutoday/cmcp/go/notice"
 	"github.com/itsnotyoutoday/cmcp/go/pulse"
 	"time"
@@ -162,11 +164,66 @@ type UI struct {
 	Ambient ambient.Look
 	// Pending counts commands sent and not yet answered.
 	Pending int
+
+	// ---- protocol 2 (spec chapter 20); all zero for a v1 session. ----
+
+	// V2 is true for a protocol 2 session. In v2 Ship, HaveShip, Console, ConsoleRev and Stack are empty.
+	V2 bool
+	// Def is the applied definition (id, version, sha256, size); nil before one was applied. Definition is the parsed document.
+	Def        *msg.DefRef
+	Definition *defs.Doc
+	// TextClient: the definition was refused (TextReason hash, json, format or fetch); show no contexts, a notice is posted.
+	TextClient bool
+	TextReason string
+	// Scopes are the scopes of the definition with their current owners (nil Owner: nobody). HasOwner("ship") replaces Aboard.
+	Scopes map[string]ScopeView
+	// Stack2 is the v2 context stack ordered by priority ascending (the last entry is the active one).
+	Stack2 []StackEntryV2
+	// The active context: its type, scope, key, id, effective layout (Cobra.Layout override, else the context's, else the type's default;
+	// a "by:<field>" default is reported in LayoutBy/LayoutByValue), its data ($ctx.data), whether its type is ambient (alert hue, pulse,
+	// ambience and shake apply only then and only while its scope has an owner: Ambience) and the surface chosen by ChooseSurface.
+	CtxType, CtxScope, CtxKey, CtxID, CtxLayout, CtxSurface string
+	LayoutBy, LayoutByValue, LayoutFallback                 string
+	CtxData                                                 map[string]any
+	CtxAmbient                                              bool
+	Ambience                                                bool
+	// Layouts are the alternative layouts the active type allows (Cobra.Layout or the screen menu may switch to them).
+	Layouts []string
+	// DefLayouts are the layout packs the definition lists (see Client.DefinitionLayouts).
+	DefLayouts []msg.PackRef
+	// Surfaces are the surfaces this client supports (screen always). Panes lists, per surface other than screen, the contexts the game asked
+	// to present there IN ADDITION to the active context, in push order (spec 20.14.1a). A client that falls back to screen lets them
+	// compete for the main screen by priority.
+	Surfaces []string
+	Panes    map[string][]PaneView
+	// CtxLevel is the active context's declared level (its own, else its type's, else 3); EffectiveLevel is the lower of that and
+	// Config.LevelCap (spec 20.14.9). How a client draws at a level is its own choice.
+	CtxLevel, EffectiveLevel int
+}
+
+// HasOwner reports whether a scope currently has an owner (v2). For v1 only "ship" is meaningful and equals Aboard.
+func (u *UI) HasOwner(scope string) bool {
+	if u == nil {
+		return false
+	}
+	if !u.V2 {
+		return scope == "ship" && u.aboard
+	}
+	s, ok := u.Scopes[scope]
+	return ok && s.Owner != nil
+}
+
+// Owner returns the owner of a scope (nil: nobody or unknown).
+func (u *UI) Owner(scope string) *msg.ScopeOwner {
+	if u == nil {
+		return nil
+	}
+	return u.Scopes[scope].Owner
 }
 
 // CanSend reports whether a verb may be sent now (spec 3.1 rules 4 and 5, 4.3).
 func (u *UI) CanSend(cmd string) bool {
-	if u == nil || u.State != StateReady || u.Readonly || u.Console == nil {
+	if u == nil || u.State != StateReady || u.Readonly || (!u.V2 && u.Console == nil) {
 		return false
 	}
 	for _, c := range u.Commands {
@@ -209,6 +266,10 @@ type Note struct {
 	Scan    *msg.ScanReport
 	Result  *CmdResult
 	PackRef *msg.PackRef
+	// v2: Blob for NoteDefFetch; Def and DefBytes for NoteDefApplied (DefBytes is nil when the definition came from the app's own cache).
+	Blob     *fetch.Blob
+	Def      *msg.DefRef
+	DefBytes []byte
 }
 
 // Out is one frame to send to the game: a package name and a JSON-encodable payload.
@@ -232,6 +293,9 @@ func (o Output) Empty() bool { return len(o.Frames) == 0 && len(o.Notes) == 0 &&
 func (u *UI) CtxLocal() map[string]any {
 	if u == nil {
 		return nil
+	}
+	if u.V2 {
+		return u.ctxLocal2()
 	}
 	for i := len(u.Stack) - 1; i >= 0; i-- {
 		if !u.Stack[i].Active {

@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.defs.fail.json",
+ "title": "Cobra.Defs.Fail: the server cannot serve that definition",
+ "type": "object",
+ "properties": {
+  "id": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+  },
+  "sha256": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+  },
+  "err": {
+   "enum": [
+    "not_found",
+    "too_large",
+    "busy"
+   ]
+  }
+ },
+ "required": [
+  "err"
+ ]
+}

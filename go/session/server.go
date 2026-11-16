@@ -57,6 +57,10 @@ type ServerConfig struct {
 	Packs    []msg.PackRef
 	Features []string
 	Backend  Game
+	// Definition (CMCP 2): the definition document this server serves; announced in Cobra.Server.def and Cobra.Welcome.def and sent on
+	// Cobra.Defs.Get (a Ref when Definition.URL is set, else Cobra.Defs.Data chunks). Protos [2] makes this a v2 server: it refuses a v1
+	// Hello with Bye no_common_version and sends no CMCP at all to a client that announced only "Cobra 1" (spec 20.2.3).
+	Definition *ServedDefinition
 }
 
 type served struct {
@@ -78,6 +82,9 @@ type Server struct {
 
 	out Output
 
+	v2         bool // this connection speaks protocol 2
+	defsReady  bool
+	owners     map[string]msg.ScopeOwner
 	rev        int
 	ship       string
 	epoch      int
@@ -144,6 +151,7 @@ func (s *Server) TelnetEvent(ev TelnetEvent) {
 
 func (s *Server) resetStreams() {
 	s.rev, s.ship, s.epoch = 0, "", 0
+	s.v2, s.defsReady, s.owners = false, false, nil
 	s.implicit = nil
 	s.explicit = map[string]msg.SubSpec{}
 	s.seq = map[string]int64{}
@@ -173,9 +181,29 @@ func (s *Server) Receive(now time.Time, f frame.Frame) {
 	switch f.Package {
 	case msg.PkgCoreSupportsSet, msg.PkgCoreSupportsAdd:
 		if declaresCobra(f.Payload) && s.state == SrvOff {
+			protos := s.cfg.Protos
+			if serves(s.cfg.Protos, 2) {
+				asked := announcedVersions(f.Payload)
+				best := 0
+				for _, a := range asked {
+					if serves(s.cfg.Protos, a) && a > best {
+						best = a
+					}
+				}
+				if best == 0 {
+					return // a v1-only client on a v2-only server: no CMCP at all (the game prints the upgrade line)
+				}
+				protos = []int{best}
+				s.v2 = best == 2
+			}
 			s.state = SrvOffered
 			s.offerAt = now
-			s.send(msg.PkgServer, msg.Server{Proto: s.cfg.Protos, Server: s.cfg.Server, Game: s.cfg.GameName, Build: s.cfg.Build, Max: frame.ClampMax(s.cfg.MaxBody)})
+			srv := msg.Server{Proto: protos, Server: s.cfg.Server, Game: s.cfg.GameName, Build: s.cfg.Build, Max: frame.ClampMax(s.cfg.MaxBody)}
+			if s.v2 && s.cfg.Definition != nil {
+				r := s.cfg.Definition.Ref
+				srv.Def = &r
+			}
+			s.send(msg.PkgServer, srv)
 		}
 		return
 	case msg.PkgCoreSupportsRemove:
@@ -187,6 +215,11 @@ func (s *Server) Receive(now time.Time, f frame.Frame) {
 	}
 	if s.state == SrvOff || !strings.HasPrefix(f.Package, "Cobra.") {
 		return
+	}
+	if s.v2 {
+		if s.receiveV2(now, f) {
+			return
+		}
 	}
 	if f.Package == msg.PkgCmd {
 		var c *msg.Cmd
@@ -255,8 +288,31 @@ func (s *Server) onHello(now time.Time, h *msg.Hello) {
 		s.state = SrvClosed
 		return
 	}
+	if s.v2 && h.Proto != 2 {
+		s.send(msg.PkgBye, msg.Bye{Reason: msg.ByeNoCommonVersion})
+		s.state = SrvClosed
+		return
+	}
 	s.proto, s.hello, s.state = h.Proto, h, SrvReady
 	s.sessN++
+	if s.v2 {
+		w2 := msg.WelcomeV2{Proto: 2, Session: "s-" + itoa(s.sessN), Commands: nonNilCmds(s.cfg.Commands), Limits: s.cfg.Limits, Assets: s.cfg.Assets,
+			Packs: s.cfg.Packs, Features: s.cfg.Features}
+		if s.cfg.Definition != nil {
+			r := s.cfg.Definition.Ref
+			w2.Def = &r
+			s.defsReady = false
+			for _, d := range h.Defs {
+				if d.SHA256 == r.SHA256 {
+					s.defsReady = true
+				}
+			}
+		} else {
+			s.defsReady = true
+		}
+		s.send(msg.PkgWelcome, w2)
+		return
+	}
 	w := msg.Welcome{
 		Proto: h.Proto, Session: "s-" + itoa(s.sessN), Packages: nonNil(s.cfg.Packages), Commands: nonNilCmds(s.cfg.Commands),
 		Limits: s.cfg.Limits, Assets: s.cfg.Assets, Packs: s.cfg.Packs, Features: s.cfg.Features,

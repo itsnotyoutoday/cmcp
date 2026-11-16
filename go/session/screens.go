@@ -178,6 +178,9 @@ func (c *Client) currentConsole() string {
 // the catalogue does not know (Welcome.consoles screens, the active pack screen) are listed as viewable.
 // Caller holds c.mu.
 func (c *Client) screenOptions(shown string) []ScreenOption {
+	if c.v2 {
+		return c.screenOptions2(shown)
+	}
 	console := c.currentConsole()
 	var catalogue []ScreenMeta
 	infos := map[string]ScreenInfo{}
@@ -277,6 +280,9 @@ func (c *Client) ShowScreen(now time.Time, id string) error {
 	if c.state != StateReady {
 		return ErrNotReady
 	}
+	if c.v2 {
+		return c.showScreen2(id)
+	}
 	var opt *ScreenOption
 	opts := c.screenOptions(c.effectiveScreenID())
 	for i := range opts {
@@ -298,6 +304,12 @@ func (c *Client) ShowScreen(now time.Time, id string) error {
 }
 
 func (c *Client) effectiveScreenID() string {
+	if c.v2 {
+		if a := c.m2.active(); a != nil {
+			return c.layoutRef(a)
+		}
+		return ""
+	}
 	if c.m.local != "" {
 		return c.m.local
 	}
@@ -362,6 +374,12 @@ func (c *Client) releaseScreenLocked() {
 func (c *Client) ClearScreen(now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.v2 {
+		c.m2.local, c.m2.pinned = "", false
+		c.note(Note{Kind: NoteConsole, Text: "screen:"})
+		c.dirty()
+		return
+	}
 	c.m.pinned = false
 	c.releaseScreenLocked()
 	c.note(Note{Kind: NoteConsole, Text: "screen:"})
@@ -373,7 +391,11 @@ func (c *Client) ClearScreen(now time.Time) {
 func (c *Client) PinScreen(now time.Time, pin bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.m.pinned = pin && c.m.local != ""
+	if c.v2 {
+		c.m2.pinned = pin && c.m2.local != ""
+	} else {
+		c.m.pinned = pin && c.m.local != ""
+	}
 	c.dirty()
 }
 

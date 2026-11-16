@@ -118,11 +118,6 @@ func TestParseRejects(t *testing.T) {
 			root := m["screens"].(map[string]any)["operations"].(map[string]any)["root"].(map[string]any)
 			root["bind"] = map[string]any{"text": "1 +"}
 		}),
-		"no textport": mut(func(m map[string]any) {
-			delete(m["screens"].(map[string]any), "power")
-			s := m["screens"].(map[string]any)["operations"].(map[string]any)
-			s["root"] = map[string]any{"widget": "label", "props": map[string]any{"text": "x"}}
-		}),
 		"unknown widget": mut(func(m map[string]any) {
 			s := m["screens"].(map[string]any)["operations"].(map[string]any)
 			s["root"].(map[string]any)["widget"] = "hologram"
@@ -136,6 +131,23 @@ func TestParseRejects(t *testing.T) {
 	}
 	if _, err := Parse(make([]byte, MaxPackBytes+1), Options{}); err == nil {
 		t.Error("oversize accepted")
+	}
+	// a screen with no textport is valid (a layout presented off the main screen, spec 20.14.1a); two are not
+	no := mut(func(m map[string]any) {
+		delete(m["screens"].(map[string]any), "power")
+		s := m["screens"].(map[string]any)["operations"].(map[string]any)
+		s["root"] = map[string]any{"widget": "label", "props": map[string]any{"text": "x"}}
+	})
+	if _, err := Parse(no, Options{}); err != nil {
+		t.Errorf("zero textports refused: %v", err)
+	}
+	two := mut(func(m map[string]any) {
+		s := m["screens"].(map[string]any)["operations"].(map[string]any)
+		tp := map[string]any{"widget": "textport"}
+		s["root"] = map[string]any{"widget": "stack", "children": []any{tp, tp}}
+	})
+	if _, err := Parse(two, Options{}); err == nil {
+		t.Error("two textports accepted")
 	}
 }
 

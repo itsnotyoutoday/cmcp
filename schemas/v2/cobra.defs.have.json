@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.defs.have.json",
+ "title": "Cobra.Defs.Have: I verified and applied the definition; the stream may start",
+ "type": "object",
+ "properties": {
+  "id": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+  },
+  "version": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+  },
+  "sha256": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+  }
+ },
+ "required": [
+  "sha256"
+ ]
+}

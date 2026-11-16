@@ -231,12 +231,26 @@ func TestSampleRootFresh(t *testing.T) {
 	}
 	same("examples/packs/fspace-std/pack.json", "layout/fspace-std.json")
 	same("assets/sounds/sound-pack.json", "sounds/sound-pack.json")
-	empires, _ := filepath.Glob(filepath.Join(repo, "packs/fspace-*/pack.json"))
+	all, _ := filepath.Glob(filepath.Join(repo, "packs/fspace-*/pack.json"))
+	var empires []string
+	for _, p := range all {
+		same(strings.TrimPrefix(p, repo+"/"), "layout/"+filepath.Base(filepath.Dir(p))+".json")
+		raw, _ := os.ReadFile(p)
+		var pk struct {
+			Needs struct {
+				Proto int `json:"proto"`
+			} `json:"needs"`
+		}
+		json.Unmarshal(raw, &pk)
+		if pk.Needs.Proto >= 2 {
+			continue // a small v2-only pack (the concourse): served as a normal layout pack, not an empire pack
+		}
+		empires = append(empires, p)
+	}
 	if len(empires) != 4 {
 		t.Errorf("expected 4 empire packs under packs/, found %d", len(empires))
 	}
 	for _, p := range empires {
-		same(strings.TrimPrefix(p, repo+"/"), "layout/"+filepath.Base(filepath.Dir(p))+".json")
 		if fi, _ := os.Stat(p); fi != nil && fi.Size() <= maxInlinePack {
 			t.Errorf("%s is %d bytes: the sample should keep packs above the 128 KiB inline limit", p, fi.Size())
 		}

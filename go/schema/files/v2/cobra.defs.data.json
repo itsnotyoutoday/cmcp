@@ -1,0 +1,40 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/cobra.defs.data.json",
+ "title": "Cobra.Defs.Data: a chunk of the definition document (when the game has no web host)",
+ "type": "object",
+ "properties": {
+  "id": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+  },
+  "version": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+  },
+  "sha256": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+  },
+  "size": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "part": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "parts": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "data": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/base64"
+  }
+ },
+ "required": [
+  "id",
+  "version",
+  "sha256",
+  "part",
+  "parts",
+  "data"
+ ]
+}

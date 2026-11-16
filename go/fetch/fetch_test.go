@@ -386,3 +386,40 @@ func TestLoopbackHTTPDevFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestDefinitionBlobRoutes(t *testing.T) {
+	sha := strings.Repeat("a", 64)
+	a := &msg.Assets{Origin: "https://game.example:4443", Base: "/cmcp/v1", Routes: map[string]string{"definition": "https://game.example:8443/defs"}}
+	ok := msg.DefsRef{ID: "g", Version: "1.0.0", SHA256: sha, Size: 10, URL: "https://game.example:8443/defs/blob/" + sha + "?exp=1&sig=x"}
+	if b, err := DefinitionBlob(a, ok); err != nil || b.Kind != KindDef || b.Origin.Origin != "https://game.example:8443" {
+		t.Fatalf("%v %+v", err, b)
+	}
+	for _, u := range []string{"https://game.example:4443/cmcp/v1/blob/" + sha, "https://evil.example/defs/blob/" + sha, "https://game.example:8443/defs/blob/" + strings.Repeat("b", 64)} {
+		bad := ok
+		bad.URL = u
+		if _, err := DefinitionBlob(a, bad); err == nil {
+			t.Errorf("%s accepted", u)
+		}
+	}
+	// no route: the plain origin and base apply
+	a.Routes = nil
+	plain := ok
+	plain.URL = "https://game.example:4443/cmcp/v1/blob/" + sha
+	if _, err := DefinitionBlob(a, plain); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDefinitionKindStaysOutOfPackLists(t *testing.T) {
+	c, _ := OpenCache("", 0)
+	raw := []byte("{}")
+	sum := sha256.Sum256(raw)
+	h := hex.EncodeToString(sum[:])
+	_ = c.Put("h", Meta{ID: "fspace", Version: "1.0.0", Kind: KindDefinition, SHA256: h}, raw)
+	if len(c.Recent("h", 16)) != 0 || len(c.RecentDefs("h", 16)) != 1 {
+		t.Fatal("definition leaked into packs.cache or missing from defs")
+	}
+	if _, ok := c.Latest("h", "fspace"); ok {
+		t.Fatal("Latest returned a definition")
+	}
+}

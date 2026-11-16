@@ -132,6 +132,9 @@ func (c *Client) closeNotice(now time.Time, text string) {
 func (c *Client) CloseContext(now time.Time, reason string) (uint32, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.v2 {
+		return c.closeContext2(now, reason)
+	}
 	if c.cfg.NoContext {
 		return 0, ErrContextlessClient
 	}

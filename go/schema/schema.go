@@ -19,7 +19,7 @@ import (
 	"sync"
 )
 
-//go:embed files/*.json
+//go:embed files/*.json files/v2/*.json
 var files embed.FS
 
 // Set is a collection of compiled schemas that can reference one another by $id.
@@ -39,11 +39,10 @@ var (
 func Default() *Set {
 	defaultOnce.Do(func() {
 		s := NewSet()
-		ents, _ := files.ReadDir("files")
-		for _, e := range ents {
-			raw, _ := files.ReadFile("files/" + e.Name())
-			if err := s.AddJSON(e.Name(), raw); err != nil {
-				panic("schema: embedded " + e.Name() + ": " + err.Error())
+		for _, n := range append(FileNames(), FileNamesV2()...) {
+			raw, _ := files.ReadFile("files/" + n)
+			if err := s.AddJSON(n, raw); err != nil {
+				panic("schema: embedded " + n + ": " + err.Error())
 			}
 		}
 		defaultSet = s
@@ -54,14 +53,45 @@ func Default() *Set {
 // File returns the bytes of an embedded schema file (used by the drift test).
 func File(name string) ([]byte, error) { return files.ReadFile("files/" + name) }
 
-// FileNames lists the embedded files.
+// FileNames lists the embedded protocol 1 files (the top level of files/).
 func FileNames() []string {
 	ents, _ := files.ReadDir("files")
 	var out []string
 	for _, e := range ents {
-		out = append(out, e.Name())
+		if !e.IsDir() {
+			out = append(out, e.Name())
+		}
 	}
 	return out
+}
+
+// FileNamesV2 lists the embedded protocol 2 files as "v2/<name>" (a copy of ../schemas/v2). A v2 schema is
+// registered and validated under that name: Validate("v2/cobra.scope.json", doc).
+func FileNamesV2() []string {
+	ents, _ := files.ReadDir("files/v2")
+	var out []string
+	for _, e := range ents {
+		out = append(out, "v2/"+e.Name())
+	}
+	return out
+}
+
+// V2Schema returns the schema file name (relative to schemas/, e.g. "v2/cobra.scope.json" or "cobra.bye.json") that
+// validates package pkg in protocol 2, per schemas/v2/index.json; "" when the index does not list it.
+func V2Schema(pkg string) string {
+	raw, err := files.ReadFile("files/v2/index.json")
+	if err != nil {
+		return ""
+	}
+	var idx struct {
+		Packages map[string]struct {
+			Schema string `json:"schema"`
+		} `json:"packages"`
+	}
+	if json.Unmarshal(raw, &idx) != nil {
+		return ""
+	}
+	return idx.Packages[pkg].Schema
 }
 
 // NewSet returns an empty set.

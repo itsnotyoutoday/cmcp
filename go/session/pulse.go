@@ -38,7 +38,7 @@ func (c *Client) Pulse(now time.Time) pulse.State {
 
 func (c *Client) pulseAt(now time.Time) pulse.State {
 	cfg := c.pulseCfg
-	if cfg == nil || c.alertSince.IsZero() || !c.m.Aboard() {
+	if cfg == nil || c.alertSince.IsZero() || !c.ambientOn() {
 		return pulse.Steady
 	}
 	t := float64(now.Sub(c.alertSince) / time.Millisecond)

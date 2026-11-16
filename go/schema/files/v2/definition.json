@@ -1,0 +1,220 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/definition.json",
+ "title": "A CMCP 2 definition document: the game's scopes, packages, context types and layouts (spec/20.3)",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": 1,
+   "description": "a client refuses a higher format (spec/20.3.4)"
+  },
+  "id": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+  },
+  "version": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+  },
+  "title": {
+   "type": "string"
+  },
+  "scopes": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "owner": {
+      "oneOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "epoch": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "id"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "fixed": {
+          "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+         }
+        },
+        "required": [
+         "fixed"
+        ]
+       }
+      ],
+      "description": "{id, epoch}: the server announces the owner with Cobra.Scope. {fixed}: the owner never changes (a single game's world)"
+     },
+     "title": {
+      "type": "string"
+     },
+     "not_available": {
+      "type": "string",
+      "description": "the hint when a verb needs this scope and it has no owner"
+     }
+    },
+    "required": [
+     "owner"
+    ]
+   },
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+   },
+   "minProperties": 0
+  },
+  "packages": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+     },
+     "always": {
+      "type": "boolean"
+     },
+     "schema": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scope"
+    ]
+   }
+  },
+  "context_types": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+     },
+     "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+     },
+     "layout": {
+      "type": "string"
+     },
+     "layouts": {
+      "type": "array",
+      "items": {
+       "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/screen_id"
+      },
+      "description": "layouts the player may switch to; the server may switch with Cobra.Layout"
+     },
+     "ambient": {
+      "type": "boolean"
+     },
+     "readonly": {
+      "type": "boolean"
+     },
+     "titled": {
+      "type": "boolean"
+     },
+     "ttl_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "default `level` of the type's contexts (spec/20.14.9)"
+     },
+     "presentation": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ordered preference of surfaces (spec/20.14.1); screen is appended when absent"
+     },
+     "dock": {
+      "enum": [
+       "left",
+       "right",
+       "top",
+       "bottom"
+      ]
+     },
+     "resizable": {
+      "type": "boolean"
+     },
+     "size": {
+      "type": "object",
+      "properties": {
+       "w": {
+        "type": "integer"
+       },
+       "h": {
+        "type": "integer"
+       },
+       "min_w": {
+        "type": "integer"
+       },
+       "min_h": {
+        "type": "integer"
+       }
+      }
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scope"
+    ]
+   },
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_-]{0,23}(\\.[a-z][a-z0-9_-]{0,23}){0,3}$"
+   }
+  },
+  "verbs": {
+   "description": "'welcome' (the catalogue arrives in Cobra.Welcome / Cobra.Commands) or an inline array of command specs"
+  },
+  "layouts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+     },
+     "version": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/semver"
+     },
+     "sha256": {
+      "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/sha256"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  "extends": {
+   "type": "array",
+   "items": {
+    "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id"
+   }
+  }
+ },
+ "required": [
+  "format",
+  "id",
+  "version",
+  "scopes",
+  "context_types"
+ ]
+}

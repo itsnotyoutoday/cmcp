@@ -1,0 +1,62 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://schemas.cmcp.invalid/v2/crew.roster.json",
+ "title": "Crew.Roster: state and deltas (plane c)",
+ "type": "object",
+ "properties": {
+  "seq": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/seq"
+  },
+  "epoch": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "full": {
+   "type": "boolean",
+   "description": "true: d is the whole state; false: d is an RFC 7386 merge patch"
+  },
+  "d": {
+   "type": "object"
+  },
+  "t": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/ts"
+  },
+  "tick": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "owner": {
+   "$ref": "https://schemas.cmcp.invalid/common.json#/$defs/id",
+   "description": "the id of the current owner of the package's scope (spec/20.4.1 rule 6)"
+  },
+  "scope": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+   "description": "the package's scope, as the definition declares it"
+  }
+ },
+ "required": [
+  "seq",
+  "owner",
+  "epoch",
+  "full",
+  "d"
+ ],
+ "if": {
+  "properties": {
+   "full": {
+    "const": true
+   }
+  },
+  "required": [
+   "full"
+  ]
+ },
+ "then": {
+  "properties": {
+   "d": {
+    "$ref": "https://schemas.cmcp.invalid/states.json#/$defs/roster"
+   }
+  }
+ }
+}

@@ -1,6 +1,7 @@
 package data
 
 import (
+	"encoding/json"
 	"sort"
 	"time"
 
@@ -47,6 +48,8 @@ type Store struct {
 	Ship  string
 	Epoch int
 	pkgs  map[string]*Package
+	// owners is the scope table of protocol 2 (SetOwner, ApplyScoped); unused by v1.
+	owners map[string]ScopeOwner
 }
 
 // NewStore returns an empty store for a ship and epoch.
@@ -124,6 +127,11 @@ func (s *Store) Apply(pkg string, m *msg.Data, now time.Time) Result {
 	if m.Ship != s.Ship || m.Epoch != s.Epoch {
 		return Result{Actions: []Action{DropStale}}
 	}
+	return s.apply(pkg, m.Seq, m.Full, m.D, now)
+}
+
+// apply is Apply after the owner check: seq, full and delta rules of spec 3.2.2.
+func (s *Store) apply(pkg string, seq int64, full bool, raw json.RawMessage, now time.Time) Result {
 	p := s.pkgs[pkg]
 	if p == nil {
 		if len(s.pkgs) >= MaxPackages {
@@ -132,17 +140,17 @@ func (s *Store) Apply(pkg string, m *msg.Data, now time.Time) Result {
 		p = &Package{}
 		s.pkgs[pkg] = p
 	}
-	d, err := Decode(m.D)
+	d, err := Decode(raw)
 	if err != nil {
 		// unparseable body: treat like an unappliable delta
 		return s.gap(pkg, p, now)
 	}
-	if m.Full {
+	if full {
 		d = StripNulls(d)
 		if OverKeyLimit(d) {
 			d = Truncate(d)
 		}
-		p.Doc, p.Last, p.HaveLast, p.Desync, p.Asked = d, m.Seq, true, false, false
+		p.Doc, p.Last, p.HaveLast, p.Desync, p.Asked = d, seq, true, false, false
 		return Result{Actions: []Action{ApplyFull}}
 	}
 	if p.Desync {
@@ -152,15 +160,15 @@ func (s *Store) Apply(pkg string, m *msg.Data, now time.Time) Result {
 		return s.gap(pkg, p, now)
 	}
 	switch {
-	case m.Seq == p.Last+1:
+	case seq == p.Last+1:
 		nd := MergePatch(p.Doc, d)
 		if OverKeyLimit(nd) {
 			// cannot apply within the cap: resync instead of silently diverging
 			return s.gap(pkg, p, now)
 		}
-		p.Doc, p.Last = nd, m.Seq
+		p.Doc, p.Last = nd, seq
 		return Result{Actions: []Action{ApplyDelta}}
-	case m.Seq <= p.Last:
+	case seq <= p.Last:
 		return Result{Actions: []Action{IgnoreOld}}
 	}
 	return s.gap(pkg, p, now)
@@ -201,4 +209,48 @@ func (s *Store) Due(now time.Time) []msg.Resync {
 		}
 	}
 	return out
+}
+
+// ---- scoped (protocol 2) -------------------------------------------------------------------------------------------------------------
+
+// ScopeOwner is who owns a scope right now: the key of every data message of the scope's packages (spec 20.4.1 rule 6).
+type ScopeOwner struct {
+	ID    string
+	Epoch int
+}
+
+// SetOwner records the owner of a scope (nil: nobody) and forgets every package of that scope: the atomic reset of
+// resetScope. Packages of other scopes are never touched.
+func (s *Store) SetOwner(scope string, o *ScopeOwner, pkgsOfScope []string) {
+	if s.owners == nil {
+		s.owners = map[string]ScopeOwner{}
+	}
+	if o == nil {
+		delete(s.owners, scope)
+	} else {
+		s.owners[scope] = *o
+	}
+	for _, p := range pkgsOfScope {
+		delete(s.pkgs, p)
+	}
+}
+
+// Owner returns the current owner of a scope.
+func (s *Store) Owner(scope string) (ScopeOwner, bool) {
+	o, ok := s.owners[scope]
+	return o, ok
+}
+
+// ApplyScoped feeds one protocol 2 data envelope of pkg, which belongs to scope. The envelope applies only when its owner and
+// epoch are the scope's current ones; anything else is dropped as stale whatever its seq (no owner: also stale).
+func (s *Store) ApplyScoped(scope, pkg string, m *msg.DataV2, now time.Time) Result {
+	o, ok := s.owners[scope]
+	ep := m.Epoch
+	if ep < 1 {
+		ep = 1
+	}
+	if !ok || m.Owner != o.ID || ep != o.Epoch {
+		return Result{Actions: []Action{DropStale}}
+	}
+	return s.apply(pkg, m.Seq, m.Full, m.D, now)
 }

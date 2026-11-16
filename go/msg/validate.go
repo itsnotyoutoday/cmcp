@@ -70,7 +70,7 @@ func Validate(v any) error {
 		if !reID.MatchString(m.Session) {
 			return errors.New("session: bad id")
 		}
-		if m.Packages == nil || m.Commands == nil {
+		if (m.Packages == nil && m.Proto < 2) || m.Commands == nil {
 			return errors.New("packages and commands required")
 		}
 		for _, c := range m.Commands {

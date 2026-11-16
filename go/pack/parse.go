@@ -38,6 +38,13 @@ type Needs struct {
 	Widgets map[string]int // optional widgets and minimum versions
 }
 
+// MaxProto is the highest protocol version this build speaks; a pack whose needs.proto is above it is refused.
+const MaxProto = 2
+
+// Works reports whether the pack loads on a client speaking protocol version proto. needs.proto is "the lowest protocol the pack works
+// with" and is read as AT LEAST (spec 20.3.6): a pack with needs.proto 1 loads in a v1 and a v2 client; needs.proto 2 only in v2.
+func (n Needs) Works(proto int) bool { return n.Proto <= proto }
+
 // SoundPackRef names the sound pack of a layout pack (spec 9.4).
 type SoundPackRef struct {
 	ID      string
@@ -190,6 +197,9 @@ func Parse(raw []byte, opt Options) (*Pack, error) {
 	}
 	if needs, ok := root["needs"].(map[string]any); ok {
 		p.Needs.Proto = int(num(needs["proto"]))
+		if p.Needs.Proto > MaxProto {
+			return nil, bad("needs.proto %d: this client speaks up to %d", p.Needs.Proto, MaxProto)
+		}
 		if w, ok := needs["widgets"].(map[string]any); ok {
 			p.Needs.Widgets = map[string]int{}
 			for k, v := range w {
@@ -240,8 +250,10 @@ func Parse(raw []byte, opt Options) (*Pack, error) {
 		scr.Root = n
 		scr.NodeCount = b.nodes
 		scr.Raw, _ = json.Marshal(sm)
-		if b.textports != 1 {
-			return nil, bad("screen %q has %d textport nodes, exactly 1 required", id, b.textports)
+		// at most one: a layout presented off the main screen has none (spec 20.14.1a); the client adds its own textport when it shows
+		// such a layout as the main screen
+		if b.textports > 1 {
+			return nil, bad("screen %q has %d textport nodes, at most 1 allowed", id, b.textports)
 		}
 		p.Screens[id] = scr
 		p.ScreenIDs = append(p.ScreenIDs, id)
