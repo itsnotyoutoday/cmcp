@@ -40,7 +40,7 @@ rebuilds the same bundle with a `https://127.0.0.1:<port>` origin, serves it ove
 ## Signing
 
 The spec signs **packs**, not the index (8.8): `sig` over the 32 raw bytes of the pack's SHA-256 digest, carried in the
-index/Welcome entry (`go/fetch` verifies it: `fetch.VerifySignature`, pinned keys via `fetch.NewKeyring(pub...)`, TOFU
+index/Welcome entry (`sdks/go/fetch` verifies it: `fetch.VerifySignature`, pinned keys via `fetch.NewKeyring(pub...)`, TOFU
 otherwise). The bundle signs every pack file, theme file and rendition, and the sound manifest (the audio is covered by
 the manifest's hashes). `index.json.sig` (same scheme over the index's digest) is an addition for tooling; no client
 verifies it yet.

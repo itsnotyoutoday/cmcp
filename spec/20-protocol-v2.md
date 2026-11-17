@@ -45,7 +45,7 @@ v2 client → Core.Supports.Set   ["Cobra 2"]
 ```
 
 GMCP is meant to work this way: a server sends packages the client announced, at the version announced. **Caution (measured):** the v1 reference
-server and the v1 client code only match the package **prefix** `Cobra` and ignore the number (`cmcp/go/session/server.go:158`), so an existing v1
+server and the v1 client code only match the package **prefix** `Cobra` and ignore the number (`sdks/go/session/server.go:158`), so an existing v1
 server that sees `Cobra 2` may still answer with `Cobra.Server {"proto":[1]}`. The rules below are therefore written so that **both** outcomes
 (silence or a v1 answer) end in a working text session, and the `proto` list in `Cobra.Server` is the binding check, with the gate as the first filter.
 
@@ -468,7 +468,7 @@ definition has a semver `version` so that `Recent()` (which requires valid semve
 
 ## 20.11 The squatter and SWP: nothing crosses today, so design it once
 
-**Fact (measured).** `cmcp.caps`, `cmcp.attach`, `cmcp.frame` and `cmcp.error` exist only in spec 2.7.1 and in two helpers (`Client.Attach`, `CombineCaps`, `cmcp/go/session/attach.go`).
+**Fact (measured).** `cmcp.caps`, `cmcp.attach`, `cmcp.frame` and `cmcp.error` exist only in spec 2.7.1 and in two helpers (`Client.Attach`, `CombineCaps`, `sdks/go/session/attach.go`).
 Nothing calls them: gtf's squatter, `squatClientDaemon/pkg/wire` and the daemon have no `cmcp.*` messages, and the engine returns no CMCP for a remote session
 (`pkg/engine/cmcp.go:244-247`). A SquatClient attached to a gtf squatter relays raw `gmcp` entries and a `gmcpLatest` snapshot, and runs **no** CMCP.
 

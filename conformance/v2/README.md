@@ -3,7 +3,7 @@
 Spec: `spec/20-protocol-v2.md`. Reference model: `tools/cmcp_ref2.py`. Generator (the expected values are hand-written literals): `tools/gen_conformance_v2.py`.
 Check: `python3 tools/gen_conformance_v2.py && python3 tools/validate_v2.py`.
 
-These files are **outside** `conformance/*.json` on purpose. The Go conformance runner (`go/internal/conform`) globs only that directory and fails on a vector file it has no runner for;
+These files are **outside** `conformance/*.json` on purpose. The Go conformance runner (`sdks/go/internal/conform`) globs only that directory and fails on a vector file it has no runner for;
 the v1 suite therefore keeps running unchanged. When a v2 runner exists these move up or the runner learns the `v2/` directory.
 
 | file | covers | spec |
