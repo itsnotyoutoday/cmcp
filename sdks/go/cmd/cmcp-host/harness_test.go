@@ -147,7 +147,7 @@ func hasNote(m map[string]any, sub string) bool {
 var stdSHA, stdSize = func() (string, int64) {
 	b, err := os.ReadFile(sampleRoot + "/layout/fspace-std.json")
 	if err != nil {
-		panic("sample root missing: run `sh cmcp/hostroot-sample/build.sh`: " + err.Error())
+		return "", 0 // no game content here: TestMain skips the package (the sample root belongs to a game repo)
 	}
 	return sha256hex(b), int64(len(b))
 }()
