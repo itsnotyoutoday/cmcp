@@ -277,16 +277,39 @@ For one connection the client holds: the **definition** (what kinds of things ex
 
 ### 4.5 The squatter
 
-A **squatter** (the built-in squatter of gtf and SquatClient, or `squatterd`) owns the telnet connection to the game and lets several UI clients (**peers**) attach. To the game it is one client; to its peers it is the server.
+A **squatter** (a **host**: wpmu with `squatter=on`, `wpmu --headless`, formerly gtf and SquatClient's squatter, or `squatterd`) owns the telnet connection to the game and lets several UI clients (**peers**, which WaypointMU calls **displays**) attach. To the game it is one client; to its peers it is the server.
 
-- **Handshake.** The squatter performs the whole negotiation with the game on behalf of its peers. `Hello.client.kind` is `squatter`; `widgets` and `audio` are the **union** of the attached peers'; `render` is present if any peer has a renderer (richest class wins, `gpu` over `cell`); `Hello.peers` lists `{id, kind, role, widgets}` per peer. It sends a new `Hello` whenever a peer attaches or detaches. With no peers attached it still declares CMCP and keeps its caches warm, but omits `render` and sets `audio.play:false`.
-- **State.** Per connection the squatter keeps the definition, `Welcome`, scopes, the context stack, the latest full state and `seq` of each package, and the set of packs.
+There are two ways to serve the peers, and this part covers both:
+
+- **The host presents (as built in WaypointMU).** The host keeps the whole CMCP client (handshake, state, subscriptions, commands, packs) *and* the game's presentation (packs, and in 0.3 script packages). Its displays never speak CMCP: they receive the resulting screens as widget trees over the host's own display link (WaypointMU's SWP `ext.head`), and each draws them, or degrades them, by its own capabilities and the levels of part 11.4. Only the handshake rules below touch the game.
+- **The peers present (designed, not built).** The host relays CMCP itself to peers that run their own CMCP client (the `cmcp` squatter-wire feature at the end of this part).
+
+**Handshake (both ways; built in WaypointMU's CMCP core).** The squatter performs the whole negotiation with the game on behalf of its peers.
+
+| Hello field | A squatter announces |
+|---|---|
+| `client.kind` | `squatter` (whenever it serves peers or is configured to: a headless host, or `squatter=on`) |
+| `render` | the **richest** class present: `gpu` over `cell`; absent only when no peer has a renderer. `render.surfaces` is the union of the peers' surfaces |
+| `widgets` | the **union** of the peers' optional widgets (the highest version of each) |
+| `audio` | `play:true` when any peer plays sound; `formats` the union |
+| `themes` | the union of the peers' themes; `theme` the host player's choice |
+| `input` | the union (`mouse` only when some peer's pointer is live) |
+| `peers` | one entry per display, the host's own screen included when it has one: `{id, kind, role, widgets}`. `id` is opaque and stable while the peer stays attached; `kind` is that peer's own `gui`, `tty` or `headless`; `role` is `viewer`, `operator` or `admin` (the host's own screen is `admin`) |
+
+- **Re-Hello.** The squatter sends a new `Cobra.Hello` (3.8) whenever a peer attaches, detaches or changes what it can show, and only when the announcement actually changed. An attach or a detach always changes `peers`, so it always re-Hellos; a peer that re-sends the same capabilities does not. The server answers each with a `Cobra.Welcome` as usual; contexts, subscriptions and `seq` carry on.
+- **No peer attached.** A squatter that is configured to present for displays but has none attached announces the **display class it expects** (WaypointMU: `%headless_display`, default `gui`: render `gpu`, the GUI's widgets and audio), with `peers:[]`, so the game sends its full content and the first display to attach finds the screens already built. A host whose expected class is `headless` announces no `render`, no `widgets` and `audio.play:false`, as a script-only client (3.9). The server MUST NOT treat `peers:[]` as an error.
+- **What a game may do with it.** Everything announced is the union, so content can arrive that one peer cannot draw: that peer degrades it (11.4: `fallback` widgets, levels, a cell renderer for a GPU screen). A game that wants to send something only when some peer can show it reads `render` and `widgets` as usual; the 0.3 proposals in V2-ALIGNMENT part 6 add per-peer detail so it can tell *which* peer.
+
+**State.** Per connection the squatter keeps the definition, `Welcome`, scopes, the context stack, the latest full state and `seq` of each package, and the set of packs.
+
+**Peers that present for themselves (the `cmcp` squatter-wire feature). Status: designed, not yet built.**
+
 - **Fan-out.** Each game-to-client CMCP message goes to every CMCP peer, filtered by that peer's interest: data only to peers subscribed to the package; control messages, events and `Cobra.Welcome` to every CMCP peer; `Sound.*` only to peers with audio. A late peer gets the cached state and a full snapshot of what it subscribes to (synthesised from the cache, no round trip).
 - **Subscriptions upstream.** The union of the peers' sets; unsubscribe when no peer needs a package.
 - **Commands upstream.** A peer's `Cobra.Cmd` is forwarded with a squatter-assigned `id`; the reply is routed back with the peer's id restored, so two peers can never collide.
 - **Permissions.** The peer's role gates CMCP exactly as it gates typing (viewer: no commands; operator and admin: allowed). The squatter forwards only catalogue verbs, applies the verb's `rate_per_s` per peer, and refuses commands while the game says `readonly`.
-- **Packs and sounds.** Each peer fetches and verifies its own; the squatter MAY relay verified bytes to a peer that cannot reach the origin. Sound is played by peers, never by the squatter.
-- **Carrying CMCP to peers.** The squatter wire gets a feature named `cmcp` (negotiated like other squatter features) carrying CMCP messages **unchanged** in a `pkg`/`payload` pair, so a peer's CMCP code is the same as a direct client's. Its messages: `cmcp.caps` (peer to squatter: its capabilities), `cmcp.attach` (squatter to peer: the replay a late peer needs: `proto`, `def`, `scopes`, `stack`, `data`, `packs`, `rev`), `cmcp.frame` (one CMCP message in either direction), `cmcp.error` (a refusal: viewer role, not a catalogue verb, rate). The peer never sends `Cobra.Hello`; the squatter owns it. A change of scope owner clears the squatter's caches for that scope and peers clear theirs. **Status: designed, not yet built.**
+- **Packs and sounds.** Each peer fetches and verifies its own; the squatter MAY relay verified bytes to a peer that cannot reach the origin. Sound is played by peers, never by the squatter. (When the host presents, it relays each `Sound.*` cue to the displays that play sound and to no other.)
+- **Carrying CMCP to peers.** The squatter wire gets a feature named `cmcp` (negotiated like other squatter features) carrying CMCP messages **unchanged** in a `pkg`/`payload` pair, so a peer's CMCP code is the same as a direct client's. Its messages: `cmcp.caps` (peer to squatter: its capabilities), `cmcp.attach` (squatter to peer: the replay a late peer needs: `proto`, `def`, `scopes`, `stack`, `data`, `packs`, `rev`), `cmcp.frame` (one CMCP message in either direction), `cmcp.error` (a refusal: viewer role, not a catalogue verb, rate). The peer never sends `Cobra.Hello`; the squatter owns it. A change of scope owner clears the squatter's caches for that scope and peers clear theirs.
 
 ---
 
@@ -882,6 +905,7 @@ Anything a data theme cannot express is reserved for a future **jailed remote Lu
 
 ### 12.7 Change log
 
+- **0.2, 2026-12-03 (additive).** Part 4.5 describes the squatter handshake as built (WaypointMU's CMCP core): `kind:"squatter"`, the union, `peers` with the host's own screen, a re-Hello only on change, and the no-peer announcement of the expected display class. The peer-presents path (`cmcp` squatter-wire feature) stays designed, not built.
 - **0.2 (2026-11-16).** First master specification. Describes the edition previously called "CMCP 2" (scopes, typed contexts, negotiated definition, layouts, levels, surfaces). The wire still says `Cobra 2` until the coordinated release (12.4).
 
 ---

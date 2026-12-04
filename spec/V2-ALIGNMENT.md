@@ -47,7 +47,8 @@ So: SquatClient has a per-world **CMCP version** setting (Default = 2, 2, or 1),
 
 - Testgame: `layouts` on `ship.console` contexts (the alternates v1's screen menu offered): **done and live on 127.0.0.1:4101**; schema field `layouts` added to `schemas/v2` (core embed pending).
 - `cobra-core` shared definition and `extends` (spec 20.3.5): not implemented.
-- Squatter wire (SWP) carry of CMCP v2: designed (20.11), not built; nothing crosses it today.
+- Squatter handshake (CMCP-0.2.md 4.5): **built** in WaypointMU's CMCP core (waypointmu `cmcp`, wired in wpmu): `kind:"squatter"`, the union of the displays, `peers`, re-Hello on attach and detach, the expected display class with no display attached.
+- Squatter wire (SWP) carry of CMCP v2 to peers that run their own CMCP client (the `cmcp` feature): designed (20.11), not built. WaypointMU does not need it: its host presents and its displays get widget trees.
 - File sharing (`CobraFiles`): spec only.
 - Deploy of the dual-serving testgame to nexus: waits for the user.
 
@@ -61,3 +62,12 @@ wpmu runs two CMCP 0.2 clients, its built-in Go client (the shared core `sdks/go
 - **P4. What "implements" means for a fallback (6.5).** The Go core tries a node's widget, then its `fallback` list, against the core widgets plus the optional widgets the client announced in `Cobra.Hello.widgets`; a client that could draw `scope` but did not announce it falls back. Proposal: "a client implements the core widgets and the optional widgets it announces in `Hello.widgets`".
 - **P5. A layout pack announced with `inline: true` and a `url` (8, 10.2).** The Go client asks for an inline pack with `Cobra.Pack.Get` and takes the chunks; for `inline: false` it fetches `<origin><base>/blob/<sha256>` from the Welcome's assets without asking first. The extension had fetched the `url` in both cases. Proposal: say which a client uses when both are possible, and whether a client may fetch an announced non-inline pack without `Cobra.Pack.Get`.
 - **P6. Verbs before the catalogue is whole (4.8).** No verb is offered before `Cobra.Welcome` (and every `Cobra.Commands` part) arrived; the extension had treated the empty catalogue as complete. Implied by 4.8; proposal: say "before the Welcome no verb is offered" explicitly.
+
+## 6. Proposals for the next edition (0.3): the squatter's displays (2026-12-03)
+
+Both are **proposals**, not part of 0.2 and not sent by any client yet. Both are additive (CMCP-0.2.md 12.2): a server that does not know them ignores them, and a client keeps sending everything 0.2 requires.
+
+- **Q1. Per-display capability notes in `Hello.peers`.** Today a peer entry is `{id, kind, role, widgets}`, and the rest of the Hello is the union, so a game can see that *some* display can draw a GPU viewscreen but not whether the player's only GUI is a phone-sized one or whether every other display is an 80x24 terminal. Proposal: a peer entry MAY also carry
+  `render` (`{kind, surfaces[]}`, that display's own), `audio` (`{play}`), `size` (`{cols, rows}` in cells, informational, rounded to tens), `reader` (true when a screen reader is in use) and `primary` (true for the display whose size the game is told). A game MAY use them to decide what to send (a large viewscreen only when a GUI is present, a text summary when a screen-reader display is attached). It MUST still accept the union as the contract: a display it did not plan for degrades by 11.4. The fields are hints for presentation, never for permissions or trust, like `input`. Privacy: nothing that identifies a person or a device (the `id` stays opaque; no names, addresses or device ids).
+- **Q2. `Cobra.Peers`, a light "displays changed" notice.** A full re-Hello re-announces everything and makes the server answer with a full `Cobra.Welcome`, the command catalogue included, which is wasteful when a phone attaches and detaches every few minutes. Proposal: a server that lists `peers` in `Cobra.Welcome.features` accepts `Cobra.Peers {rev, peers[]}` (client to server, `rev` +1 per message on the connection, `peers` as in `Hello.peers` with Q1's notes) in state `ready`, with no answer. A squatter sends it instead of a re-Hello when **only** `peers` changed; when the union changes (a GPU display arrives, the last audio display leaves) it still sends a full `Cobra.Hello`. A server that did not list the feature never gets it (the squatter falls back to the re-Hello). Rate: at most one a second; a squatter coalesces bursts.
+
